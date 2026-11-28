@@ -17,7 +17,13 @@ const stamp = () => { const d = new Date(); return new Date(d - d.getTimezoneOff
 function atomicWrite(file, data) {
   const tmp = `${file}.${process.pid}.tmp`, fd = fs.openSync(tmp, 'w');
   try { fs.writeSync(fd, data); fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
-  fs.renameSync(tmp, file);
+  for (let i = 0; ; i++) {
+    try { fs.renameSync(tmp, file); return; }
+    catch (e) { // Windows briefly locks files that antivirus or the search indexer is reading
+      if (i >= 20 || !['EPERM', 'EBUSY', 'EACCES'].includes(e.code)) { fs.rmSync(tmp, { force: true }); throw e; }
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 25);
+    }
+  }
 }
 
 function openVault(DIR) {

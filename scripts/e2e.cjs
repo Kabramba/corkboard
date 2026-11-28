@@ -6,6 +6,7 @@ const path = require('path');
 
 const HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'cork-e2e-'));
 process.env.HOME = HOME;
+process.env.USERPROFILE = HOME; // Windows' home folder
 process.env.CORK_USERDATA = path.join(HOME, 'userdata');
 process.env.CORK_TEST = '1';
 delete process.env.CORK_VAULT;
@@ -127,10 +128,13 @@ app.whenReady().then(async () => {
     const cfg = () => JSON.parse(fs.readFileSync(path.join(HOME, 'userdata', 'config.json'), 'utf8'));
     check('settings persist to config.json', st.settings.tray === true && cfg().settings.tray === true);
     const auto = path.join(HOME, '.config', 'autostart', 'corkboard.desktop');
+    const login = () => process.platform === 'linux'
+      ? (fs.existsSync(auto) && /--hidden/.test(fs.readFileSync(auto, 'utf8')))
+      : app.getLoginItemSettings({ path: process.execPath, args: [app.getAppPath(), '--hidden'] }).openAtLogin;
     await js('return window.desk.call("set", "autostart", true);');
-    check('start-at-login writes an autostart entry', fs.existsSync(auto) && /--hidden/.test(fs.readFileSync(auto, 'utf8')));
+    check('start-at-login registers the app', login());
     await js('return window.desk.call("set", "autostart", false);');
-    check('and removes it again', !fs.existsSync(auto));
+    check('and removes it again', !login());
     st = await js('return window.desk.call("set", "root", "/etc");');
     check('unknown or protected settings are ignored', st.settings.root === path.join(HOME, 'Corkboards'));
     await js('return window.desk.call("set", "tray", false);');

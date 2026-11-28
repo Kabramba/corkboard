@@ -7,6 +7,7 @@ const { openVault, atomicWrite } = require('./vault');
 if (process.env.CORK_USERDATA) app.setPath('userData', process.env.CORK_USERDATA);
 // One copy only: two of them writing the same board would fight each other.
 if (!app.requestSingleInstanceLock()) { app.quit(); return; }
+if (process.platform === 'win32') app.setAppUserModelId('io.github.kabramba.corkboard'); // taskbar grouping and pinning
 
 const TEST = !!process.env.CORK_TEST; // automated runs keep the window off-screen
 const REPO = 'https://github.com/Kabramba/corkboard';
@@ -24,7 +25,12 @@ if (cfg.settings.lowMemory) app.disableHardwareAcceleration();
 const saveCfg = () => { fs.mkdirSync(path.dirname(CFG), { recursive: true }); atomicWrite(CFG, JSON.stringify(cfg, null, 2)); };
 
 /* ---------- boards ---------- */
-const clean = (name) => String(name || '').replace(/[\/\\:*?"<>|\x00-\x1f]/g, '').trim().replace(/^\.+/, '').slice(0, 80) || 'Corkboard';
+// Folder names that work on Linux and Windows alike: no reserved characters, no leading or
+// trailing dots, and none of the device names Windows refuses (CON, NUL, COM1…).
+const clean = (name) => {
+  const n = String(name || '').replace(/[\/\\:*?"<>|\x00-\x1f]/g, '').trim().replace(/^\.+|[. ]+$/g, '').slice(0, 80).trim();
+  return !n ? 'Corkboard' : /^(con|prn|aux|nul|com\d|lpt\d)(\..*)?$/i.test(n) ? n + ' board' : n;
+};
 function freshDir(root, name) {
   let p = path.join(root, clean(name));
   for (let i = 2; fs.existsSync(p); i++) p = path.join(root, `${clean(name)} ${i}`);
@@ -67,6 +73,10 @@ const state = () => ({
 
 /* ---------- settings that reach outside the window ---------- */
 function syncAutostart() {
+  if (process.platform !== 'linux') { // Windows and macOS keep their own list of programs to start at login
+    const args = app.isPackaged ? [] : [app.getAppPath()];
+    return app.setLoginItemSettings({ openAtLogin: !!cfg.settings.autostart, path: process.execPath, args: cfg.settings.tray ? [...args, '--hidden'] : args });
+  }
   if (!cfg.settings.autostart) return fs.rmSync(AUTOSTART, { force: true });
   const exec = app.isPackaged ? `"${process.execPath}"` : `"${process.execPath}" "${app.getAppPath()}" --no-sandbox`;
   fs.mkdirSync(path.dirname(AUTOSTART), { recursive: true });
