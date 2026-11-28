@@ -15,6 +15,7 @@ if (-not (Test-Path $menu)) { Fail 'no Start menu shortcut' }
 if (-not (Test-Path ([Environment]::GetFolderPath('Desktop') + '\Corkboard.lnk'))) { Fail 'no desktop shortcut' }
 if (-not (Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall' | Where-Object { (Get-ItemProperty $_.PSPath).DisplayName -like 'Corkboard*' })) { Fail 'not listed in Installed apps' }
 
+$realHome = $env:USERPROFILE
 $home2 = Join-Path $env:RUNNER_TEMP ('cork-' + [guid]::NewGuid())
 New-Item -ItemType Directory $home2 | Out-Null
 $env:USERPROFILE = $home2; $env:CORK_USERDATA = "$home2\userdata"; $env:CORK_TEST = '1'
@@ -31,8 +32,9 @@ Write-Host "ok: installed app started and saved a board with $n pieces"
 
 $un = Get-ChildItem $dir -Filter 'Uninstall*.exe' | Select-Object -First 1
 if (-not $un) { Fail 'no uninstaller' }
+$env:USERPROFILE = $realHome
 Start-Process -Wait -FilePath $un.FullName -ArgumentList '/S'
-for ($i = 0; $i -lt 60 -and (Test-Path $exe.FullName); $i++) { Start-Sleep 1 } # the uninstaller finishes from a copy of itself
+for ($i = 0; $i -lt 90 -and ((Test-Path $exe.FullName) -or (Test-Path $menu)); $i++) { Start-Sleep 1 } # the uninstaller finishes from a copy of itself
 if (Test-Path $exe.FullName) { Fail 'uninstall left the app behind' }
 if (Test-Path $menu) { Fail 'uninstall left the Start menu shortcut' }
 if (-not (Test-Path "$board\board.json")) { Fail 'uninstall removed the board' }
