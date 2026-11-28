@@ -74,6 +74,7 @@ jobs:
       - run: npm ci
       - run: npm run test:unit
       - name: Full end-to-end test on Windows
+        timeout-minutes: 10
         run: |
           npm run build
           npx electron scripts/e2e.cjs
@@ -94,6 +95,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: windows, path: release }
       - name: Install, start, and uninstall the Windows app
+        timeout-minutes: 10
         run: pwsh scripts/smoke-win.ps1 release\Corkboard-Setup.exe
 
   publish:

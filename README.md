@@ -31,7 +31,9 @@ sudo dnf install ./corkboard_x86_64.rpm
 
 Corkboard then appears in your applications menu. To remove it: `sudo apt remove corkboard` or `sudo dnf remove corkboard` (your boards are left untouched).
 
-Every release is installed and started on fresh Ubuntu and Fedora machines before it is published. You can also pick a specific version from the [Releases page](https://github.com/Kabramba/corkboard/releases).
+**Windows 10 and 11** (64-bit): download [Corkboard-Setup.exe](https://github.com/Kabramba/corkboard/releases/latest/download/Corkboard-Setup.exe) and open it. It installs for your user only (no administrator needed) and adds Corkboard to the Start menu and desktop. The installer is not code-signed yet, so Windows may show "Windows protected your PC": choose **More info → Run anyway**. To remove it: Settings → Apps → Installed apps → Corkboard → Uninstall (your boards in `C:\Users\<you>\Corkboards` are left untouched).
+
+Every release is installed and started on fresh Ubuntu, Fedora and Windows machines before it is published. You can also pick a specific version from the [Releases page](https://github.com/Kabramba/corkboard/releases).
 
 ## What you can put on a board
 

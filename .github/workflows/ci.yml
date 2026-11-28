@@ -31,4 +31,5 @@ jobs:
       - run: npm run test:unit
       - run: npm run build
       - name: End-to-end test
+        timeout-minutes: 10
         run: npx electron scripts/e2e.cjs

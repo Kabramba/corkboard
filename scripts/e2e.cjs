@@ -159,6 +159,6 @@ app.whenReady().then(async () => {
   } catch (err) { check('run completed', false, err.stack); }
   const failed = results.filter((r) => !r).length;
   console.log(`\n${results.length - failed} passed, ${failed} failed`);
-  fs.rmSync(HOME, { recursive: true, force: true });
+  try { fs.rmSync(HOME, { recursive: true, force: true, maxRetries: 5 }); } catch {} // Windows keeps the folder locked until the app exits
   app.exit(failed ? 1 : 0);
 });
