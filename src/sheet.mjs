@@ -76,3 +76,21 @@ export const placed = (it) => {
   const [X, Y, W, H] = it.rect, [x, y, w, h] = it.shown || it.rect;
   return [((x - X) / W) * 100, ((y - Y) / H) * 100, (w / W) * 100, (h / H) * 100].map(r3);
 };
+
+/** The dried-out edge of a sheet of butter paper, as a clip-path: hardly uneven, with a tiny flake missing here and there. Every sheet has its own,
+ *  and it stays the same while the sheet is made bigger, because each side is walked from the top left. */
+export function flaky(seed, w, h) {
+  const side = (n, long) => {
+    let s = (Math.abs(+seed || 0) + n * 7919) % 2147483646 + 1; const r = () => (s = (s * 48271) % 2147483647) / 2147483647, k = Math.max(1, long / 2500), pts = [];
+    for (let at = 3 + r() * 5; at < long - 3; at += (3 + r() * 8) * k) {
+      if (r() > .16) { pts.push([at, r() * 1.1]); continue; }
+      const wide = 3 + r() * 6, deep = 1.5 + r() * 1.7; // a flake that has come off: steep on one side, ragged on the other
+      if (at + wide > long - 3) break;
+      pts.push([at, .3], [at + .8, deep], [at + wide * .6, deep * (.5 + r() * .5)], [at + wide, .2]); at += wide;
+    }
+    return pts.map(([a, d]) => [a.toFixed(1), d.toFixed(1)]);
+  };
+  const [top, right, bottom, left] = [side(1, w), side(2, h), side(3, w), side(4, h)];
+  return `polygon(${['0.6px 0.5px', ...top.map(([a, d]) => `${a}px ${d}px`), 'calc(100% - 0.7px) 0.4px', ...right.map(([a, d]) => `calc(100% - ${d}px) ${a}px`), 'calc(100% - 0.4px) calc(100% - 0.8px)',
+    ...bottom.reverse().map(([a, d]) => `${a}px calc(100% - ${d}px)`), '0.8px calc(100% - 0.5px)', ...left.reverse().map(([a, d]) => `${d}px ${a}px`)].join()})`;
+}

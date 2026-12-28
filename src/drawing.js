@@ -1,7 +1,7 @@
 // Drawing paper on the board, and what happens while a sheet is open. Butter paper is drawn on where it lies (studio.js);
 // a diagram grows to the full window, with endless paper (room.js), and shrinks back to a sheet that shows it.
 // On the board a drawing is a picture. Excalidraw is loaded the first time a sheet is opened, never before.
-import { toStudio, enlarge, resizeSheet, fitSheet, spills, mend, placed, heightOf } from './sheet.mjs';
+import { toStudio, enlarge, resizeSheet, fitSheet, spills, mend, placed, heightOf, flaky } from './sheet.mjs';
 import { settings } from './desk.js';
 import { isFrozen } from './mode.js';
 import { isExcalidrawJson, isExcalidrawPng, isExcalidrawSvg, isExcalidrawClipboard, mermaidText } from './sniff.mjs';
@@ -58,6 +58,7 @@ export function initDrawing(board) {
       return `<div class="drawn" style="aspect-ratio:${+it.rect[2]} / ${+it.rect[3]}">${it.still ? `<img class="still" draggable="false" style="${lies(it)}" src="${url(it.still, 'webp')}">` : ''}</div>${note}`;
     },
     drawn: (el, it) => {
+      if (it.stock === 'butter') el.querySelector('.paper').style.clipPath = flaky(it.seed, it.w, heightOf(it));
       const im = el.querySelector('.still');
       if (im) im.onerror = () => { im.remove(); it.stale = true; restill(); };
       el.querySelector('[data-note]')?.addEventListener('pointerdown', (e) => { e.stopPropagation(); delete it.recovered; board.refresh(it); board.commit(); });

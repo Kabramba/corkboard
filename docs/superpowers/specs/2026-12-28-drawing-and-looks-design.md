@@ -153,4 +153,4 @@ File and function names, icon drawing, animation timing, how the still stays sha
 
 **Kept open:** drawing small things on the board itself. The saved format does not stand in the way.
 
-**Material.** Everything that floats over the cork is one warm smoked glass (`--glass`, `--rim` in `style.css`), in the room the same idea in light. Paper has a faint tooth (`art/paper.py` draws it once). Butter paper has no texture of its own: a honey-coloured oiled film that softens what lies under it a little, and is perfectly clear while it is open for tracing.
+**Material.** Everything that floats over the cork is one warm smoked glass (`--glass`, `--rim` in `style.css`), in the room the same idea in light. Paper has a faint tooth (`art/paper.py` draws the pictures once). Butter paper is smooth, a pale honey-coloured oiled film with only its edges a little dried out and nibbled (`flaky` in `sheet.mjs`), that softens what lies under it a little, and is perfectly clear while it is open for tracing.

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { toStudio, toDrawing, enlarge, resizeSheet, spills, mend, placed, heightOf, scaleOf, fitSheet } from '../src/sheet.mjs';
+import { toStudio, toDrawing, enlarge, resizeSheet, spills, mend, placed, heightOf, scaleOf, fitSheet, flaky } from '../src/sheet.mjs';
 
 const near = (a, b, eps = 0.02) => assert.ok(Math.abs(a - b) <= eps, `${a} is not near ${b}`);
 const sheet = (o = {}) => ({ stock: 'white', x: 120, y: 80, w: 480, rot: 0, rect: [-10, 20, 560, 400], f: [{ id: 'p', k: 'pin', x: 0.5, y: 0.04 }], ...o });
@@ -76,3 +76,14 @@ test('a tall one is held back by its height', () => { const n = fitSheet(plain()
 test('mostly empty, it is cut to size again', () => assert.deepEqual(fitSheet(plain({ rect: [0, 0, 4000, 3000] }), [100, 100, 600, 400]).rect, [68, 68, 564, 364]));
 test('a chosen part wins over everything', () => assert.deepEqual(fitSheet(plain(), [0, 0, 5000, 5000], { area: [100, 100, 500, 400], pad: 0 }).rect, [100, 100, 400, 300]));
 test('an empty drawing leaves the sheet alone', () => assert.deepEqual(fitSheet(plain(), null, { fresh: true }), {}));
+
+const xs = (c) => c.slice(8, -1).split(',').filter((p) => /^[\d.]+px [\d.]+px$/.test(p)).map((p) => p.split(' ').map(parseFloat));
+test('the edge of butter paper is only just uneven', () => {
+  const top = xs(flaky(12345, 600, 400)).filter(([x, y]) => y < 5 && x > 4); assert.ok(top.length > 40);
+  assert.ok(Math.max(...top.map((p) => p[1])) <= 3.3); assert.ok(top.filter((p) => p[1] > 1.4).length < top.length / 3);
+});
+test('every sheet has its own edge, the same each time, and kept while it grows', () => {
+  assert.equal(flaky(5, 600, 400), flaky(5, 600, 400)); assert.notEqual(flaky(5, 600, 400), flaky(6, 600, 400));
+  const small = xs(flaky(5, 600, 400)).filter(([x, y]) => y < 5 && x > 4 && x < 560), big = xs(flaky(5, 900, 400)).filter(([x, y]) => y < 5 && x > 4 && x < 560); assert.deepEqual(small, big);
+});
+test('a sheet of an absurd size or without a seed does no harm', () => { for (const a of [[undefined, 90, 90], ['x', 5, 5], [-3, 1e7, 1e7]]) { const c = flaky(...a); assert.ok(c.startsWith('polygon(') && c.length < 80000 && !/NaN|undefined/.test(c)); } });
