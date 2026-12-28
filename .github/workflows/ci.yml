@@ -18,7 +18,11 @@ jobs:
       - run: npm run test:unit
       - run: npm run build
       - name: End-to-end test
-        run: xvfb-run -a npx electron scripts/e2e.cjs --no-sandbox
+        run: |
+          xvfb-run -a npx electron scripts/e2e.cjs --no-sandbox
+          xvfb-run -a node scripts/check-v2.mjs
+          xvfb-run -a node scripts/check-looks.mjs
+          xvfb-run -a node scripts/check-crash.mjs 8
   windows:
     runs-on: windows-latest
     steps:

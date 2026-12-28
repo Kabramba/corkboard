@@ -875,7 +875,7 @@ function welcome() {
   } else [b, a] = await Promise.all([get('board'), get('assets')]).catch(() => []); // plain browser, no desktop shell
   await Promise.all([document.fonts.ready, initDesk({ flush, toast })]);
   assets = a || {};
-  if (settings.v2 ?? !vault) initFeatures();
+  initFeatures();
   const v = b?.V;
   if ([v?.x, v?.y, v?.s].every(Number.isFinite) && v.s > 0) V = { ...v };
   if (hasContent(b?.S)) { S = normalize(b.S); applyView(); renderAll(); hist.push(JSON.stringify(S)); }

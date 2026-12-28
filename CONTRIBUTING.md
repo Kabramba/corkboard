@@ -22,10 +22,16 @@ npm start
 | `src/geo.mjs` | Pure geometry (overlap areas, thread curves), unit-tested |
 | `src/style.css` | All the looks: cork, papers, pins, tape |
 | `electron/main.js` | The desktop shell: window, tray, menu, board list, settings |
+| `src/model.mjs`, `src/mode.js` | What a board holds and how it is repaired; who is in charge of keys and pointer |
+| `src/drawing.js`, `src/sheet.mjs` | Diagrams and butter paper on the board, and the geometry of a sheet |
+| `src/studio.js` | The only file that touches Excalidraw and React. Loaded the first time a sheet is opened |
+| `src/looks-ui.js`, `src/looks.mjs` | Presenting: setting up looks, showing them, and the glide between them |
 | `electron/vault.js` | Saving a board to its folder, backups and self-repair |
+| `electron/drawings.js` | Drawing files (never overwritten) and the drafts that survive a crash |
 | `electron/preload.js` | The small, fixed bridge between the two |
 | `tests/` | Unit tests (`node --test`) |
 | `scripts/e2e.cjs` | End-to-end test that drives the real app |
+| `scripts/check-*.mjs` | Real mouse and keyboard checks: drawing (`v2`), presenting (`looks`), crashes, smoothness, memory |
 | `scripts/shots.cjs`, `art/` | Sources for the icon, banner and README screenshot |
 
 ## Making a change

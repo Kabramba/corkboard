@@ -27,7 +27,7 @@ export async function app(S, V, { env = {}, args = [], bin = EL, dir = process.e
   if (!fs.existsSync(ud + '/config.json')) fs.writeFileSync(ud + '/config.json', JSON.stringify({ win: { width: w, height: h } }));
   if (S) fs.writeFileSync(vault + '/board.json', JSON.stringify({ S, V }));
   const port = 9300 + Math.floor(Math.random() * 600);
-  const child = spawn(bin, [...(dir ? [dir] : []), '--no-sandbox', `--remote-debugging-port=${port}`, `--force-device-scale-factor=${dpr}`, ...args], { env: { ...process.env, HOME: home, CORK_USERDATA: ud, CORK_VAULT: vault, CORK_TEST: '1', CORK_V2: '1', ...(shot ? { CORK_SHOT: '1' } : {}), ...env }, stdio: 'ignore' });
+  const child = spawn(bin, [...(dir ? [dir] : []), '--no-sandbox', `--remote-debugging-port=${port}`, `--force-device-scale-factor=${dpr}`, ...args], { env: { ...process.env, HOME: home, CORK_USERDATA: ud, CORK_VAULT: vault, CORK_TEST: '1', ...(shot ? { CORK_SHOT: '1' } : {}), ...env }, stdio: 'ignore' });
   let t; for (let i = 0; i < 80 && !t; i++) { await sleep(200); t = await fetch(`http://127.0.0.1:${port}/json`).then((r) => r.json()).then((l) => l.find((x) => x.type === 'page')).catch(() => null); }
   const ws = new WebSocket(t.webSocketDebuggerUrl); await new Promise((r) => (ws.onopen = r));
   let id = 0; const wait = new Map(), logs = []; ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id) wait.get(d.id)?.(d); else if (d.method === 'Runtime.exceptionThrown') logs.push(d.params.exceptionDetails.exception?.description || d.params.exceptionDetails.text); else if (d.method === 'Runtime.consoleAPICalled' && ['error', 'warning'].includes(d.params.type)) logs.push(d.params.args.map((a) => a.value ?? a.description).join(' ')); };

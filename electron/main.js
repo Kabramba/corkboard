@@ -16,12 +16,12 @@ const REPO = 'https://github.com/Kabramba/corkboard';
 const ICON = path.join(__dirname, 'icon.png');
 const CFG = path.join(app.getPath('userData'), 'config.json');
 const AUTOSTART = path.join(os.homedir(), '.config', 'autostart', 'corkboard.desktop');
-const DEFAULTS = { tray: false, autostart: false, wheelZoom: false, lowMemory: false, v2: false, root: path.join(os.homedir(), 'Corkboards') };
+const DEFAULTS = { tray: false, autostart: false, wheelZoom: false, lowMemory: false, root: path.join(os.homedir(), 'Corkboards') };
 
 /* ---------- config ---------- */
 let cfg = { boards: [], current: null, settings: {}, win: null };
 try { cfg = { ...cfg, ...JSON.parse(fs.readFileSync(CFG, 'utf8')) }; } catch { /* first run */ }
-cfg.settings = { ...DEFAULTS, ...cfg.settings, ...(process.env.CORK_V2 ? { v2: true } : {}) }; // v2: diagrams, butter paper and looks, until they are finished
+cfg.settings = { ...DEFAULTS, ...cfg.settings };
 // Drawing without the graphics card saves well over 100 MB; it has to be decided before the app is ready.
 if (cfg.settings.lowMemory) app.disableHardwareAcceleration();
 const saveCfg = () => { fs.mkdirSync(path.dirname(CFG), { recursive: true }); atomicWrite(CFG, JSON.stringify(cfg, null, 2)); };
