@@ -18,6 +18,7 @@ const HAND = 5; // Excalifont
 const MIME = 'application/vnd.excalidraw+json';
 const PAPER = '#ffffff'; // background written into new files, so they look normal in Excalidraw itself
 const REST = 120; // ms without movement before a stretched picture is redrawn
+const SLOW = 4, SLIDE = 96; // a drawing that takes more than 4 ms to redraw slides along while the board moves, and is redrawn every 96 px
 const INK = { white: '#1e1e1e', graph: '#1e1e1e', kraft: '#1e1e1e', butter: '#2b2622' };
 const DEFAULTS = {
   currentItemFontFamily: HAND, currentItemRoundness: 'sharp', currentItemArrowType: 'sharp', currentItemRoughness: 1,
@@ -46,7 +47,7 @@ function usedFiles(elements, files = {}) {
 const withData = (files = {}) => Object.fromEntries(Object.entries(files).filter(([, f]) => f?.dataURL));
 const makeScene = (elements, from) => ({
   ...from, type: 'excalidraw', version: from?.version || 2, source: from?.source || 'https://github.com/Kabramba/corkboard', elements,
-  appState: { gridSize: 20, ...from?.appState, viewBackgroundColor: from?.appState?.viewBackgroundColor || PAPER }, files: {},
+  appState: { ...(from?.appState || { gridSize: 20 }), viewBackgroundColor: from?.appState?.viewBackgroundColor || PAPER }, files: {},
 });
 
 /* ---------- pictures ---------- */
@@ -112,7 +113,7 @@ export async function open(host, { scene = null, files = {}, view, rect, stock =
   const current = { stroke: style.stroke || INK[stock] || INK.white, fill: style.fill || 'transparent', width: style.width || DEFAULTS.currentItemStrokeWidth };
 
   let api, app = null, open = true, own = false, held = false;
-  let want = view, drawn = view, stretched = false, restT = 0, idleT = 0, busy = false;
+  let want = view, drawn = view, stretched = false, restT = 0, idleT = 0, busy = false, cost = 0;
   let toolNow = tool, styleNow = '', keyNow, bounds = null, pasted = '';
   const root = createRoot(mount), off = [], page = document.documentElement, dir = page.getAttribute('dir');
   const S = () => api.getAppState();
@@ -128,18 +129,19 @@ export async function open(host, { scene = null, files = {}, view, rect, stock =
   // while it moves and drawn sharp again once it rests.
   const heavy = () => api.getSceneElements().length > 25;
   function draw() {
+    const t = performance.now(), slide = want.zoom === drawn.zoom;
     clearTimeout(restT); restT = 0; stretched = false; drawn = want;
     flushSync(() => api.updateScene({ appState: { scrollX: want.scrollX, scrollY: want.scrollY, zoom: { value: want.zoom } } }));
+    if (slide) cost = cost * .7 + (performance.now() - t) * .3;
     mount.style.transform = ''; mask();
   }
   const settle = () => { if (stretched) draw(); };
   function setView(v) {
     want = v; wake();
-    if (v.zoom === drawn.zoom && !stretched) return draw();
-    if (!stretched && !heavy()) return draw();
+    const z = v.zoom / drawn.zoom, dx = (v.scrollX - drawn.scrollX) * v.zoom, dy = (v.scrollY - drawn.scrollY) * v.zoom;
+    if (z !== 1 ? !stretched && !heavy() : cost < SLOW || Math.max(Math.abs(dx), Math.abs(dy)) > SLIDE) return draw();
     stretched = true;
-    const z = v.zoom / drawn.zoom;
-    mount.style.transform = `translate(${(v.scrollX - drawn.scrollX) * v.zoom}px,${(v.scrollY - drawn.scrollY) * v.zoom}px) scale(${z})`;
+    mount.style.transform = `translate(${dx}px,${dy}px) scale(${z})`;
     clearTimeout(restT); restT = setTimeout(settle, REST);
   }
   function mask() { // fade what sticks out of the sheet
@@ -204,7 +206,8 @@ export async function open(host, { scene = null, files = {}, view, rect, stock =
   listen(window, 'contextmenu', (e) => { if (mine(e)) { e.preventDefault(); hide(e); } }, true);
   listen(window, 'keydown', (e) => {
     if (!mine(e) || e.isComposing || e.keyCode === 229) return;
-    const typing = typingIn(e), to = owner(e, typing);
+    const typing = typingIn(e), idle = !typing && (e.ctrlKey || e.metaKey) && /^[cx]$/i.test(e.key) && !selected().length; // would put an empty drawing on the clipboard
+    const to = idle ? 'none' : owner(e, typing);
     if (e.key === ' ' && !typing) { e.preventDefault(); hold(true); hide(e); return; }
     if (e.key === 'Tab' && !typing) e.preventDefault(); // stay in the drawing
     if (to === 'draw') settle();
@@ -212,7 +215,16 @@ export async function open(host, { scene = null, files = {}, view, rect, stock =
     fate.set(e, to);
   }, true);
   listen(window, 'keyup', (e) => { if (e.key === ' ' && held) hold(false); }, true);
+  listen(document, 'keyup', (e) => { // moving with the arrow keys is one undo step; Excalidraw forgets to make it one
+    if (e.key.startsWith('Arrow') && focused() && !editor()) flushSync(() => app.syncActionResult({ captureUpdate: CaptureUpdateAction.IMMEDIATELY }));
+  });
   listen(window, 'blur', () => { if (held) hold(false); });
+  // When the clipboard refuses, Excalidraw copies through a text box of its own, and the keyboard goes when that goes.
+  // (Not with focusout: a window without focus sends none, and that is when the clipboard refuses.)
+  const boxes = new MutationObserver((l) => {
+    if (document.activeElement === document.body && l.some((m) => [...m.removedNodes].some((n) => n.localName === 'textarea' && n.style.left === '-9999px'))) focus();
+  });
+  boxes.observe(document.body, { childList: true }); off.push(() => boxes.disconnect());
   listen(el, 'keydown', (e) => {
     const to = fate.get(e);
     if (to === 'board') show(e); else if (to !== 'both') e.stopPropagation();
@@ -220,6 +232,9 @@ export async function open(host, { scene = null, files = {}, view, rect, stock =
   for (const type of ['pointerdown', 'dblclick']) listen(el, type, (e) => { if (fate.get(e) === 'draw') e.stopPropagation(); });
   // Excalidraw listens for these on the document, so they end there and not at the host.
   for (const type of ['keyup', 'copy', 'cut', 'paste']) listen(document, type, (e) => { if (focused()) e.stopPropagation(); });
+  for (const type of ['copy', 'cut']) listen(window, type, (e) => { // with nothing selected Excalidraw would put an empty drawing on the clipboard
+    if (focused() && !editor() && !selected().length) { e.stopImmediatePropagation(); e.preventDefault(); }
+  }, true);
   listen(window, 'paste', (e) => {
     if (!focused() || editor()?.contains(document.activeElement)) return;
     e.stopPropagation(); e.preventDefault(); paste(e.clipboardData);
@@ -275,7 +290,10 @@ export async function open(host, { scene = null, files = {}, view, rect, stock =
     for (const k in SHUT) if (s[k] !== SHUT[k]) shut[k] = SHUT[k];
     if (s.stats.open) shut.stats = { ...s.stats, open: false };
     if (s.pasteDialog.shown) shut.pasteDialog = { shown: false, data: null };
-    if (Object.keys(shut).length) later(() => api.updateScene({ appState: shut }));
+    if (Object.keys(shut).length) later(() => {
+      flushSync(() => api.updateScene({ appState: shut }));
+      if ('errorMessage' in shut || 'openDialog' in shut || shut.pasteDialog) focus(); // the window had taken the keyboard
+    });
     if (!stretched && (s.scrollX !== drawn.scrollX || s.scrollY !== drawn.scrollY || s.zoom.value !== drawn.zoom)) later(draw); // only the board moves the view
     const name = NAMES[s.activeTool.type];
     if (!name) later(() => api.setActiveTool({ type: 'selection' }));
@@ -377,7 +395,11 @@ export async function open(host, { scene = null, files = {}, view, rect, stock =
     if (!open) return;
     clearTimeout(restT); clearTimeout(idleT);
     if (app) { endTyping(); letGo(); }
-    open = false; off.forEach((f) => f()); root.unmount(); el.remove(); app = api = null;
+    open = false; off.forEach((f) => f());
+    const canvases = [...mount.querySelectorAll('canvas')];
+    root.unmount(); el.remove(); app = api = null;
+    for (const c of canvases) c.width = c.height = 0; // gives their memory back now, not some time later
+    document.querySelectorAll('body > .excalidraw-tooltip').forEach((e) => e.remove());
   }
 
   const studio = {
@@ -434,6 +456,10 @@ async function unpack(json) { // Excalidraw's envelope around a scene inside a p
   const raw = bytesOf(d.encoded);
   return JSON.parse(d.compressed ? await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate'))).text() : new TextDecoder().decode(raw));
 }
+async function pack(json) {
+  const bytes = await new Response(new Blob([json]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer();
+  return JSON.stringify({ version: '1', encoding: 'bstring', compressed: true, encoded: latin(new Uint8Array(bytes)) });
+}
 async function readScene(blob) {
   const bytes = new Uint8Array(await blob.arrayBuffer());
   if (latin(bytes.subarray(0, 8)) === '\x89PNG\r\n\x1a\n') {
@@ -473,15 +499,41 @@ export async function fromMermaid(text) {
   const [{ parseMermaidToExcalidraw }] = await Promise.all([import('@excalidraw/mermaid-to-excalidraw'), loadFonts()]);
   const code = text.trim().replace(/^```\s*mermaid[^\n]*\n([\s\S]*?)\n?```$/i, '$1');
   const { elements, files } = await parseMermaidToExcalidraw(code);
+  roomy(elements);
   return [piece('Diagram', convertToExcalidrawElements(elements, { regenerateIds: true }), null, files)];
+}
+// Mermaid sizes its shapes for a smaller font, and only half of a diamond's width is for words, so words were cut in two.
+// The label gets a little smaller, then the shape wider; arrows keep touching its outline.
+function roomy(elements) {
+  const pen = document.createElement('canvas').getContext('2d');
+  for (const e of elements) {
+    const share = { diamond: .5, ellipse: Math.SQRT1_2, rectangle: 1 }[e.type];
+    if (!share || !e.label?.text || !e.width) continue;
+    pen.font = '100px Excalifont';
+    const word = Math.max(...e.label.text.split(/\s+/).map((w) => pen.measureText(w).width)) / 100, size = e.label.fontSize || 20, pad = e.type === 'rectangle' ? 11 : 12;
+    const fits = (e.width * share - pad) / word; // the font size at which the longest word just fits
+    if (fits >= size) continue;
+    e.label.fontSize = Math.max(Math.min(size, 16), Math.floor(fits));
+    const w = Math.max(e.width, Math.ceil((e.label.fontSize * word + pad) / share)), grow = w / e.width, mid = e.x + e.width / 2;
+    if (grow === 1) continue;
+    e.x = mid - w / 2; e.width = w;
+    for (const a of elements) if (a.type === 'arrow' && a.points?.length > 1) {
+      if (a.start?.id === e.id) { const d = (a.x - mid) * (grow - 1); a.x += d; a.points = a.points.map(([x, y], i) => (i ? [x - d, y] : [x, y])); }
+      if (a.end?.id === e.id) { const [x, y] = a.points.at(-1); a.points = [...a.points.slice(0, -1), [x + (a.x + x - mid) * (grow - 1), y]]; }
+    }
+  }
 }
 // background: a colour, true for the drawing's own, or nothing for transparent. Pictures are put back in, so the file is complete.
 export async function exportAs(kind, { scene, files, background = false }) {
-  const elements = alive(scene), all = usedFiles(elements, { ...withData(scene.files), ...files });
-  if (kind === 'excalidraw') return new Blob([JSON.stringify({ ...scene, files: all }, null, 2)], { type: MIME });
+  const elements = alive(scene), all = usedFiles(elements, { ...withData(scene.files), ...files }), full = { ...scene, elements, files: all };
+  if (kind === 'excalidraw') return new Blob([JSON.stringify(full, null, 2)], { type: MIME });
   const own = scene.appState?.viewBackgroundColor || PAPER, paint = background === true ? own : background;
   const opts = { elements, files: all, exportPadding: 16, appState: { ...scene.appState, exportEmbedScene: true, exportBackground: !!paint, viewBackgroundColor: paint || own, frameRendering: frames } };
   if (kind === 'png') return exportToBlob({ ...opts, mimeType: 'image/png', getDimensions: (w, h) => ({ width: w * 2, height: h * 2, scale: 2 }) });
-  if (kind === 'svg') return new Blob([new XMLSerializer().serializeToString(await exportToSvg(opts))], { type: 'image/svg+xml' });
+  if (kind === 'svg') {
+    const s = await exportToSvg(opts), inside = [...s.querySelector('metadata').childNodes].find((n) => n.nodeType === 3);
+    inside.data = btoa(await pack(JSON.stringify(full))); // Excalidraw's own copy leaves out shapes it does not know
+    return new Blob([new XMLSerializer().serializeToString(s)], { type: 'image/svg+xml' });
+  }
   throw new Error(`Cannot export as ${kind}`);
 }
