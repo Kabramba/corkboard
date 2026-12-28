@@ -1,0 +1,69 @@
+/* Looks: the Present button, set-up (outlines and list), and the show. */
+#chip { anchor-name: --chip; }
+#present { position: fixed; left: 16px; left: calc(anchor(--chip right, 8px) + 8px); top: 14px; z-index: 21; display: flex; align-items: center; gap: 8px;
+  padding: 8px 14px 8px 12px; border-radius: 10px; font-size: 13px; font-weight: 600; color: #f3ece2; background: rgba(38, 28, 20, .86); box-shadow: 0 4px 16px rgba(0, 0, 0, .3); }
+#present[hidden] { display: none; }
+#present::before { content: ''; border: 5px solid transparent; border-left: 8.5px solid currentColor; border-right: 0; }
+#present:hover { background: rgba(38, 28, 20, .96); }
+#present.on { background: #c9493b; } #present.on:hover { background: #d65546; }
+
+/* ---------- set-up ---------- */
+body.presenting #dock, body.presenting #itembar, body.presenting #hint { display: none; }
+body.presenting #items, body.presenting #items *, body.presenting #yarn * { pointer-events: none; }
+#looks, #looklist, #lookshow { display: none; }
+body.presenting #looks { display: block; position: absolute; inset: 0; z-index: 6; pointer-events: none; background: rgba(30, 15, 4, .1); animation: looks-in .2s; }
+body.presenting #looklist { display: block; }
+@keyframes looks-in { from { opacity: 0; } }
+/* Sizes here are screen pixels: only the place and size of each outline follow the zoom. */
+#looks .pane { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+#looks .look, #looks .grips { position: absolute; }
+#looks .look { box-shadow: 0 0 0 2px #fffaf0, 0 0 0 3px rgba(60, 35, 12, .55), inset 0 0 0 1px rgba(60, 35, 12, .35); border-radius: 1px; }
+#looks .look i { position: absolute; }
+#looks .fill { inset: 0; z-index: var(--z); cursor: move; }
+#looks .whole .fill { pointer-events: auto; }
+#looks .edge { inset: -8px; z-index: calc(var(--z) + 1000); pointer-events: auto; cursor: move;
+  clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, 14px 14px, calc(100% - 14px) 14px, calc(100% - 14px) calc(100% - 14px), 14px calc(100% - 14px), 14px 14px); }
+#looks .tag { position: absolute; left: -2px; bottom: calc(100% + 1px); z-index: calc(var(--z) + 2000); min-width: 28px; height: 28px; padding: 0 8px; border-radius: 4px 4px 0 0;
+  font: 19px/28px var(--hand); text-align: center; color: #2b2622; background: #fffaf0; box-shadow: 0 -1px 4px rgba(40, 20, 0, .3); pointer-events: auto; cursor: move; }
+#looks .grips { z-index: 9000; }
+#looks .grips[hidden] { display: none; }
+#looks .grips i { position: absolute; width: 11px; height: 11px; margin: -6.5px; border-radius: 50%; background: #fff; border: 2px solid #5b4632; box-sizing: content-box; pointer-events: auto; }
+#looks .grips i::after { content: ''; position: absolute; inset: -7px; border-radius: 50%; } /* easier to catch than it looks */
+#looks .nw { left: 0; top: 0; cursor: nwse-resize; } #looks .ne { left: 100%; top: 0; cursor: nesw-resize; }
+#looks .sw { left: 0; top: 100%; cursor: nesw-resize; } #looks .se { left: 100%; top: 100%; cursor: nwse-resize; }
+body.presenting #looks.busy { pointer-events: auto; } #looks.busy * { pointer-events: none !important; }
+
+#looklist { position: fixed; right: 16px; top: 14px; z-index: 21; width: 216px; padding: 8px; border-radius: 14px; font-size: 14px; color: #f3ece2;
+  background: rgba(38, 28, 20, .92); box-shadow: 0 8px 28px rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255, 255, 255, .08); }
+#looklist .rows { max-height: calc(100vh - 200px); overflow: hidden auto; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .3) transparent; }
+#looklist .row { position: relative; display: flex; align-items: center; height: 34px; border-radius: 8px; cursor: grab; touch-action: none; }
+#looklist .row:hover { background: rgba(255, 255, 255, .07); } #looklist .row.on { background: rgba(255, 255, 255, .15); }
+#looklist .num { flex: none; width: 30px; padding-left: 10px; font-size: 13px; opacity: .55; font-variant-numeric: tabular-nums; }
+#looklist:has(.row:nth-child(10)) .num { width: 38px; }
+#looklist .name { min-width: 0; padding: 6px 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: text; }
+#looklist input.name { flex: 1; margin: 0 6px 0 -7px; padding: 4px 6px; font: inherit; color: #2b2622; background: #fffaf0; border: 0; border-radius: 5px; outline: 2px solid #c9493b; user-select: text; }
+#looklist .del { flex: none; width: 28px; height: 28px; margin: 0 3px 0 auto; padding: 0; border-radius: 6px; font-size: 17px; line-height: 1; opacity: 0; }
+#looklist .row:hover .del, #looklist .row.on .del, #looklist .del:focus-visible { opacity: .6; }
+#looklist .del:hover { opacity: 1; background: rgba(255, 255, 255, .14); }
+#looklist input.name ~ .del { display: none; }
+#looklist .sorting .row { transition: translate .14s; pointer-events: none; }
+#looklist .sorting .held { z-index: 1; transition: none; background: #6a574a; box-shadow: 0 4px 12px rgba(0, 0, 0, .4); }
+#looklist p { margin: 6px 10px 8px; font-size: 13px; line-height: 1.4; opacity: .75; } #looklist p[hidden] { display: none; }
+#looklist .add { display: flex; align-items: center; width: 100%; height: 34px; padding: 0; border-radius: 8px; opacity: .8; }
+#looklist .add::before { content: '+'; box-sizing: border-box; width: 30px; padding-left: 10px; text-align: left; opacity: .7; }
+#looklist:has(.row:nth-child(10)) .add::before { width: 38px; }
+#looklist .add:hover { opacity: 1; background: rgba(255, 255, 255, .1); }
+#looklist hr { margin: 6px 4px; border: 0; border-top: 1px solid rgba(255, 255, 255, .16); }
+#looklist .play { display: block; width: 100%; height: 34px; border-radius: 8px; font-weight: 600; background: #c9493b; }
+#looklist .play:hover { background: #d65546; } #looklist .play:disabled { opacity: .4; cursor: default; background: #c9493b; }
+
+/* ---------- the show ---------- */
+body.showing > :not(#viewport, #lookshow) { display: none !important; }
+/* The look fills a centred 16:10 area; whatever the screen has beyond that is shaded while the view rests. */
+body.showing #lookshow { display: block; position: fixed; inset: 0; z-index: 60; cursor: default;
+  --side: max(0px, (100vw - 160vh) / 2); --ends: max(0px, (100vh - 62.5vw) / 2); --shade: rgba(28, 14, 3, .78), rgba(28, 14, 3, .66) 30%, rgba(28, 14, 3, .36) 65%, rgba(28, 14, 3, .1) 90%, rgba(28, 14, 3, 0); }
+#lookshow.idle { cursor: none !important; }
+#lookshow::before { content: ''; position: absolute; inset: 0; opacity: 0; transition: opacity .3s;
+  background: linear-gradient(90deg, var(--shade)) left / var(--side) 100%, linear-gradient(270deg, var(--shade)) right / var(--side) 100%,
+    linear-gradient(180deg, var(--shade)) top / 100% var(--ends), linear-gradient(0deg, var(--shade)) bottom / 100% var(--ends); background-repeat: no-repeat; }
+#lookshow.rest::before { opacity: 1; }
