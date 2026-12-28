@@ -14,5 +14,6 @@ contextBridge.exposeInMainWorld('desk', {
   // The app asks before it leaves a board; the page answers once its work is on disk.
   onLeave: (fn) => ipcRenderer.on('page:leave', (e, id) => fn((how) => ipcRenderer.send('page:left', id, how))),
   onStay: (fn) => ipcRenderer.on('page:stay', () => fn()),
+  onFullscreen: (fn) => ipcRenderer.on('fullscreen', (e, on) => fn(on)),
   onUi: (fn) => ipcRenderer.on('ui', (e, what) => fn(what)),
 });

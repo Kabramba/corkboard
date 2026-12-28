@@ -18,6 +18,7 @@ import corkUrl from './cork.svg?url';
 import { clamp, rectQuad, polyArea, overlap, yarnGeo, zoomStep } from './geo.mjs';
 import { initDesk, settings } from './desk.js';
 import { normalize, hasContent, withoutYarn } from './model.mjs';
+import { initLooks } from './looks-ui.js';
 import { initDrawing, diagramIcon, butterIcon } from './drawing.js';
 import { mode, setMode, onMode, freeze, isFrozen } from './mode.js';
 
@@ -833,16 +834,21 @@ const board = {
     if (on !== was) await (on ? document.documentElement.requestFullscreen() : document.exitFullscreen()).catch(() => {});
     return was;
   },
+  onFullscreen: (fn) => { if (window.desk) window.desk.onFullscreen(fn); else addEventListener('fullscreenchange', () => fn(!!document.fullscreenElement)); },
   dir: () => vaultDir, url: () => vaultUrl, vault,
 };
-onMode((now) => {
+onMode((now, before) => {
   glide.z = glide.x = glide.y = 0;
+  cancelAnimationFrame(glide.raf); glide.raf = 0;
+  if (now === 'showing') save(); // what was still waiting to be saved, before the view starts travelling
+  if (now === 'showing' || before === 'showing') window.desk?.call('awake', now === 'showing');
   if (now !== 'board') { setTool(null); select(null); } else buildBar();
 });
 
 /* ---------- diagrams, butter paper and looks ---------- */
 let looks = null, drawing = null;
 function initFeatures() {
+  looks = initLooks(board); board.onKey((e) => looks.onKey(e));
   if (vault) {
     drawing = initDrawing(board);
     const start = (stock) => { const it = drawing.add(stock); saveNow(); drawing.open(it); };

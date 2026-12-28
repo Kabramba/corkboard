@@ -1,4 +1,4 @@
-const { app, BrowserWindow, shell, ipcMain, dialog, Menu, Tray } = require('electron');
+const { app, BrowserWindow, shell, ipcMain, dialog, Menu, Tray, powerSaveBlocker } = require('electron');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -151,7 +151,7 @@ ipcMain.handle('vault:draw', async (e, dir, what, ...a) => {
 });
 ipcMain.handle('vault:asset', guard((e, dir, id, data) => (dir === vault.dir ? vault.asset(id, data) : false)));
 
-let exportPath = null;
+let exportPath = null, awake = null;
 const api = {
   state,
   new: async (name) => { await moveOn(() => { const dir = freshDir(cfg.settings.root, name); fs.mkdirSync(dir, { recursive: true }); switchTo(dir); }); return state(); },
@@ -190,6 +190,10 @@ const api = {
   },
   restart: () => { relaunch = true; app.quit(); },
   fullscreen: (on) => { const was = !!win?.isFullScreen(); if (win && was !== !!on) win.setFullScreen(!!on); return was; },
+  awake: (on) => { // the screen stays on during a presentation
+    if (awake !== null) powerSaveBlocker.stop(awake);
+    awake = on ? powerSaveBlocker.start('prevent-display-sleep') : null;
+  },
   // Saving a drawing outside the board: the page only ever learns the kind of file, never the place.
   exportTo: async (name) => {
     const r = await dialog.showSaveDialog(win, { title: 'Save a copy of this drawing', defaultPath: path.join(app.getPath('pictures'), clean(name) + '.png'),
@@ -217,6 +221,7 @@ function showWindow() {
   if (b.max) win.maximize();
   if (process.env.CORK_DEV) win.loadURL('http://localhost:5173');
   else win.loadFile(path.join(__dirname, '../dist/index.html'));
+  for (const [ev, on] of [['enter-full-screen', true], ['leave-full-screen', false]]) win.on(ev, () => win?.webContents.send('fullscreen', on));
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:/.test(url)) shell.openExternal(url);
     return { action: 'deny' };
@@ -241,7 +246,7 @@ function showWindow() {
       if (quitting) app.quit(); else w.close();
     });
   });
-  w.on('closed', () => { win = null; pageReady = false; }); // with the tray on, the page is fully unloaded while the app waits
+  w.on('closed', () => { api.awake(false); win = null; pageReady = false; }); // with the tray on, the page is fully unloaded while the app waits
 }
 const ui = (what) => () => { showWindow(); win.webContents.send('ui', what); };
 Menu.setApplicationMenu(Menu.buildFromTemplate([
