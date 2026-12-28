@@ -12,7 +12,7 @@
     "app": "electron . --no-sandbox",
     "try": "node scripts/try.mjs",
     "check": "vite build && node scripts/check-v2.mjs",
-    "test": "node --test tests/*.test.mjs && vite build && electron scripts/e2e.cjs --no-sandbox && node scripts/check-v2.mjs && node scripts/check-looks.mjs",
+    "test": "node --test tests/*.test.mjs && vite build && electron scripts/e2e.cjs --no-sandbox && node scripts/check-v2.mjs && node scripts/check-looks.mjs && node scripts/check-trouble.mjs",
     "test:unit": "node --test tests/*.test.mjs",
     "dist": "vite build && electron-builder --linux deb rpm --publish never",
     "shots": "vite build && electron scripts/shots.cjs --no-sandbox",

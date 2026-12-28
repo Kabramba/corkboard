@@ -32,7 +32,7 @@ const YARNS = ['#d7352a', '#2f6fd1', '#1f9d57', '#f2b01e', '#f4f1ea', '#2a2a2e']
 const STICKY = ['#fdf08a', '#ffb3c7', '#a9e2f5', '#b9eeb0', '#ffc98a', '#d9c2ff'];
 const CARD = ['#c9493b', '#7a1f3d', '#d1249b', '#3f3aa8', '#17b3a8', '#e0a526', '#2e8b57', '#1d1b1a'];
 const STICKS_TO = ['pdf', 'code', 'scrap'];
-const holds = (i) => STICKS_TO.includes(i.type) || !!TYPES[i.type]?.sticksTo; // stickies cling to these
+const holds = (i) => STICKS_TO.includes(i.type) || !!hooks(i)?.sticksTo; // stickies cling to these
 const isSticky = (i) => i.type === 'sticky' || i.type === 'mini';
 const hasPin = (i) => i.f.some((f) => f.k === 'pin');
 const FONTS = { sans: 'Sans', hand: 'Hand', serif: 'Serif', plain: 'Plain', mono: 'Mono' };
@@ -55,9 +55,10 @@ const DEF = {
      sticksTo      stickies cling to it                     cls(it)       extra class names
      belongs(it)   true: travels with the paper it covers most, and that paper cannot be turned beneath it
      resize(e, it, el)  its own way of resizing             left(it)      it is no longer selected
-     copied(it)    tidy up a fresh copy                     tilt          how crooked a new one lands, in degrees  */
+     mend(it)      repair one read from a file              copied(it)    tidy up a fresh copy                     tilt          how crooked a new one lands, in degrees  */
 const TYPES = {};
 const strange = (it) => !DEF[it.type] && !((it.format ?? 1) <= TYPES[it.type]?.format); // from a newer Corkboard
+const hooks = (it) => (strange(it) ? undefined : TYPES[it.type]); // a newer paper is left alone, whatever it calls itself
 
 let S = { items: [], yarns: [] };
 let V = { x: 0, y: 0, s: 1 };
@@ -72,10 +73,11 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 
 /* ---------- persistence + undo ---------- */
 const vault = window.vault;
-let vaultUrl = '', vaultDir = '', saveT;
+let vaultUrl = '', vaultDir = '', saveT, loaded = false; // nothing is written before the board has been read
 const assetSrc = (id) => assets[id] || (vaultUrl ? `${vaultUrl}/assets/${id}.jpg` : '');
 function save() {
   clearTimeout(saveT);
+  if (!loaded) return;
   if (vault) vault.save(vaultDir, JSON.stringify({ S, V }));
   else { set('board', { S, V }); if (assetsDirty) { set('assets', assets); assetsDirty = false; } }
 }
@@ -89,9 +91,12 @@ async function saveNow() {
   return !!r?.ok;
 }
 const leavers = []; // features with work of their own to put away before the board is left
+const coming = new Set(); // files on their way to the board
+function arriving(p) { coming.add(p); const off = () => coming.delete(p); p.then(off, off); return p; }
 async function leaveBoard(say) {
   endEdit?.(); // first: a frozen page would swallow what is still being typed
   freeze(true);
+  for (let i = 0; coming.size && modal.hidden && i < 40; i++) await new Promise((r) => setTimeout(r, 50)); // what was just dropped or pasted still has to land
   let how = 'saved';
   for (const fn of leavers) { const h = await fn(() => say('draft')).catch(() => 'failed'); if (h !== 'saved') how = h; }
   const ok = await saveNow();
@@ -99,7 +104,7 @@ async function leaveBoard(say) {
 }
 addEventListener('beforeunload', () => {
   endEdit?.();
-  if (vault) vault.saveSync(vaultDir, JSON.stringify({ S, V }));
+  if (vault && loaded) vault.saveSync(vaultDir, JSON.stringify({ S, V }));
 });
 function toast(msg) {
   $('#toast')?.remove();
@@ -108,16 +113,24 @@ function toast(msg) {
 }
 function commit() {
   const j = JSON.stringify(S);
-  if (j !== hist.at(-1)) { hist.push(j); if (hist.length > 40) hist.shift(); }
+  if (j !== hist.at(-1)) { hist.push(j); undone.length = 0; if (hist.length > 40) hist.shift(); }
   clearTimeout(saveT); saveT = setTimeout(save, 300);
 }
-function undo() {
-  if (hist.length < 2) return;
-  hist.pop(); S = JSON.parse(hist.at(-1)); sel = selYarn = null;
-  renderAll(); save();
+const undone = []; // for redo: a whole drawing session is one step, and one stray Ctrl+Z must not cost it
+function travel() { S = JSON.parse(hist.at(-1)); sel = selYarn = null; renderAll(); save(); }
+function undo() { if (hist.length > 1) { undone.push(hist.pop()); travel(); } }
+function redo() { if (undone.length) { hist.push(undone.pop()); travel(); } }
+/** Changes papers in a way that is not something the owner did (a picture made again): also in every undo step, never as one. */
+function amend(fits, patch) {
+  for (const it of S.items) if (fits(it)) patch(it);
+  for (const list of [hist, undone]) list.forEach((j, n) => {
+    const was = JSON.parse(j), hit = was.items.filter(fits);
+    if (hit.length) { hit.forEach(patch); list[n] = JSON.stringify(was); }
+  });
+  saveSoon();
 }
-/** Saves a change that is not something the owner did (a picture made again), without an undo step of its own. */
-function amend() { if (hist.length) hist[hist.length - 1] = JSON.stringify(S); saveSoon(); }
+/** Forgets what could be undone: the board as it is now is where undo starts. */
+function rebase() { undone.length = 0; hist.splice(0, hist.length, JSON.stringify(S)); saveSoon(); }
 const resets = []; // told when undo has replaced everything on the board
 
 /* ---------- view ---------- */
@@ -232,7 +245,7 @@ function place(el, it, sway = 0) {
 function renderItem(it) {
   let el = els.get(it.id);
   if (!el) { el = document.createElement('div'); el.dataset.id = it.id; itemsEl.append(el); els.set(it.id, el); }
-  const odd = strange(it), T = !odd && TYPES[it.type];
+  const odd = strange(it), T = hooks(it);
   el.className = `item ${odd ? 'strange' : it.type}${T?.cls ? ' ' + T.cls(it) : ''}` + (sel === it.id ? ' selected' : '');
   place(el, it);
   el.style.setProperty('--w', it.w + 'px'); el.style.setProperty('--fs', (it.fs || 15) + 'px');
@@ -289,7 +302,7 @@ function select(id) {
   els.get(sel)?.classList.remove('selected');
   sel = id; selYarn = null;
   els.get(id)?.classList.add('selected');
-  if (was) TYPES[was.type]?.left?.(was);
+  if (was) hooks(was)?.left?.(was);
   buildBar(); drawYarn();
 }
 function buildBar() {
@@ -299,7 +312,7 @@ function buildBar() {
   const sw = (list, act) => list.map((c) => `<button class="swatch" data-act="${act}" data-v="${c}" style="--c:${c}" title="Colour"></button>`).join('');
   if (y) h += sw(YARNS, 'ycol');
   else {
-    if (TYPES[it.type] && !strange(it)) h += TYPES[it.type].bar?.(it) || '';
+    h += hooks(it)?.bar?.(it) || '';
     if (TEXT.includes(it.type)) {
       h += Object.entries(FONTS).map(([k, n]) => `<button data-act="font" data-v="${k}" class="f-${k}${it.font === k ? ' on' : ''}">${n}</button>`).join('');
       h += '<i class="sep"></i><button data-act="fs" data-v="0.88" title="Smaller text">A−</button><button data-act="fs" data-v="1.14" title="Bigger text">A+</button><i class="sep"></i>';
@@ -328,8 +341,8 @@ function removeSel() {
 function duplicate() {
   const it = byId(sel); if (!it) return;
   const c = JSON.parse(JSON.stringify(it));
-  Object.assign(c, { id: uid(), x: it.x + 28, y: it.y + 28, z: ++zTop, seed: (Math.random() * 1e9) | 0, rot: TYPES[it.type] ? it.rot : +(Math.random() * 6 - 3).toFixed(1) });
-  c.f.forEach((f) => (f.id = uid())); TYPES[c.type]?.copied?.(c);
+  Object.assign(c, { id: uid(), x: it.x + 28, y: it.y + 28, z: ++zTop, seed: (Math.random() * 1e9) | 0, rot: !DEF[it.type] ? it.rot : +(Math.random() * 6 - 3).toFixed(1) });
+  c.f.forEach((f) => (f.id = uid())); hooks(c)?.copied?.(c);
   S.items.push(c); renderItem(c).classList.add('landing'); select(c.id); commit();
 }
 bar.addEventListener('click', (e) => {
@@ -337,7 +350,7 @@ bar.addEventListener('click', (e) => {
   const { act, v } = b.dataset, it = byId(sel);
   if (act === 'del') return removeSel();
   if (act === 'dup') return duplicate();
-  if (it && TYPES[it.type]?.act?.(it, b)) return;
+  if (it && hooks(it)?.act?.(it, b)) return;
   if (act === 'ycol') { S.yarns.find((y) => y.id === selYarn).c = v; drawYarn(); return commit(); }
   if (act === 'font') it.font = v;
   if (act === 'fs') it.fs = clamp(+(it.fs * v).toFixed(1), 7, 90);
@@ -389,7 +402,8 @@ async function addPhoto(file, pos) {
     addItem('photo', { ...putAsset(c), w: im.width >= im.height ? 320 : 250 }, pos);
   } finally { URL.revokeObjectURL(url); }
 }
-async function handleFiles(files, pos) {
+const handleFiles = (files, pos) => arriving(landFiles(files, pos));
+async function landFiles(files, pos) {
   let i = 0;
   for (const f of files) {
     const p = pos && [pos[0] + i * 36, pos[1] + i * 36]; i++;
@@ -504,8 +518,7 @@ vp.addEventListener('dblclick', (e) => {
   const el = e.target.closest('.item');
   if (mode() !== 'board' || !el || e.target.closest('.pin,.tape,.handle,textarea')) return;
   const it = byId(el.dataset.id);
-  if (strange(it)) return;
-  if (TYPES[it.type]?.open) TYPES[it.type].open(it); else edit(it);
+  if (hooks(it)?.open) hooks(it).open(it); else edit(it);
 });
 vp.addEventListener('click', (e) => {
   const a = e.target.closest('a'); if (!a) return;
@@ -522,7 +535,7 @@ function drag(e, onMove, onEnd) {
   addEventListener('pointermove', onMove); addEventListener('pointerup', up); addEventListener('pointercancel', up);
 }
 /** Height of a paper on the board: stored for sheets that keep it, measured for the rest. */
-const itemH = (it) => TYPES[it.type]?.height?.(it) ?? els.get(it.id).offsetHeight;
+const itemH = (it) => hooks(it)?.height?.(it) ?? els.get(it.id).offsetHeight;
 function center(el) { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }
 
 /* Pinless stickies cling to the page, PDF or code reel directly beneath them. */
@@ -562,7 +575,7 @@ function tapeLinks() {
   }
   return links;
 }
-const belongs = (it) => !!TYPES[it.type]?.belongs?.(it);
+const belongs = (it) => !!hooks(it)?.belongs?.(it);
 /* A see-through sheet belongs to the paper that shows most beneath it, tried at a grid of points. */
 function sheetHome(b) {
   const N = 14, h = itemH(b), votes = new Map(), under = S.items.filter((p) => p.z < b.z && !belongs(p)).sort((p, q) => q.z - p.z);
@@ -755,7 +768,7 @@ vp.addEventListener('pointerdown', (e) => {
   if (fEl) return dragFastener(e, it, itEl, fEl);
   const carried = carryStart(it, itEl);
   select(it.id);
-  if (/\bresize\b/.test(cls)) return TYPES[it.type]?.resize?.(e, it, itEl) || resizeItem(e, it, itEl);
+  if (/\bresize\b/.test(cls)) return hooks(it)?.resize?.(e, it, itEl) || resizeItem(e, it, itEl);
   if (/\brotate\b/.test(cls) && belongs(it)) return;
   if (/\brotate\b/.test(cls) && carried.some((c) => belongs(c.s))) return toast('There’s a tracing on this paper. Move the butter paper off first, then turn it.');
   if (/\brotate\b/.test(cls)) return rotateItem(e, it, itEl, carried);
@@ -783,7 +796,8 @@ addEventListener('keydown', (e) => {
   const mod = e.ctrlKey || e.metaKey;
   if (e.key === 'Escape') { setTool(null); select(null); }
   else if (e.key === 'Delete' || e.key === 'Backspace') removeSel();
-  else if (mod && e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
+  else if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); }
+  else if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }
   else if (mod && e.key.toLowerCase() === 'd') { e.preventDefault(); duplicate(); }
   else if (mod && e.key === '0') zoomBtn.click();
 });
@@ -819,7 +833,7 @@ addEventListener('resize', positionBar);
 const board = {
   S: () => S, V: () => V, size: () => [innerWidth, innerHeight], els, byId, itemH, uid,
   setView, commit, saveNow, putAsset: putAssetNow, onView: (fn) => { viewers.push(fn); },
-  modal, esc, onRest: (fn) => { resters.push(fn); }, renderItem, refresh, renderAll, select, addItem, raise, amend, drag,
+  modal, esc, onRest: (fn) => { resters.push(fn); }, renderItem, refresh, renderAll, select, addItem, raise, amend, rebase, drag, strange,
   types: TYPES, // see the list of hooks where TYPES is made
   addButtons(after, buttons) { // [[id, label, iconHtml, onPick]] for the board's own bar
     BAR.splice(BAR.findIndex((b) => b && b[0] === after) + 1, 0, ...buttons.map(([id, label, icon]) => [id, label, icon]));
@@ -827,7 +841,7 @@ const board = {
     setBar(null);
   },
   mode, setMode, onMode, onReset: (fn) => { resets.push(fn); }, onLeave: (fn) => { leavers.push(fn); }, onKey: (fn) => { takers.push(fn); }, onGrab: (fn) => { grabs.push(fn); },
-  setBar, toast, undo, onWheel, pan, toWorld, assetSrc,
+  setBar, toast, undo, arriving, onWheel, pan, toWorld, assetSrc,
   setFullscreen: async (on) => { // tells whether the window was fullscreen before
     if (vault) return window.desk.call('fullscreen', on);
     const was = !!document.fullscreenElement;
@@ -878,8 +892,8 @@ function welcome() {
   initFeatures();
   const v = b?.V;
   if ([v?.x, v?.y, v?.s].every(Number.isFinite) && v.s > 0) V = { ...v };
-  if (hasContent(b?.S)) { S = normalize(b.S); applyView(); renderAll(); hist.push(JSON.stringify(S)); }
-  else { if (b?.S) S = normalize(b.S); applyView(); welcome(); }
+  if (hasContent(b?.S)) { S = normalize(b.S); for (const it of S.items) hooks(it)?.mend?.(it); loaded = true; applyView(); renderAll(); hist.push(JSON.stringify(S)); }
+  else { if (b?.S) S = normalize(b.S); loaded = true; applyView(); welcome(); }
   await drawing?.start();
   window.desk?.onLeave?.(leaveBoard); window.desk?.onStay?.(() => freeze(false)); window.desk?.ready?.();
   // The first movement would otherwise pay for unpacking every picture at once.

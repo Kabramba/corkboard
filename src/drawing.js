@@ -27,6 +27,8 @@ const sha20 = async (text) => [...new Uint8Array(await crypto.subtle.digest('SHA
 const blobOf = (canvas, type, q) => new Promise((ok, no) => canvas.toBlob((b) => (b ? ok(b) : no(new Error('The picture could not be made.'))), type, q));
 const within = (p, ms) => (ms ? Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('late')), ms))]) : p);
 const dataUrl = (bytes, mime) => new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(new Blob([bytes], { type: mime })); });
+const PLAIN = /^(#[0-9a-f]{3,8}|[a-z]{3,30}|rgba?\([\d., %]{3,40}\))$/i; // a colour and nothing else: it comes from files
+const inline = (files) => Object.fromEntries(Object.entries(files || {}).filter(([, f]) => /^data:/i.test(f?.dataURL || ''))); // pictures that are in the file itself, never an address
 const bytesOf = async (url) => new Uint8Array(await (await fetch(url)).arrayBuffer());
 
 export function initDrawing(board) {
@@ -35,15 +37,16 @@ export function initDrawing(board) {
   const studioLib = () => (lib ||= import('./studio.js').catch((e) => { lib = null; throw e; }));
   const item = () => ses && board.byId(ses.id);
   const lies = (it) => { const [l, t, w, h] = placed(it); return `left:${l}%;top:${t}%;width:${w}%;height:${h}%`; }; // where its picture lies on the sheet
-  const url = (name, ext) => `${board.url()}/drawings/${name}.${ext}`;
+  const url = (name, ext) => board.esc(`${board.url()}/drawings/${name}.${ext}`);
+  const mine = (it) => it.type === 'drawing' && !board.strange(it);
 
   /* ---------- the paper on the board ---------- */
   board.types.drawing = {
-    format: 1, sticksTo: true, tilt: 2, height: (it) => heightOf(it),
+    format: 1, sticksTo: true, tilt: 2, mend, height: (it) => heightOf(it),
     belongs: (it) => it.stock === 'butter',
     left: (it) => { if (peek === it.id) lift(it, false); },
     resize: (e, it, el) => { if (it.stock !== 'butter') return false; stretch(e, it, el); return true; },
-    cls: (it) => (ses?.id === it.id ? 'open ' : '') + (peek === it.id ? 'peek ' : '') + 'on-' + (PAPER[it.stock] ? it.stock : 'white'),
+    cls: (it) => (ses?.id === it.id ? (ses.studio ? 'open drawing-now ' : 'open ') : '') + (peek === it.id ? 'peek ' : '') + 'on-' + (PAPER[it.stock] ? it.stock : 'white'),
     body: (it) => {
       const note = it.recovered ? '<button class="note" data-note title="Hide this">Unsaved work recovered</button>' : '';
       return `<div class="drawn" style="aspect-ratio:${+it.rect[2]} / ${+it.rect[3]}">${it.still ? `<img class="still" draggable="false" style="${lies(it)}" src="${url(it.still, 'webp')}">` : ''}</div>${note}`;
@@ -77,7 +80,7 @@ export function initDrawing(board) {
   function sharpen() {
     const V = board.V(), [sw, sh] = board.size(), px = V.s * devicePixelRatio;
     for (const it of board.S().items) {
-      if (it.type !== 'drawing' || !it.sharp || !it.still) continue;
+      if (!mine(it) || !it.sharp || !it.still) continue;
       const box = board.els.get(it.id)?.querySelector('.drawn'); if (!box) continue;
       const h = heightOf(it), x = V.x + it.x * V.s, y = V.y + it.y * V.s;
       const want = !it.stale && it.w * px > STILL * 1.05 * Math.min(1, it.rect[2] / it.rect[3]) && x < sw && y < sh && x + it.w * V.s > 0 && y + h * V.s > 0;
@@ -89,14 +92,15 @@ export function initDrawing(board) {
     }
   }
   board.onRest(soonSharp);
+  board.onReset(() => restill()); // undo can bring back a sheet from before its picture was made
 
   /* ---------- files ---------- */
   // Pictures inside a drawing are stored once, outside it. -> the scene as it is written to disk
   async function lighten(scene, files, kept) {
     const out = { ...scene, files: {} };
-    for (const [id, f] of Object.entries({ ...scene.files, ...files })) {
+    for (const [id, f] of Object.entries({ ...scene.files, ...inline(files) })) {
       let stored = f.stored || kept?.get(id);
-      if (!stored && f.dataURL) { stored = await call('putFile', f.mimeType, await bytesOf(f.dataURL)); kept?.set(id, stored); }
+      if (!stored && /^data:/i.test(f.dataURL || '')) { stored = await call('putFile', f.mimeType, await bytesOf(f.dataURL)); kept?.set(id, stored); }
       out.files[id] = { id, mimeType: f.mimeType, created: f.created, stored };
     }
     return out;
@@ -107,6 +111,7 @@ export function initDrawing(board) {
     if (!Array.isArray(scene?.elements)) return null;
     const files = {};
     for (const [id, f] of Object.entries(scene.files || {})) {
+      if (f.dataURL && !/^data:/i.test(f.dataURL)) continue;
       const raw = f.dataURL ? null : await call('readFile', f.stored).catch(() => null), b = raw?.damaged ? raw.bytes : raw;
       if (f.dataURL || b) files[id] = { id, mimeType: f.mimeType, created: f.created, dataURL: f.dataURL || await dataUrl(b, f.mimeType) };
     }
@@ -126,14 +131,14 @@ export function initDrawing(board) {
   const restill = () => { clearTimeout(stillT); stillT = setTimeout(makeStills, 700); };
   async function makeStills() {
     if (stilling || ses || board.mode() !== 'board') return;
-    const it = board.S().items.find((i) => i.type === 'drawing' && !failed.has(i.src) && i.src && (i.stale || !i.still)); if (!it) return;
+    const it = board.S().items.find((i) => mine(i) && !failed.has(i.src) && i.src && (i.stale || !i.still)); if (!it) return;
     stilling = true;
-    const { id, src } = it, rect = [...it.rect];
+    const { src } = it, rect = [...it.rect];
     try {
       const got = await readScene(src); if (!got) throw new Error('missing');
       const L = await studioLib(), args = { ...got, rect }, pics = await putPictures({ ...it, rect }, await L.render({ ...args, px: STILL }), await L.renderSvg(args).catch(() => null));
-      const now = board.byId(id);
-      if (now && now.src === src && String(now.rect) === String(rect)) { Object.assign(now, pics); delete now.stale; board.refresh(now); board.amend(); }
+      board.amend((i) => mine(i) && i.src === src && String(i.rect) === String(rect) && (i.stale || !i.still), (i) => { Object.assign(i, pics); delete i.stale; });
+      for (const i of board.S().items) if (mine(i) && i.still === pics.still) board.refresh(i);
     } catch (e) { failed.add(src); console.warn('no picture for', src, e); }
     stilling = false; restill();
   }
@@ -198,6 +203,16 @@ export function initDrawing(board) {
     restill();
     return n > 0;
   }
+  /** A drawing taken straight from a board's folder names its pictures instead of holding them. */
+  async function findPictures(list, raw) {
+    let lost = 0;
+    for (const [id, f] of Object.entries(raw?.files || {})) {
+      if (typeof f?.stored !== 'string' || f.dataURL) continue;
+      const here = await call('readFile', f.stored).catch(() => null);
+      for (const d of list) if (d.scene.elements.some((e) => e.fileId === id)) { if (here) d.scene.files = { ...d.scene.files, [id]: { id, mimeType: f.mimeType, created: f.created, stored: f.stored } }; else lost++; }
+    }
+    return lost;
+  }
   async function takeFile(file, pos) {
     const named = /\.excalidraw(\.(png|svg))?$/i.test(file.name), picture = /\.(png|svg)$/i.test(file.name) || /^image\/(png|svg)/.test(file.type);
     if (!named && !picture && !/\.json$/i.test(file.name)) return false;
@@ -207,7 +222,11 @@ export function initDrawing(board) {
     }
     try {
       const list = await (await studioLib()).importFile(file);
-      return await place(list.length > 1 ? await choose(file.name, list) : list, pos) || list.length > 1;
+      for (const d of list) d.files = inline(d.files);
+      const raw = await file.text().then(JSON.parse).catch(() => null), lost = raw ? await findPictures(list, raw) : 0;
+      const put = await place(list.length > 1 ? await choose(file.name, list) : list, pos);
+      if (lost) board.toast('Some pictures in this drawing are kept elsewhere and could not be found.');
+      return put || list.length > 1;
     } catch (e) {
       console.warn('not a drawing after all:', e);
       if (picture) return false; // still a picture, then
@@ -215,10 +234,13 @@ export function initDrawing(board) {
     }
   }
   const takesText = (t) => isExcalidrawClipboard(t) || !!mermaidText(t);
-  async function takeText(t) {
+  const takeText = (t) => board.arriving(landText(t));
+  async function landText(t) {
     try {
       const L = await studioLib(), m = mermaidText(t);
-      return await place(m ? await L.fromMermaid(m) : await L.importFile(new Blob([t], { type: 'application/json' })));
+      const list = m ? await L.fromMermaid(m) : await L.importFile(new Blob([t], { type: 'application/json' }));
+      for (const d of list) d.files = inline(d.files);
+      return await place(list);
     } catch (e) { console.warn('pasted as text instead:', e); return false; }
   }
   /** A drawing with frames can come in as separate sheets, one for each frame. */
@@ -285,7 +307,7 @@ export function initDrawing(board) {
     style = { ...style, [b.dataset.k]: b.dataset.k === 'width' ? +b.dataset.v : b.dataset.v };
     ses.studio?.setStyle({ [b.dataset.k]: style[b.dataset.k] }); showBar(); colours(true);
   };
-  const styled = (s) => { style = { ...style, ...Object.fromEntries(Object.entries(s).filter(([, v]) => v != null)) }; // null: the selection is mixed
+  const styled = (s) => { style = { ...style, ...Object.fromEntries(Object.entries(s).filter(([k, v]) => (k === 'width' ? v > 0 : PLAIN.test(v || '')))) }; // nothing for a mixed selection
     showBar(); if (!pal.hidden) colours(true); };
 
   board.onView((V) => { if (ses?.studio) { ses.studio.setView(toStudio(V, item())); placeTag(); } });
@@ -305,8 +327,9 @@ export function initDrawing(board) {
   async function open(it) {
     if (ses || board.mode() !== 'board' || isFrozen()) return;
     const kind = it.stock === 'butter' ? 'butter' : 'sheet';
-    const me = ses = { id: it.id, kind, base: it.src, session: Date.now(), seq: 0, kept: new Map(), tool: it.src && kind === 'sheet' ? 'select' : lastTool[kind] };
+    const me = ses = { id: it.id, kind, base: it.src, session: board.uid(), seq: 0, kept: new Map(), tool: it.src && kind === 'sheet' ? 'select' : lastTool[kind] };
     if (peek === it.id) lift(it, false);
+    me.file = /^[a-z0-9]{1,64}$/.test(it.id) ? it.id : 'x' + [...it.id].map((c) => c.charCodeAt(0).toString(36)).join('').slice(0, 60); // the draft's name
     board.setMode('drawing'); board.raise([it]); showBar(); board.renderItem(it);
     try {
       const got = it.src ? await readScene(it.src) : { scene: null, files: {} };
@@ -351,6 +374,7 @@ export function initDrawing(board) {
   addEventListener('keydown', (e) => {
     if (board.mode() !== 'drawing' || isFrozen() || e.isComposing || !e.isTrusted) return; // the editor sends itself keys to end typing
     const use = () => { e.preventDefault(); e.stopImmediatePropagation(); };
+    if (ses?.finishing) return use(); // it is being put away: too late for changes
     if (e.key === 'Escape') { use(); if (!pal.hidden) colours(false); else if (!ses.studio?.escape()) done(); }
     else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { use(); done(); }
     else if (e.key === ' ' && !e.target.matches?.('textarea,input')) { use(); space = true; }
@@ -365,13 +389,13 @@ export function initDrawing(board) {
     me.late ||= setTimeout(() => autosave(me), LATEST);
     me.edge ||= setTimeout(() => { me.edge = 0; checkEdge(); }, 120);
   }
-  const draftOf = (me, scene, more) => { const { rect, x, y, w, f, stock } = item(); return { paper: me.id, base: me.base, session: me.session, seq: ++me.seq, rect, x, y, w, f, stock, scene, ...more }; };
+  const draftOf = (me, scene, more) => { const { rect, x, y, w, f, stock } = item(); return { paper: me.file, of: me.id, base: me.base, session: me.session, seq: ++me.seq, rect, x, y, w, f, stock, scene, ...more }; };
   async function autosave(me) {
     clearTimeout(me.soon); clearTimeout(me.late); me.late = 0;
     if (ses !== me || me.finishing) return;
     try {
       const f = me.studio.flush({ keepTyping: true });
-      if (!(await call('draft', me.id, draftOf(me, await lighten(f.scene, f.files, me.kept)))) && ses === me && !me.finishing) throw new Error('');
+      if (!(await call('draft', me.file, draftOf(me, await lighten(f.scene, f.files, me.kept)))) && ses === me && !me.finishing) throw new Error('');
       me.warned = false;
     } catch (e) {
       if (!me.warned) board.toast('This drawing can’t be saved right now. ' + e.message);
@@ -382,19 +406,23 @@ export function initDrawing(board) {
   function done({ leaving = false, drafted } = {}) {
     const me = ses; if (!me) return Promise.resolve('saved');
     if (!me.studio) { close(me); return Promise.resolve('saved'); } // still opening: nothing has been drawn
-    if (me.finishing) { if (me.drafted) drafted?.(); return me.finishing; }
+    if (me.finishing) { if (me.drafted) drafted?.(); else me.tell = drafted; return me.finishing; }
     colours(false); tag.hidden = true;
     return (me.finishing = finish(me, leaving, drafted));
   }
   async function finish(me, leaving, drafted) {
     clearTimeout(me.soon); clearTimeout(me.late); clearTimeout(me.edge);
     const it = item();
+    me.drafted = false; // an earlier try says nothing about this one
     try {
-      const f = me.studio.flush();
-      if (!f.changed && !me.grew) { if (me.seq) await call('dropDraft', me.id).catch(() => {}); close(me); return 'saved'; }
+      let f = me.studio.flush();
+      const unread = () => f.scene.elements.some((e) => e.type === 'image' && !f.files[e.fileId] && !f.scene.files?.[e.fileId]); // a picture pasted a moment ago
+      for (let i = 0; i < (leaving ? 16 : 40) && unread(); i++) { await new Promise((r) => setTimeout(r, 50)); f = me.studio.flush(); }
+      me.host.inert = true;
+      if (!f.changed && !me.grew) { if (me.seq) await call('dropDraft', me.file).catch(() => {}); close(me); return 'saved'; }
       const scene = await lighten(f.scene, f.files, me.kept), text = JSON.stringify(scene), next = f.empty ? null : await sha20(text);
-      if (!(await call('draft', me.id, draftOf(me, scene, { next, left: leaving })))) throw new Error('The draft was refused.');
-      me.drafted = true; drafted?.();
+      if (!(await call('draft', me.file, draftOf(me, scene, { next, left: leaving })))) throw new Error('The draft was refused.');
+      me.drafted = true; drafted?.(); me.tell?.();
       if (next) await call('put', 'excalidraw', enc.encode(text));
       let pics = { still: null, sharp: null };
       if (next) {
@@ -409,13 +437,13 @@ export function initDrawing(board) {
       delete it.recovered;
       if (!(await board.saveNow())) { Object.assign(it, before); throw new Error('The board could not be written.'); }
       board.commit();
-      await call('dropDraft', me.id).catch(() => {}); // a leftover is recognised by its name at the next start
+      await call('dropDraft', me.file).catch(() => {}); // a leftover is recognised by its name at the next start
       if (!leaving && it.still) await swap(me, it);
       close(me);
       return 'saved';
     } catch (e) {
       console.error(e);
-      me.finishing = null;
+      me.finishing = me.tell = null; if (me.host) me.host.inert = false;
       if (!leaving) board.toast('Couldn’t save this drawing, so it stays open. ' + e.message);
       changed(me);
       return me.drafted ? 'kept' : 'failed';
@@ -433,21 +461,21 @@ export function initDrawing(board) {
     let n = 0;
     for (const d of drafts) {
       try {
-        const it = board.byId(d.paper), text = JSON.stringify(d.scene), name = await sha20(text), blank = !d.scene.elements.length;
-        if (it?.type === 'drawing' && (it.src === name || (d.next && it.src === d.next) || (blank && !it.src))) { await call('dropDraft', d.paper); continue; }
-        const src = blank ? null : await call('put', 'excalidraw', enc.encode(text)), fresh = { src, stale: true, rect: d.rect, ...(d.left ? {} : { recovered: true }) };
-        if (it?.type === 'drawing' && it.src === d.base) Object.assign(mend(Object.assign(it, fresh, { x: d.x, y: d.y, w: d.w, f: d.f })));
+        const it = board.byId(d.of ?? d.paper), text = JSON.stringify(d.scene), name = await sha20(text), blank = !d.scene.elements.length;
+        if (it && mine(it) && (it.src === name || (d.next && it.src === d.next) || (blank && !it.src))) { await call('dropDraft', d.paper); continue; }
+        const src = blank ? null : await call('put', 'excalidraw', enc.encode(text)), fresh = { src, ...(blank ? { still: null, sharp: null } : { stale: true }), rect: d.rect, ...(d.left ? {} : { recovered: true }) };
+        if (it && mine(it) && it.src === d.base) Object.assign(mend(Object.assign(it, fresh, { x: d.x, y: d.y, w: d.w, f: d.f })));
         else if (!blank) { const c = add(d.stock || 'white', { size: [d.rect[2], d.rect[3]], props: { ...fresh, w: d.w } }, [d.x + d.w / 2 + 40, d.y + 40]); board.select(null); mend(c); }
         if (!d.left) n++;
         if (await board.saveNow()) await call('dropDraft', d.paper);
       } catch (e) { console.error('draft kept for later:', e); }
     }
-    if (drafts.length) { board.amend(); board.renderAll(); }
+    if (drafts.length) { board.rebase(); board.renderAll(); }
     if (n) board.toast(n === 1 ? 'A drawing had unsaved work. It has been recovered.' : `${n} drawings had unsaved work. It has been recovered.`);
   }
 
   return {
-    async start() { for (const it of board.S().items) if (it.type === 'drawing') mend(it); await recover(); restill(); },
+    async start() { await recover(); restill(); },
     add, open, done, roll, takeFile, takesText, takeText, isOpen: () => !!ses,
   };
 }

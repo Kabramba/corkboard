@@ -49,6 +49,7 @@ export function mend(it) {
   if (!Array.isArray(r) || r.length !== 4 || !r.every(Number.isFinite) || !(r[2] > 0 && r[3] > 0)) it.rect = [0, 0, 560, 400];
   if (it.shown && !(Array.isArray(it.shown) && it.shown.length === 4 && it.shown.every(Number.isFinite) && it.shown[2] > 0 && it.shown[3] > 0)) delete it.shown;
   for (const k of ['src', 'still', 'sharp']) if (it[k] != null && !/^[0-9a-f]{20}$/.test(it[k])) it[k] = null;
+  if (it.over && !(Array.isArray(it.over) && it.over.length === 4 && it.over.every(Number.isFinite))) delete it.over;
   if (it.stock === 'butter') it.rot = 0;
   return it;
 }

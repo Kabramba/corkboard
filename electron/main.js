@@ -57,16 +57,19 @@ const use = (dir) => { vault = openVault(dir); drawings = openDrawings(dir); };
 function openCurrent() {
   if (process.env.CORK_VAULT) return use(process.env.CORK_VAULT);
   adoptLegacyBoard();
-  if (!cfg.current || !fs.existsSync(cfg.current)) cfg.current = cfg.boards.find((p) => fs.existsSync(p)) || null;
-  if (!cfg.current) { cfg.current = firstBoard(); cfg.boards.push(cfg.current); }
+  // The first one that really opens: a board that has become read-only must not keep the app from starting.
+  for (const p of new Set([cfg.current, ...cfg.boards].filter((p) => p && fs.existsSync(p)))) {
+    try { use(p); cfg.current = p; break; } catch (err) { cfg.current = null; if (TEST) console.error(err); else dialog.showErrorBox('Corkboard', `The board "${path.basename(p)}" can\u2019t be opened.\n\n${err.message}`); }
+  }
+  if (!cfg.current || !fs.existsSync(cfg.current)) { cfg.current = firstBoard(); use(cfg.current); }
   if (!cfg.boards.includes(cfg.current)) cfg.boards.push(cfg.current);
   saveCfg();
-  use(cfg.current);
 }
 function switchTo(dir) {
+  if (!process.env.CORK_VAULT) use(dir); // if this fails the old board stays open, and stays the one that opens next time
   cfg.current = dir;
   if (!cfg.boards.includes(dir)) cfg.boards.push(dir);
-  openCurrent(); syncTray();
+  saveCfg(); syncTray();
   if (win) win.reload();
 }
 
@@ -124,7 +127,7 @@ function syncTray() {
     { type: 'separator' },
     ...cfg.boards.filter((p) => fs.existsSync(p)).map((p) => ({
       label: path.basename(p), type: 'radio', checked: p === vault.dir,
-      click: guard(async () => { if (p !== vault.dir) await moveOn(() => switchTo(p)); showWindow(); }),
+      click: guard(async () => { if (p !== vault.dir && !(await moveOn(() => switchTo(p)))) syncTray(); showWindow(); }),
     })),
     { type: 'separator' },
     { label: 'Quit', click: () => app.quit() },
@@ -201,6 +204,7 @@ const api = {
     if (r.canceled || !r.filePath) return null;
     const ext = path.extname(r.filePath).slice(1).toLowerCase(), kind = ['png', 'svg', 'excalidraw'].includes(ext) ? ext : 'png';
     exportPath = kind === ext ? r.filePath : `${r.filePath}.png`;
+    for (let i = 2; kind !== ext && fs.existsSync(exportPath); i++) exportPath = `${r.filePath} ${i}.png`; // the dialog only asked about the name as typed
     return { kind };
   },
   exportWrite: (bytes) => { const f = exportPath; exportPath = null; if (!f) return false; atomicWrite(f, Buffer.from(bytes)); return path.basename(f); },
@@ -243,7 +247,7 @@ function showWindow() {
       asking = false;
       if (!ok) { quitting = relaunch = false; return; }
       safe = true;
-      if (quitting) app.quit(); else w.close();
+      setImmediate(() => { if (quitting) app.quit(); else if (!w.isDestroyed()) w.close(); }); // not while this close is still being turned down
     });
   });
   w.on('closed', () => { api.awake(false); win = null; pageReady = false; }); // with the tray on, the page is fully unloaded while the app waits

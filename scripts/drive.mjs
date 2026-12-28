@@ -19,7 +19,7 @@ export function sixty(n = 60) {
   return { items, yarns };
 }
 /** Opens the app on a board holding S at view V. Pass `home` again to reopen the same one. */
-export async function app(S, V, { env = {}, args = [], bin = EL, dir = process.env.CORK_BIN ? null : process.env.CORK_APP || ROOT, dpr = 1.75, w = 1648, h = 1030, home, shot = true } = {}) {
+export async function app(S, V, { env = {}, args = [], bin = EL, dir = process.env.CORK_BIN ? null : process.env.CORK_APP || ROOT, dpr = 1.75, w = 1648, h = 1030, home, shot = true, soon = false } = {}) {
   home ||= fs.mkdtempSync(path.join(os.tmpdir(), 'cork-v2-'));
   const vault = path.join(home, 'board'), ud = path.join(home, 'ud');
   fs.mkdirSync(path.join(vault, 'assets'), { recursive: true }); fs.mkdirSync(ud, { recursive: true });
@@ -34,7 +34,7 @@ export async function app(S, V, { env = {}, args = [], bin = EL, dir = process.e
   const send = (method, params = {}) => new Promise((r) => { wait.set(++id, (d) => r(d.result ?? d.error)); ws.send(JSON.stringify({ id, method, params })); });
   await send('Runtime.enable');
   const js = async (code) => { const r = await send('Runtime.evaluate', { expression: `(async () => { ${code} })()`, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text); return r.result?.value; };
-  for (let i = 0; i < 80 && !(await js('return window.__ready === true').catch(() => false)); i++) await sleep(100);
+  for (let i = 0; !soon && i < 80 && !(await js('return window.__ready === true').catch(() => false)); i++) await sleep(100);
   const shotTo = async (f) => { const r = await send('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(f, Buffer.from(r.data, 'base64')); return f; };
   const mouse = (type, x, y, o = {}) => send('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' ? (o.down ? 'left' : 'none') : 'left', buttons: o.down || type === 'mousePressed' ? 1 : 0, clickCount: o.n || 1, ...o.p });
   const click = async (x, y, n = 1) => { await mouse('mouseMoved', x, y); for (let i = 1; i <= n; i++) { await mouse('mousePressed', x, y, { n: i }); await mouse('mouseReleased', x, y, { n: i }); } };

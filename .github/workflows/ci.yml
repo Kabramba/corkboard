@@ -22,6 +22,7 @@ jobs:
           xvfb-run -a npx electron scripts/e2e.cjs --no-sandbox
           xvfb-run -a node scripts/check-v2.mjs
           xvfb-run -a node scripts/check-looks.mjs
+          xvfb-run -a node scripts/check-trouble.mjs
           xvfb-run -a node scripts/check-crash.mjs 8
   windows:
     runs-on: windows-latest
