@@ -19,7 +19,8 @@ import { clamp, rectQuad, polyArea, overlap, yarnGeo, zoomStep } from './geo.mjs
 import { initDesk, settings } from './desk.js';
 import { normalize, hasContent, withoutYarn } from './model.mjs';
 import { initLooks } from './looks-ui.js';
-import { initDrawing, diagramIcon, butterIcon } from './drawing.js';
+import { initDrawing } from './drawing.js';
+import { LOGOS } from './logos.mjs';
 import { mode, setMode, onMode, freeze, isFrozen } from './mode.js';
 
 const $ = (s) => document.querySelector(s);
@@ -471,7 +472,7 @@ let barPick = null;
 function setBar(list, onPick) {
   barPick = list ? onPick : null;
   dock.innerHTML = (list || BAR).map((b) => (b
-    ? `<button data-add="${b[0]}"${b[3] ? ` class="${b[3]}"` : ''}>${b[2] || `<i class="sw sw-${b[0]}"></i>`}${b[1]}</button>` : '<i class="sep"></i>')).join('');
+    ? `<button data-add="${b[0]}"${b[3] ? ` class="${b[3]}"` : ''}>${b[2] || LOGOS[b[0]] || `<i class="sw sw-${b[0]}"></i>`}${b[1]}</button>` : '<i class="sep"></i>')).join('');
 }
 setBar(null);
 dock.addEventListener('pointerover', (e) => { if (e.target.closest('[data-add=diagram]')) drawing?.warm(); });
@@ -867,7 +868,7 @@ function initFeatures() {
   if (vault) {
     drawing = initDrawing(board);
     const start = (stock) => { const it = drawing.add(stock); saveNow(); drawing.open(it); };
-    board.addButtons('code', [['diagram', 'Diagram', diagramIcon, () => start('white')], ['butter', 'Butter paper', butterIcon, () => drawing.roll()]]);
+    board.addButtons('code', [['diagram', 'Diagram', LOGOS.diagram, () => start('white')], ['butter', 'Butter paper', LOGOS.butter, () => drawing.roll()]]);
   }
 }
 

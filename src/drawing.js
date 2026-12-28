@@ -599,5 +599,3 @@ export function initDrawing(board) {
     add, open, done, roll, warm, takeFile, takesText, takeText, isOpen: () => !!ses,
   };
 }
-export const butterIcon = '<i class="sw sw-butter"><svg viewBox="0 0 24 24"><path d="M5 17c3-9 6 3 8-3s4-5 6-4" stroke="#c9493b" stroke-width="1.7"/></svg></i>';
-export const diagramIcon = '<i class="sw sw-diagram"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="7" height="5" rx="1"/><rect x="13" y="14" width="7" height="5" rx="1"/><path d="M7.5 10v6.5H13"/></svg></i>';

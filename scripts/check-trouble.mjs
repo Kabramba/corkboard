@@ -86,7 +86,7 @@ await part('pictures', async () => {
 });
 await part('the room', async () => {
   let a = await go(LOOK); await a.press('[data-add=diagram]'); await sleep(90); await a.key('Enter', { mods: 2 }); a.press('[data-add=done]').catch(() => {}); await sleep(1500);
-  if (await a.el('#studio')) { await a.press('[data-add=done]'); } check('Done while it is still growing does no harm', await closed(a) && !(await a.js('return !!document.querySelector(".flight") || document.body.classList.contains("room")')));
+  if (await a.el('#studio')) { await a.press('[data-add=done]'); } check('Done while it is still growing does no harm', await closed(a) && await a.until('!document.querySelector("#studio, .flight, .item.away") && !document.body.classList.contains("room")', 3000));
   await a.press('[data-add=diagram]'); await opened(a); await sleep(300); await a.key('r'); await a.dragTo([600, 400], [700, 460]); for (let i = 0; i < 10; i++) await a.wheel(800, 500, 200, false); await a.key('r'); await a.dragTo([900, 500], [1200, 700]); await sleep(1400);
   await a.stop('SIGKILL'); const h = a.home; a = await go(null, { home: h }); await sleep(3000); const it = a.saved().S.items.at(-1);
   check('after a crash the sheet shows what was drawn far away too', it.recovered && it.rect[3] > 1500 && it.w <= 900 && !!it.still, JSON.stringify(it.rect));

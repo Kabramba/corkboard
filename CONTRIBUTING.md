@@ -27,6 +27,7 @@ npm start
 | `src/room.js` | A diagram in the full window: Excalidraw's own interface, endless paper, icon packs |
 | `src/studio.js` | Butter paper drawn on where it lies, and what both editors share. With `room.js` the only files that touch Excalidraw and React; loaded when first needed |
 | `src/icons.mjs` | The built-in icon packs |
+| `src/logos.mjs` | The drawn logos in the bottom bar |
 | `src/looks-ui.js`, `src/looks.mjs` | Presenting: setting up looks, showing them, and the glide between them |
 | `electron/vault.js` | Saving a board to its folder, backups and self-repair |
 | `electron/drawings.js` | Drawing files (never overwritten) and the drafts that survive a crash |
