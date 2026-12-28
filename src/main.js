@@ -17,6 +17,8 @@ import { get, set } from 'idb-keyval';
 import corkUrl from './cork.svg?url';
 import { clamp, rectQuad, polyArea, overlap, yarnGeo, zoomStep } from './geo.mjs';
 import { initDesk, settings } from './desk.js';
+import { normalize, hasContent, withoutYarn } from './model.mjs';
+import { mode, setMode, onMode, freeze, isFrozen } from './mode.js';
 
 const $ = (s) => document.querySelector(s);
 const vp = $('#viewport'), world = $('#world'), itemsEl = $('#items'), yarnEl = $('#yarn');
@@ -28,6 +30,7 @@ const YARNS = ['#d7352a', '#2f6fd1', '#1f9d57', '#f2b01e', '#f4f1ea', '#2a2a2e']
 const STICKY = ['#fdf08a', '#ffb3c7', '#a9e2f5', '#b9eeb0', '#ffc98a', '#d9c2ff'];
 const CARD = ['#c9493b', '#7a1f3d', '#d1249b', '#3f3aa8', '#17b3a8', '#e0a526', '#2e8b57', '#1d1b1a'];
 const STICKS_TO = ['pdf', 'code', 'scrap'];
+const holds = (i) => STICKS_TO.includes(i.type) || !!TYPES[i.type]?.sticksTo; // stickies cling to these
 const isSticky = (i) => i.type === 'sticky' || i.type === 'mini';
 const hasPin = (i) => i.f.some((f) => f.k === 'pin');
 const FONTS = { sans: 'Sans', hand: 'Hand', serif: 'Serif', plain: 'Plain', mono: 'Mono' };
@@ -42,16 +45,25 @@ const DEF = {
   pdf: { w: 380 },
 };
 
+/* Newer kinds of paper live in their own files and register here. Everything is optional:
+     format        highest version of the paper this app understands
+     body(it)      HTML for the face of the paper          bar(it)       HTML for its own buttons
+     act(it, b)    one of those buttons was pressed         open(it)      double-click
+     height(it)    height when it is stored, not measured   drawn(el, it) after it has been put on the board
+     sticksTo      stickies cling to it                     fixed         cannot be resized or turned here  */
+const TYPES = {};
+const strange = (it) => !DEF[it.type] && !((it.format ?? 1) <= TYPES[it.type]?.format); // from a newer Corkboard
+
 let S = { items: [], yarns: [] };
 let V = { x: 0, y: 0, s: 1 };
 let assets = {}, assetsDirty = false;
-let sel = null, selYarn = null, editing = null, tool = null, tempYarn = null, zTop = 1;
+let sel = null, selYarn = null, editing = null, endEdit = null, tool = null, tempYarn = null, zTop = 1;
 const hist = [];
 const els = new Map();
 const uid = () => Math.random().toString(36).slice(2, 10);
 const byId = (id) => S.items.find((i) => i.id === id);
 const toWorld = (cx, cy) => [(cx - V.x) / V.s, (cy - V.y) / V.s];
-const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 /* ---------- persistence + undo ---------- */
 const vault = window.vault;
@@ -62,12 +74,30 @@ function save() {
   if (vault) vault.save(vaultDir, JSON.stringify({ S, V }));
   else { set('board', { S, V }); if (assetsDirty) { set('assets', assets); assetsDirty = false; } }
 }
-function flush() { if (editing) document.activeElement?.blur(); save(); }
+function flush() { endEdit?.(); save(); }
+/** Resolves to true only once this exact board is on disk. */
+async function saveNow() {
+  endEdit?.();
+  clearTimeout(saveT);
+  if (!vault) { save(); return true; }
+  const r = await vault.saveNow(vaultDir, JSON.stringify({ S, V })).catch(() => null);
+  return !!r?.ok;
+}
+const leavers = []; // features with work of their own to put away before the board is left
+async function leaveBoard(say) {
+  endEdit?.(); // first: a frozen page would swallow what is still being typed
+  freeze(true);
+  let how = 'saved';
+  for (const fn of leavers) { const h = await fn(() => say('draft')).catch(() => 'failed'); if (h !== 'saved') how = h; }
+  const ok = await saveNow();
+  say(ok ? how : 'failed');
+}
 addEventListener('beforeunload', () => {
-  if (editing) document.activeElement?.blur();
+  endEdit?.();
   if (vault) vault.saveSync(vaultDir, JSON.stringify({ S, V }));
 });
 function toast(msg) {
+  $('#toast')?.remove();
   const t = document.createElement('div'); t.id = 'toast'; t.textContent = msg;
   document.body.append(t); setTimeout(() => t.remove(), 7000);
 }
@@ -81,20 +111,34 @@ function undo() {
   hist.pop(); S = JSON.parse(hist.at(-1)); sel = selYarn = null;
   renderAll(); save();
 }
+const resets = []; // told when undo has replaced everything on the board
 
 /* ---------- view ---------- */
 const TILE = 512;
+const MIN = 0.15, MAX = 4; // how far zooming by hand may go
+// While it moves, the board is one flat layer the graphics card can slide about; at rest it is redrawn sharp.
+let restT = 0;
+function moving() {
+  if (restT) clearTimeout(restT); else world.style.willChange = 'transform';
+  restT = setTimeout(() => { restT = 0; world.style.willChange = ''; }, 160);
+}
+const viewers = []; // told in the same call, so an open drawing never trails the board
+/** The only way to move the view. */
+function setView(v, { free = false } = {}) {
+  V = { x: v.x, y: v.y, s: free ? v.s : clamp(v.s, MIN, MAX) };
+  moving(); applyView();
+}
 function applyView() {
   world.style.transform = `translate(${V.x}px,${V.y}px) scale(${V.s})`;
   vp.style.backgroundPosition = `${V.x}px ${V.y}px`;
   vp.style.backgroundSize = `${TILE * V.s}px`;
   zoomBtn.textContent = Math.round(V.s * 100) + '%';
+  for (const fn of viewers) fn(V);
   positionBar();
 }
 function zoomAt(cx, cy, f) {
-  const s = clamp(V.s * f, 0.15, 4); f = s / V.s;
-  V.x = cx - (cx - V.x) * f; V.y = cy - (cy - V.y) * f; V.s = s;
-  applyView();
+  const s = clamp(V.s * f, MIN, MAX); f = s / V.s;
+  setView({ x: cx - (cx - V.x) * f, y: cy - (cy - V.y) * f, s });
 }
 // A mouse wheel arrives in big notches, so the view glides to where the wheel points instead of
 // jumping there. Touchpads already send many small steps and are applied as they come.
@@ -110,20 +154,22 @@ function glideTick(now) {
   glide.raf = done ? 0 : requestAnimationFrame(glideTick);
   if (done) saveSoon();
 }
-vp.addEventListener('wheel', (e) => {
+function onWheel(e) {
   e.preventDefault();
+  if (mode() === 'showing' || isFrozen()) return;
   const zoom = e.ctrlKey || e.metaKey || settings.wheelZoom, side = e.shiftKey && !e.deltaX;
   const px = e.deltaMode ? 40 : 1, dx = (side ? e.deltaY : e.deltaX) * px, dy = (side ? 0 : e.deltaY) * px;
   if (e.deltaMode || Math.abs(e.deltaY) >= 50 || Math.abs(e.deltaX) >= 50) {
     if (zoom) {
       glide.cx = e.clientX; glide.cy = e.clientY;
-      glide.z = clamp(glide.z + zoomStep(e.deltaY, !!e.deltaMode), Math.log(0.15 / V.s), Math.log(4 / V.s));
+      glide.z = clamp(glide.z + zoomStep(e.deltaY, !!e.deltaMode), Math.log(MIN / V.s), Math.log(MAX / V.s));
     } else { glide.x -= dx; glide.y -= dy; }
     if (!glide.raf) { glide.t = performance.now(); glide.raf = requestAnimationFrame(glideTick); }
   } else if (zoom) zoomAt(e.clientX, e.clientY, Math.exp(zoomStep(e.deltaY)));
-  else { V.x -= dx; V.y -= dy; applyView(); }
+  else setView({ x: V.x - dx, y: V.y - dy, s: V.s });
   saveSoon();
-}, { passive: false });
+}
+vp.addEventListener('wheel', onWheel, { passive: false });
 zoomBtn.onclick = () => zoomAt(innerWidth / 2, innerHeight / 2, 1 / V.s);
 
 // Rasterise the cork once so panning and zooming stay smooth.
@@ -178,20 +224,24 @@ function place(el, it, sway = 0) {
 function renderItem(it) {
   let el = els.get(it.id);
   if (!el) { el = document.createElement('div'); el.dataset.id = it.id; itemsEl.append(el); els.set(it.id, el); }
-  el.className = `item ${it.type}` + (sel === it.id ? ' selected' : '');
+  const odd = strange(it), T = !odd && TYPES[it.type];
+  el.className = `item ${odd ? 'strange' : it.type}${T?.cls ? ' ' + T.cls(it) : ''}` + (sel === it.id ? ' selected' : '');
   place(el, it);
   el.style.setProperty('--w', it.w + 'px'); el.style.setProperty('--fs', (it.fs || 15) + 'px');
   if (it.c) el.style.setProperty('--c', it.c);
   let inner;
-  if (it.asset) inner = `<img draggable="false" src="${assetSrc(it.asset)}" style="aspect-ratio:${1 / (it.ar || 1)}">`;
+  if (T) inner = T.body(it);
+  else if (it.asset) inner = `<img draggable="false" src="${esc(assetSrc(it.asset))}" style="aspect-ratio:${1 / (+it.ar || 1)}">`;
+  else if (odd) inner = '';
   else if (it.type === 'code') inner = it.text ? `<pre><code class="hljs">${codeHtml(it)}</code></pre>` : '<span class="empty">Double-click to paste code</span>';
   else inner = it.text.trim() ? md(it.text) : '<span class="empty">Double-click to write</span>';
-  el.innerHTML = `<div class="paper" style="clip-path:${clip(it)}"><div class="content md f-${it.font || 'sans'}">${inner}</div></div>`
+  el.innerHTML = `<div class="paper" style="clip-path:${clip(it)}"><div class="content md f-${esc(it.font || 'sans')}">${inner}${odd ? '<p class="newer">Made by a newer Corkboard</p>' : ''}</div></div>`
     + it.f.map((f) => f.k === 'pin'
-      ? `<div class="pin" data-f="${f.id}" style="left:${f.x * 100}%;top:${f.y * 100}%;--c:${PINS[f.c]}"></div>`
-      : `<div class="tape" data-f="${f.id}" style="left:${f.x * 100}%;top:${f.y * 100}%;--c:${TAPES[f.c]};--r:${f.r}deg;--l:${f.l || 88}px"><i class="tend" data-end="-1"></i><i class="tend" data-end="1"></i></div>`).join('')
+      ? `<div class="pin" data-f="${esc(f.id)}" style="left:${f.x * 100}%;top:${f.y * 100}%;--c:${PINS[f.c] || PINS[0]}"></div>`
+      : `<div class="tape" data-f="${esc(f.id)}" style="left:${f.x * 100}%;top:${f.y * 100}%;--c:${TAPES[f.c] || TAPES[0]};--r:${+f.r || 0}deg;--l:${+f.l || 88}px"><i class="tend" data-end="-1"></i><i class="tend" data-end="1"></i></div>`).join('')
     + '<div class="handle resize" title="Resize"></div><div class="handle rotate" title="Rotate"></div>';
   if (it.type !== 'code') el.querySelectorAll('pre code').forEach((c) => hljs.highlightElement(c));
+  T?.drawn?.(el, it);
   return el;
 }
 function refresh(it) { renderItem(it); drawYarn(); positionBar(); }
@@ -200,11 +250,12 @@ function renderAll() {
   S.items.forEach(renderItem);
   zTop = Math.max(1, ...S.items.map((i) => i.z || 1));
   drawYarn(); buildBar();
+  for (const fn of resets) fn();
 }
 
 /* ---------- yarn ---------- */
 function pinPos(ref) {
-  const p = els.get(ref[0])?.querySelector(`[data-f="${ref[1]}"]`);
+  const p = els.get(ref?.[0])?.querySelector(`[data-f="${CSS.escape(ref[1])}"]`);
   if (!p) return null;
   const r = p.getBoundingClientRect();
   return toWorld(r.left + r.width / 2, r.top + r.height / 2);
@@ -212,14 +263,13 @@ function pinPos(ref) {
 const yarnD = (a, b, sl) => yarnGeo(a, b, sl).d;
 function drawYarn() {
   let h = '';
-  S.yarns = S.yarns.filter((y) => {
+  for (const y of S.yarns) {
     const a = pinPos(y.a), b = pinPos(y.b);
-    if (!a || !b) return false;
+    if (!a || !b) continue; // nothing to tie it to right now; it is still part of the board
     const g = yarnGeo(a, b, y.sl), d = g.d, on = selYarn === y.id;
-    h += `<g data-y="${y.id}" class="${on ? 'sel' : ''}" style="--c:${y.c}"><path class="yh" d="${d}"/><path class="ys" d="${d}"/><path class="yt" d="${d}"/>${
+    h += `<g data-y="${esc(y.id)}" class="${on ? 'sel' : ''}" style="--c:${esc(y.c)}"><path class="yh" d="${d}"/><path class="ys" d="${d}"/><path class="yt" d="${d}"/>${
       on ? `<circle class="yk" cx="${g.mid[0]}" cy="${g.mid[1]}" r="${7 / V.s}" stroke-width="${2 / V.s}"/>` : ''}</g>`;
-    return true;
-  });
+  }
   if (tempYarn?.[0]) { const d = yarnD(...tempYarn); h += `<g style="--c:${YARNS[0]}"><path class="ys" d="${d}"/><path class="yt" d="${d}"/></g>`; }
   yarnEl.innerHTML = h;
 }
@@ -233,11 +283,12 @@ function select(id) {
 }
 function buildBar() {
   const it = byId(sel), y = S.yarns.find((y) => y.id === selYarn);
-  if ((!it && !y) || editing) { bar.hidden = true; return; }
+  if ((!it && !y) || editing || mode() !== 'board') { bar.hidden = true; return; }
   let h = '';
   const sw = (list, act) => list.map((c) => `<button class="swatch" data-act="${act}" data-v="${c}" style="--c:${c}" title="Colour"></button>`).join('');
   if (y) h += sw(YARNS, 'ycol');
   else {
+    if (TYPES[it.type] && !strange(it)) h += TYPES[it.type].bar?.(it) || '';
     if (TEXT.includes(it.type)) {
       h += Object.entries(FONTS).map(([k, n]) => `<button data-act="font" data-v="${k}" class="f-${k}${it.font === k ? ' on' : ''}">${n}</button>`).join('');
       h += '<i class="sep"></i><button data-act="fs" data-v="0.88" title="Smaller text">A−</button><button data-act="fs" data-v="1.14" title="Bigger text">A+</button><i class="sep"></i>';
@@ -259,7 +310,7 @@ function positionBar() {
 }
 function removeSel() {
   if (selYarn) S.yarns = S.yarns.filter((y) => y.id !== selYarn);
-  else if (sel) { els.get(sel)?.remove(); els.delete(sel); S.items = S.items.filter((i) => i.id !== sel); }
+  else if (sel) { els.get(sel)?.remove(); els.delete(sel); S.items = S.items.filter((i) => i.id !== sel); S.yarns = withoutYarn(S.yarns, sel); }
   else return;
   sel = selYarn = null; buildBar(); drawYarn(); commit();
 }
@@ -275,6 +326,7 @@ bar.addEventListener('click', (e) => {
   const { act, v } = b.dataset, it = byId(sel);
   if (act === 'del') return removeSel();
   if (act === 'dup') return duplicate();
+  if (it && TYPES[it.type]?.act?.(it, b)) return;
   if (act === 'ycol') { S.yarns.find((y) => y.id === selYarn).c = v; drawYarn(); return commit(); }
   if (act === 'font') it.font = v;
   if (act === 'fs') it.fs = clamp(+(it.fs * v).toFixed(1), 7, 90);
@@ -304,6 +356,12 @@ function addItem(type, props = {}, pos) {
 }
 function loadImage(src) {
   return new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = src; });
+}
+/** Like putAsset, but resolves once the picture is on disk (or null if it could not be written). */
+async function putAssetNow(canvas) {
+  const id = uid(), data = canvas.toDataURL('image/jpeg', 0.82);
+  if (!vault) { assets[id] = data; assetsDirty = true; } else if ((await vault.asset(vaultDir, id, data)) !== true) return null;
+  return { asset: id, ar: canvas.height / canvas.width };
 }
 function putAsset(canvas) {
   const id = uid(); assets[id] = canvas.toDataURL('image/jpeg', 0.88); assetsDirty = true;
@@ -377,19 +435,32 @@ async function pdfPicker(file, pos) {
 }
 
 /* ---------- dock ---------- */
-dock.innerHTML = [
+const BAR = [
   ['sticky', 'Sticky'], ['mini', 'Mini'], ['card', 'Title card'], ['scrap', 'Paper'], ['code', 'Code reel'], 0,
   ['photo', 'Photo'], ['pdf', 'PDF pages'], ['file', 'From file'], 0, ['yarn', 'Yarn'],
-].map((b) => (b ? `<button data-add="${b[0]}"><i class="sw sw-${b[0]}"></i>${b[1]}</button>` : '<i class="sep"></i>')).join('');
+];
+const barPicks = {}; // buttons on the board's own bar that belong to a feature
+let barPick = null;
+/** The bottom bar shows whichever list of buttons it is given; null brings the board's own back. */
+function setBar(list, onPick) {
+  barPick = list ? onPick : null;
+  dock.innerHTML = (list || BAR).map((b) => (b
+    ? `<button data-add="${b[0]}"${b[3] ? ` class="${b[3]}"` : ''}>${b[2] || `<i class="sw sw-${b[0]}"></i>`}${b[1]}</button>` : '<i class="sep"></i>')).join('');
+}
+setBar(null);
+// A click on the bar must not take the typing cursor out of an open drawing.
+dock.addEventListener('mousedown', (e) => { if (mode() === 'drawing') e.preventDefault(); });
 function setTool(t) {
   tool = t; document.body.classList.toggle('yarning', t === 'yarn');
-  dock.querySelector('[data-add=yarn]').classList.toggle('on', t === 'yarn');
+  dock.querySelector('[data-add=yarn]')?.classList.toggle('on', t === 'yarn');
   if (t) select(null);
 }
 dock.addEventListener('click', (e) => {
   const k = e.target.closest('button')?.dataset.add; if (!k) return;
+  if (barPick) return barPick(k);
   if (k === 'yarn') return setTool(tool ? null : 'yarn');
   setTool(null);
+  if (barPicks[k]) return barPicks[k]();
   if (k === 'photo' || k === 'pdf' || k === 'file') {
     fileIn.accept = { photo: 'image/*', pdf: '.pdf,application/pdf', file: '' }[k]; fileIn.value = ''; fileIn.click();
   } else edit(addItem(k));
@@ -411,11 +482,18 @@ function edit(it) {
     if (e.key === 'Escape') ta.blur();
     if (e.key === 'Tab') { e.preventDefault(); ta.setRangeText('  ', ta.selectionStart, ta.selectionEnd, 'end'); }
   };
-  ta.onblur = () => { it.text = ta.value; editing = null; refresh(it); buildBar(); commit(); };
+  // Called when the text loses the cursor, and directly when something is about to save: a window in the background sends no blur.
+  ta.onblur = endEdit = () => {
+    if (editing !== it.id) return;
+    endEdit = ta.onblur = editing = null; it.text = ta.value; refresh(it); buildBar(); commit();
+  };
 }
 vp.addEventListener('dblclick', (e) => {
   const el = e.target.closest('.item');
-  if (el && !e.target.closest('.pin,.tape,.handle,textarea')) edit(byId(el.dataset.id));
+  if (mode() !== 'board' || !el || e.target.closest('.pin,.tape,.handle,textarea')) return;
+  const it = byId(el.dataset.id);
+  if (strange(it)) return;
+  if (TYPES[it.type]?.open) TYPES[it.type].open(it); else edit(it);
 });
 vp.addEventListener('click', (e) => {
   const a = e.target.closest('a'); if (!a) return;
@@ -431,16 +509,18 @@ function drag(e, onMove, onEnd) {
   };
   addEventListener('pointermove', onMove); addEventListener('pointerup', up); addEventListener('pointercancel', up);
 }
+/** Height of a paper on the board: stored for sheets that keep it, measured for the rest. */
+const itemH = (it) => TYPES[it.type]?.height?.(it) ?? els.get(it.id).offsetHeight;
 function center(el) { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }
 
 /* Pinless stickies cling to the page, PDF or code reel directly beneath them. */
 function contains(it, px, py) {
-  const el = els.get(it.id), hw = it.w / 2, hh = el.offsetHeight / 2, a = (-it.rot * Math.PI) / 180;
+  const hw = it.w / 2, hh = itemH(it) / 2, a = (-it.rot * Math.PI) / 180;
   const dx = px - it.x - hw, dy = py - it.y - hh;
   return Math.abs(dx * Math.cos(a) - dy * Math.sin(a)) <= hw && Math.abs(dx * Math.sin(a) + dy * Math.cos(a)) <= hh;
 }
 function quad(it) { // the paper's four corners on the board
-  const hw = it.w / 2, hh = els.get(it.id).offsetHeight / 2;
+  const hw = it.w / 2, hh = itemH(it) / 2;
   return rectQuad(it.x + hw, it.y + hh, hw, hh, it.rot);
 }
 /* Tape joins its paper to whatever paper it reaches onto. */
@@ -449,7 +529,7 @@ function tapeLinks() {
   for (const a of S.items) {
     const tapes = a.f.filter((f) => f.k === 'tape');
     if (!tapes.length) continue;
-    const W = a.w, H = els.get(a.id).offsetHeight, cx = a.x + W / 2, cy = a.y + H / 2;
+    const W = a.w, H = itemH(a), cx = a.x + W / 2, cy = a.y + H / 2;
     const ar = (a.rot * Math.PI) / 180, co = Math.cos(ar), si = Math.sin(ar), qa = quad(a);
     for (const f of tapes) {
       const r = ((f.r || 0) * Math.PI) / 180, l = f.l || 88, ux = Math.cos(r), uy = Math.sin(r), hit = new Set();
@@ -472,13 +552,13 @@ function tapeLinks() {
 }
 /* A pinless, untaped sticky clings to the page it overlaps most (at least a fifth of the sticky). */
 function stickyHome(s) {
-  const qs = quad(s), need = polyArea(qs) * 0.2, px = s.x + s.w / 2, py = s.y + els.get(s.id).offsetHeight / 2;
+  const qs = quad(s), need = polyArea(qs) * 0.2, px = s.x + s.w / 2, py = s.y + itemH(s) / 2;
   let best = null, bestA = 0;
   for (const p of S.items) {
-    if (!STICKS_TO.includes(p.type) || p.z > s.z) continue;
+    if (!holds(p) || p.z > s.z) continue;
     const a = overlap(qs, quad(p));
     if (a < need || a < bestA || (a === bestA && best && best.z > p.z)) continue;
-    const blocked = S.items.some((o) => o.z > p.z && o.z < s.z && !STICKS_TO.includes(o.type)
+    const blocked = S.items.some((o) => o.z > p.z && o.z < s.z && !holds(o)
       && !(isSticky(o) && !hasPin(o)) && contains(o, px, py));
     if (!blocked) { best = p; bestA = a; }
   }
@@ -617,19 +697,24 @@ function startYarn(e, it, fEl) {
   });
 }
 
+function pan(e) {
+  vp.classList.add('panning');
+  let px = e.clientX, py = e.clientY;
+  drag(e, (ev) => { setView({ x: V.x + ev.clientX - px, y: V.y + ev.clientY - py, s: V.s }, { free: true }); px = ev.clientX; py = ev.clientY; },
+    () => { vp.classList.remove('panning'); save(); });
+}
 vp.addEventListener('pointerdown', (e) => {
+  if (isFrozen() || mode() === 'showing') return;
+  if (mode() !== 'board') { if (e.button !== 2) { e.preventDefault(); pan(e); } return; } // the cork still slides, papers are left alone
   if (e.target.closest('textarea') || e.button === 2) return;
   const itEl = e.target.closest('.item'), yEl = e.target.closest('[data-y]');
   let fEl = e.target.closest('.pin,.tape');
   const cls = e.target.className;
-  if (editing) document.activeElement?.blur();
+  endEdit?.();
   if (fEl && !fEl.isConnected) fEl = null;
   const it = itEl && byId(itEl.dataset.id);
   if (e.button === 1 || (!it && !yEl)) {
-    e.preventDefault(); select(null); vp.classList.add('panning');
-    let px = e.clientX, py = e.clientY;
-    drag(e, (ev) => { V.x += ev.clientX - px; V.y += ev.clientY - py; px = ev.clientX; py = ev.clientY; applyView(); },
-      () => { vp.classList.remove('panning'); save(); });
+    e.preventDefault(); select(null); pan(e);
     return;
   }
   if (yEl) {
@@ -647,20 +732,28 @@ vp.addEventListener('pointerdown', (e) => {
 });
 vp.addEventListener('contextmenu', (e) => {
   e.preventDefault();
+  if (mode() !== 'board' || isFrozen()) return;
   const fEl = e.target.closest('.pin,.tape'); if (!fEl) return;
   const it = byId(fEl.closest('.item').dataset.id);
   it.f = it.f.filter((f) => f.id !== fEl.dataset.f);
+  S.yarns = withoutYarn(S.yarns, it.id, fEl.dataset.f);
   refresh(it); commit();
 });
 
 /* ---------- keyboard, paste, drop ---------- */
+const takers = []; // features that get a key before the board does; true means it was used
+/** True when the plain board should react: nothing is being typed, shown over it, drawn or presented. */
+const listening = (e) => mode() === 'board' && modal.hidden && !editing && !isFrozen() && !e.target.matches?.('textarea,input');
 addEventListener('keydown', (e) => {
-  if (editing || e.target.matches?.('textarea,input')) return;
+  if (isFrozen()) return;
+  if (!modal.hidden) { if (e.key === 'Escape' && !e.target.matches?.('input')) modal.querySelector('[data-x]')?.click(); return; }
+  if (!editing && takers.some((fn) => fn(e))) return;
+  if (!listening(e)) return;
   const mod = e.ctrlKey || e.metaKey;
-  if (e.key === 'Escape') { if (!modal.hidden) modal.querySelector('[data-x]')?.click(); setTool(null); select(null); }
+  if (e.key === 'Escape') { setTool(null); select(null); }
   else if (e.key === 'Delete' || e.key === 'Backspace') removeSel();
-  else if (mod && e.key === 'z') { e.preventDefault(); undo(); }
-  else if (mod && e.key === 'd') { e.preventDefault(); duplicate(); }
+  else if (mod && e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
+  else if (mod && e.key.toLowerCase() === 'd') { e.preventDefault(); duplicate(); }
   else if (mod && e.key === '0') zoomBtn.click();
 });
 let midAt = 0;
@@ -671,7 +764,7 @@ addEventListener('paste', (e) => {
   if (Date.now() - midAt < 600) { e.preventDefault(); e.stopImmediatePropagation(); }
 }, true);
 addEventListener('paste', (e) => {
-  if (editing || e.target.matches?.('input,textarea')) return;
+  if (!listening(e)) return;
   const files = [...e.clipboardData.files];
   if (files.length) { e.preventDefault(); return handleFiles(files); }
   const t = e.clipboardData.getData('text/plain').trim();
@@ -680,12 +773,34 @@ addEventListener('paste', (e) => {
 addEventListener('dragover', (e) => e.preventDefault());
 addEventListener('drop', (e) => {
   e.preventDefault();
+  if (mode() !== 'board' || !modal.hidden || isFrozen()) return;
   const pos = toWorld(e.clientX, e.clientY), files = [...e.dataTransfer.files];
   if (files.length) return handleFiles(files, pos);
   const t = e.dataTransfer.getData('text/plain').trim();
   if (t) addItem(t.length > 240 ? 'scrap' : 'sticky', { text: t }, pos);
 });
 addEventListener('resize', positionBar);
+
+/* ---------- what features may use ---------- */
+// Undo replaces S, so features remember ids, never papers. See docs/superpowers/plans/2026-12-28-v2-build.md.
+const board = {
+  S: () => S, V: () => V, size: () => [innerWidth, innerHeight], els, byId, itemH, uid,
+  setView, commit, saveNow, putAsset: putAssetNow, onView: (fn) => { viewers.push(fn); },
+  renderItem, refresh, renderAll, select, addItem,
+  mode, setMode, onMode, onReset: (fn) => { resets.push(fn); }, onLeave: (fn) => { leavers.push(fn); }, onKey: (fn) => { takers.push(fn); },
+  setBar, toast, undo, onWheel, pan, toWorld, assetSrc,
+  setFullscreen: async (on) => { // tells whether the window was fullscreen before
+    if (vault) return window.desk.call('fullscreen', on);
+    const was = !!document.fullscreenElement;
+    if (on !== was) await (on ? document.documentElement.requestFullscreen() : document.exitFullscreen()).catch(() => {});
+    return was;
+  },
+  dir: () => vaultDir, url: () => vaultUrl, vault,
+};
+onMode((now) => {
+  glide.z = glide.x = glide.y = 0;
+  if (now !== 'board') { setTool(null); select(null); } else buildBar();
+});
 
 /* ---------- boot ---------- */
 function welcome() {
@@ -706,7 +821,10 @@ function welcome() {
   } else [b, a] = await Promise.all([get('board'), get('assets')]).catch(() => []); // plain browser, no desktop shell
   await Promise.all([document.fonts.ready, initDesk({ flush, toast })]);
   assets = a || {};
-  if (b?.S?.items?.length) { S = b.S; V = b.V || V; applyView(); renderAll(); hist.push(JSON.stringify(S)); }
-  else { applyView(); welcome(); }
+  const v = b?.V;
+  if ([v?.x, v?.y, v?.s].every(Number.isFinite) && v.s > 0) V = { ...v };
+  if (hasContent(b?.S)) { S = normalize(b.S); applyView(); renderAll(); hist.push(JSON.stringify(S)); }
+  else { if (b?.S) S = normalize(b.S); applyView(); welcome(); }
+  window.desk?.onLeave?.(leaveBoard); window.desk?.onStay?.(() => freeze(false)); window.desk?.ready?.();
   window.__ready = true;
 })();

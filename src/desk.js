@@ -1,4 +1,6 @@
 // Desktop-only chrome: the board switcher and the settings sheet.
+import { mode } from './mode.js';
+
 const desk = window.desk;
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -86,6 +88,9 @@ export async function initDesk(opts) {
       b.dataset.sure = 1; b.textContent = 'Sure? Files stay'; b.classList.add('warn');
     }
   };
-  desk.onUi((what) => (what === 'settings' ? openSettings() : showPanel(true)));
+  desk.onUi((what) => { // from the menu; not while drawing, presenting or answering something else
+    if (mode() !== 'board' || !modal.hidden) return;
+    if (what === 'settings') openSettings(); else showPanel(true);
+  });
   apply(await desk.call('state'));
 }

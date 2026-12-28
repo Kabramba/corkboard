@@ -123,6 +123,45 @@ app.whenReady().then(async () => {
     st = await js(`return window.desk.call("forget", ${JSON.stringify(ideas)});`);
     check('removing a board from the list leaves its files alone', st.boards.length === 1 && fs.existsSync(path.join(ideas, 'board.json')));
 
+    console.log('nothing is lost');
+    const edit = (text) => js(`const it = document.querySelector('.item.sticky'); it.querySelector('.content').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+      const ta = document.querySelector('.item textarea'); ta.value = ${JSON.stringify(text)}; ta.dispatchEvent(new Event('input'));`);
+    await reloaded(() => js(`window.desk.call("new", "Third");`));
+    const third = path.join(HOME, 'Corkboards', 'Third');
+    await sleep(500);
+    await edit('typed a moment before leaving');
+    await reloaded(() => js(`window.desk.call("switch", ${JSON.stringify(first)});`)); // no flush, still typing, as from the tray
+    check('text still being typed is saved when the board is switched', JSON.stringify(board(third)).includes('typed a moment before leaving'));
+    const strange = { id: 'zz1', type: 'hologram', format: 9, x: 40, y: 40, w: 260, rot: 0, z: 50, f: [], text: 'x', beam: { list: [1, { a: null }] } };
+    const S3 = board(third); S3.S.items.push(strange); S3.S.looks = [{ id: 'l1', x: 0, y: 0, w: 800, name: 'A' }];
+    S3.S.yarns.push({ id: 'y"><img src=x onerror=alert(1)>', a: ['zz1', 'nope'], b: ['gone', 'x'], c: '#d7352a' });
+    fs.writeFileSync(path.join(third, 'board.json'), JSON.stringify(S3));
+    await reloaded(() => js(`window.desk.call("switch", ${JSON.stringify(third)});`));
+    check('a paper from a newer version is shown plainly', /newer Corkboard/.test(await js('return document.querySelector(".item.strange")?.textContent || ""')));
+    await edit('changed');
+    await js('document.querySelector("#viewport").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0 })); dispatchEvent(new PointerEvent("pointerup"));'); await sleep(700);
+    const kept = board(third).S;
+    check('and saved back untouched, with looks and yarn', JSON.stringify(kept.items.find((i) => i.id === 'zz1')) === JSON.stringify(strange) && kept.looks.length === 1 && kept.yarns.length === 1 && JSON.stringify(kept).includes('"changed"'));
+    S3.S = { items: [], yarns: [], looks: S3.S.looks };
+    await reloaded(() => js(`window.desk.call("switch", ${JSON.stringify(first)});`));
+    fs.writeFileSync(path.join(third, 'board.json'), JSON.stringify(S3));
+    await reloaded(() => js(`window.desk.call("switch", ${JSON.stringify(third)});`));
+    check('a board with looks but no papers opens as it is', (await js('return document.querySelectorAll(".item").length')) === 0);
+    const { dialog } = require('electron'), realBox = dialog.showMessageBox; let asked = 0, answer = 0;
+    dialog.showMessageBox = async () => { asked++; return { response: answer }; };
+    await js(`const d = new DataTransfer(); d.setData('text/plain', 'cannot be saved'); window.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true }));`);
+    fs.renameSync(third, third + '-gone'); fs.writeFileSync(third, 'in the way');
+    await js(`await window.desk.call("switch", ${JSON.stringify(first)});`);
+    check('a board that cannot be saved is not left without asking', asked === 1 && (await js('return document.querySelector("#chip").textContent')) === 'Third');
+    check('and can still be used after choosing Stay', (await js('return document.body.inert')) === false);
+    win().close(); await sleep(600);
+    check('closing asks as well', asked === 2 && !!win());
+    fs.rmSync(third); fs.renameSync(third + '-gone', third);
+    await reloaded(() => js(`window.desk.call("switch", ${JSON.stringify(first)});`));
+    check('once it can be saved again nothing is missing', asked === 2 && JSON.stringify(board(third)).includes('cannot be saved'));
+    dialog.showMessageBox = realBox;
+    await js(`return window.desk.call("forget", ${JSON.stringify(third)});`);
+
     console.log('settings');
     st = await js('return window.desk.call("set", "tray", true);');
     const cfg = () => JSON.parse(fs.readFileSync(path.join(HOME, 'userdata', 'config.json'), 'utf8'));

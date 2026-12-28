@@ -10,16 +10,17 @@ if (!app.requestSingleInstanceLock()) { app.quit(); return; }
 if (process.platform === 'win32') app.setAppUserModelId('io.github.kabramba.corkboard'); // taskbar grouping and pinning
 
 const TEST = !!process.env.CORK_TEST; // automated runs keep the window off-screen
+const LEAVE_MS = 3000; // how long a board may take to save before it is asked about
 const REPO = 'https://github.com/Kabramba/corkboard';
 const ICON = path.join(__dirname, 'icon.png');
 const CFG = path.join(app.getPath('userData'), 'config.json');
 const AUTOSTART = path.join(os.homedir(), '.config', 'autostart', 'corkboard.desktop');
-const DEFAULTS = { tray: false, autostart: false, wheelZoom: false, lowMemory: false, root: path.join(os.homedir(), 'Corkboards') };
+const DEFAULTS = { tray: false, autostart: false, wheelZoom: false, lowMemory: false, v2: false, root: path.join(os.homedir(), 'Corkboards') };
 
 /* ---------- config ---------- */
 let cfg = { boards: [], current: null, settings: {}, win: null };
 try { cfg = { ...cfg, ...JSON.parse(fs.readFileSync(CFG, 'utf8')) }; } catch { /* first run */ }
-cfg.settings = { ...DEFAULTS, ...cfg.settings };
+cfg.settings = { ...DEFAULTS, ...cfg.settings, ...(process.env.CORK_V2 ? { v2: true } : {}) }; // v2: diagrams, butter paper and looks, until they are finished
 // Drawing without the graphics card saves well over 100 MB; it has to be decided before the app is ready.
 if (cfg.settings.lowMemory) app.disableHardwareAcceleration();
 const saveCfg = () => { fs.mkdirSync(path.dirname(CFG), { recursive: true }); atomicWrite(CFG, JSON.stringify(cfg, null, 2)); };
@@ -66,6 +67,36 @@ function switchTo(dir) {
   openCurrent(); syncTray();
   if (win) win.reload();
 }
+
+/* ---------- leaving a board ---------- */
+// Before the open board is closed or swapped for another, its page saves everything and says so.
+let pageReady = false, leaving = null, leaveId = 0;
+ipcMain.on('page:ready', () => { pageReady = true; });
+function leave() { // -> 'saved', 'kept' (unfinished work is safely on disk as a draft) or 'failed'
+  if (!win || !pageReady || win.webContents.isCrashed()) return Promise.resolve('saved');
+  return leaving ||= new Promise((res) => {
+    const id = ++leaveId;
+    let kept = false;
+    const end = (how) => { clearTimeout(t); ipcMain.off('page:left', heard); leaving = null; res(how); };
+    const heard = (e, from, how) => { if (from !== id) return; if (how === 'draft') kept = true; else end(how === 'saved' || how === 'kept' ? how : 'failed'); };
+    const t = setTimeout(() => end(kept ? 'kept' : 'failed'), LEAVE_MS);
+    ipcMain.on('page:left', heard);
+    win.webContents.send('page:leave', id);
+  });
+}
+async function mayLeave(anyway) {
+  if ((await leave()) !== 'failed') return true;
+  const r = await dialog.showMessageBox(win, { type: 'warning', title: 'Corkboard', message: 'Couldn\u2019t save your last changes',
+    detail: `The board folder may be full, read-only or missing:\n${vault.dir}`, buttons: ['Stay', anyway], defaultId: 0, cancelId: 0, noLink: true });
+  if (r.response === 1) return true;
+  if (win) win.webContents.send('page:stay');
+  return false;
+}
+// Runs `change` once the open board is safe. If it goes wrong the page is let go again.
+async function moveOn(change) {
+  if (!(await mayLeave('Switch anyway'))) return false;
+  try { change(); return true; } catch (err) { if (win) win.webContents.send('page:stay'); throw err; }
+}
 const state = () => ({
   boards: cfg.boards.map((p) => ({ path: p, name: path.basename(p), missing: !fs.existsSync(p) })),
   current: vault.dir, settings: cfg.settings, version: app.getVersion(), repo: REPO,
@@ -91,7 +122,7 @@ function syncTray() {
     { type: 'separator' },
     ...cfg.boards.filter((p) => fs.existsSync(p)).map((p) => ({
       label: path.basename(p), type: 'radio', checked: p === vault.dir,
-      click: () => { if (p !== vault.dir) switchTo(p); showWindow(); },
+      click: guard(async () => { if (p !== vault.dir) await moveOn(() => switchTo(p)); showWindow(); }),
     })),
     { type: 'separator' },
     { label: 'Quit', click: () => app.quit() },
@@ -100,40 +131,44 @@ function syncTray() {
 
 /* ---------- ipc ---------- */
 const guard = (fn) => (...a) => {
-  try { return fn(...a); } catch (err) { if (TEST) { console.error(err); return { error: err.message }; } dialog.showErrorBox('Corkboard', `${err.message}\n\nBoard folder: ${vault?.dir}`); return { error: err.message }; }
+  const bad = (err) => { if (TEST) console.error(err); else dialog.showErrorBox('Corkboard', `${err.message}\n\nBoard folder: ${vault?.dir}`); return { error: err.message }; };
+  try { const r = fn(...a); return r instanceof Promise ? r.catch(bad) : r; } catch (err) { return bad(err); }
 };
 // Saves name the board they belong to, so a late save can never land in a board that was just switched to.
 const saveTo = (dir, json) => (dir === vault.dir ? vault.save(json) : false);
 ipcMain.handle('vault:load', guard(() => vault.load()));
 ipcMain.on('vault:save', guard((e, dir, json) => saveTo(dir, json)));
 ipcMain.on('vault:saveSync', (e, dir, json) => { guard(() => saveTo(dir, json))(); e.returnValue = true; });
+ipcMain.handle('vault:saveNow', (e, dir, json) => { // the page decides what to say when this fails
+  try { return { ok: dir === vault.dir && vault.saveNow(json) }; } catch (err) { return { ok: false, error: err.message }; }
+});
 ipcMain.handle('vault:asset', guard((e, dir, id, data) => (dir === vault.dir ? vault.asset(id, data) : false)));
 
 const api = {
   state,
-  new: (name) => { const dir = freshDir(cfg.settings.root, name); fs.mkdirSync(dir, { recursive: true }); switchTo(dir); return state(); },
+  new: async (name) => { await moveOn(() => { const dir = freshDir(cfg.settings.root, name); fs.mkdirSync(dir, { recursive: true }); switchTo(dir); }); return state(); },
   open: async () => {
     const r = await dialog.showOpenDialog(win, { title: 'Open a board folder', defaultPath: cfg.settings.root, properties: ['openDirectory', 'createDirectory'] });
-    if (!r.canceled && r.filePaths[0] && r.filePaths[0] !== vault.dir) switchTo(r.filePaths[0]);
+    if (!r.canceled && r.filePaths[0] && r.filePaths[0] !== vault.dir) await moveOn(() => switchTo(r.filePaths[0]));
     return state();
   },
-  switch: (dir) => { if (cfg.boards.includes(dir) && fs.existsSync(dir) && dir !== vault.dir) switchTo(dir); return state(); },
-  rename: (dir, name) => {
+  switch: async (dir) => { if (cfg.boards.includes(dir) && fs.existsSync(dir) && dir !== vault.dir) await moveOn(() => switchTo(dir)); return state(); },
+  rename: async (dir, name) => {
     const to = path.join(path.dirname(dir), clean(name));
     if (to === dir || !cfg.boards.includes(dir)) return state();
     if (fs.existsSync(to)) return { ...state(), error: `A folder called "${clean(name)}" already exists there.` };
-    fs.renameSync(dir, to);
-    cfg.boards[cfg.boards.indexOf(dir)] = to;
-    if (cfg.current === dir) { switchTo(to); return state(); }
-    saveCfg(); syncTray();
+    const move = () => { fs.renameSync(dir, to); cfg.boards[cfg.boards.indexOf(dir)] = to; };
+    if (cfg.current === dir) { await moveOn(() => { move(); switchTo(to); }); return state(); }
+    move(); saveCfg(); syncTray();
     return state();
   },
-  forget: (dir) => { // takes it off the list; the folder itself is left alone
-    cfg.boards = cfg.boards.filter((p) => p !== dir);
-    if (dir === vault.dir) { cfg.current = null; openCurrent(); syncTray(); if (win) win.reload(); } else { saveCfg(); syncTray(); }
+  forget: async (dir) => { // takes it off the list; the folder itself is left alone
+    const drop = () => { cfg.boards = cfg.boards.filter((p) => p !== dir); };
+    if (dir === vault.dir) await moveOn(() => { drop(); cfg.current = null; openCurrent(); syncTray(); if (win) win.reload(); });
+    else { drop(); saveCfg(); syncTray(); }
     return state();
   },
-  reveal: (dir) => { shell.openPath(dir); },
+  reveal: (dir) => { if (cfg.boards.includes(dir)) shell.openPath(dir); },
   set: (key, value) => {
     if (!(key in DEFAULTS) || key === 'root') return state();
     cfg.settings[key] = !!value; saveCfg();
@@ -145,13 +180,14 @@ const api = {
     if (!r.canceled && r.filePaths[0]) { cfg.settings.root = r.filePaths[0]; saveCfg(); }
     return state();
   },
-  restart: () => { app.relaunch(); app.quit(); },
+  restart: () => { relaunch = true; app.quit(); },
+  fullscreen: (on) => { const was = !!win?.isFullScreen(); if (win && was !== !!on) win.setFullScreen(!!on); return was; },
   external: (url) => { if (/^https:\/\//.test(url)) shell.openExternal(url); },
 };
 for (const [name, fn] of Object.entries(api)) ipcMain.handle('app:' + name, guard((e, ...a) => fn(...a)));
 
 /* ---------- window ---------- */
-let win = null;
+let win = null, quitting = false, relaunch = false, lastCrash = 0;
 function showWindow() {
   if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); return; }
   const b = cfg.win || {};
@@ -167,8 +203,27 @@ function showWindow() {
     if (/^https?:/.test(url)) shell.openExternal(url);
     return { action: 'deny' };
   });
-  win.on('close', () => { cfg.win = { ...win.getNormalBounds(), max: win.isMaximized() }; saveCfg(); });
-  win.on('closed', () => { win = null; }); // with the tray on, the page is fully unloaded while the app waits
+  const w = win;
+  let safe = false, asking = false;
+  w.webContents.on('did-start-navigation', (e) => { if (e.isMainFrame && !e.isSameDocument) pageReady = false; });
+  w.webContents.on('render-process-gone', (e, d) => { // the page died: open the board again from disk, but never in a loop
+    pageReady = false;
+    if (d.reason !== 'clean-exit' && Date.now() - lastCrash > 10000) { lastCrash = Date.now(); w.reload(); }
+  });
+  w.on('close', (e) => {
+    cfg.win = { ...w.getNormalBounds(), max: w.isMaximized() }; saveCfg();
+    if (safe) return;
+    e.preventDefault(); // this also stops a quit, which is asked for again below
+    if (asking) return;
+    asking = true;
+    mayLeave(quitting ? 'Quit anyway' : 'Close anyway').then((ok) => {
+      asking = false;
+      if (!ok) { quitting = relaunch = false; return; }
+      safe = true;
+      if (quitting) app.quit(); else w.close();
+    });
+  });
+  w.on('closed', () => { win = null; pageReady = false; }); // with the tray on, the page is fully unloaded while the app waits
 }
 const ui = (what) => () => { showWindow(); win.webContents.send('ui', what); };
 Menu.setApplicationMenu(Menu.buildFromTemplate([
@@ -186,5 +241,7 @@ app.whenReady().then(() => {
   openCurrent(); syncTray();
   if (!(cfg.settings.tray && process.argv.includes('--hidden'))) showWindow();
 });
+app.on('before-quit', () => { quitting = true; });
+app.on('will-quit', () => { if (relaunch) app.relaunch(); });
 app.on('second-instance', showWindow);
 app.on('window-all-closed', () => { if (!cfg.settings.tray) app.quit(); });

@@ -16,7 +16,7 @@ const stamp = () => { const d = new Date(); return new Date(d - d.getTimezoneOff
 // Write to a temp file, flush it to disk, then swap it in: a crash can never leave a half-written file.
 function atomicWrite(file, data) {
   const tmp = `${file}.${process.pid}.tmp`, fd = fs.openSync(tmp, 'w');
-  try { fs.writeSync(fd, data); fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
+  try { fs.writeFileSync(fd, data); fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
   for (let i = 0; ; i++) {
     try { fs.renameSync(tmp, file); return; }
     catch (e) { // Windows briefly locks files that antivirus or the search indexer is reading
@@ -71,6 +71,13 @@ function openVault(DIR) {
     return true;
   }
 
+  // Like save, but answers "is this exact board on disk now?" and throws when it cannot be.
+  function saveNow(json) {
+    if (json === lastJson) return true;
+    if (!valid(json)) throw new Error('The board could not be read back, so it was not saved.');
+    return save(json);
+  }
+
   function asset(id, dataUrl) {
     if (!/^[a-z0-9]+$/.test(id)) return false;
     const file = path.join(ASSETS, `${id}.jpg`);
@@ -78,7 +85,7 @@ function openVault(DIR) {
     return true;
   }
 
-  return { load, save, asset, snapshots, dir: DIR };
+  return { load, save, saveNow, asset, snapshots, dir: DIR };
 }
 
 module.exports = { openVault, atomicWrite };

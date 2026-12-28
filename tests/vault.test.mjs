@@ -79,3 +79,12 @@ test('assets: written once, bad ids refused', () => {
   assert.equal(v.asset('a/b', png), false);
   assert.deepEqual(fs.readdirSync(path.join(dir, 'assets')), ['abc123.jpg']);
 });
+test('saveNow tells saved and unchanged from refused', () => {
+  const dir = tmp(), v = openVault(dir);
+  assert.equal(v.saveNow(board(1)), true);
+  assert.equal(v.saveNow(board(1)), true, 'unchanged is still on disk');
+  assert.throws(() => v.saveNow('nope'));
+  fs.rmSync(dir, { recursive: true });
+  assert.equal(v.saveNow(board(1)), true);
+  assert.throws(() => v.saveNow(board(2)), 'a missing folder is reported');
+});
