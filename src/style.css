@@ -265,4 +265,5 @@ body[data-mode=drawing] :is(#chip, #hint) { display: none; }
 .opt small { display: block; font-size: 12px; opacity: .65; margin-top: 2px; overflow-wrap: anywhere; }
 .opt button { padding: 7px 12px; border-radius: 8px; background: rgba(0, 0, 0, .08); font-size: 13px; flex: none; }
 .about { font-size: 12px; opacity: .7; margin: 14px 0 4px; }
+.licences { width: 100%; height: 56vh; border: 0; background: #fff; }
 .about a { color: var(--accent); cursor: pointer; text-decoration: underline; }

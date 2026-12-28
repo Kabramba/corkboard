@@ -1,0 +1,26 @@
+DRAWING TOOLS
+
+The drawing tools inside diagrams and butter paper are Excalidraw (https://github.com/excalidraw/excalidraw), used unmodified.
+
+MIT License
+Copyright (c) 2020 Excalidraw
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+FONTS THAT COME WITH THE DRAWING TOOLS (shipped as Excalidraw ships them)
+
+Excalifont        Copyright (c) 2024 by Excalidraw. SIL Open Font License 1.1, as stated at https://plus.excalidraw.com/excalifont
+Virgil            Copyright (c) 2011 Your Own Font Foundry. SIL Open Font License 1.1
+Assistant         Copyright the Assistant and Source Sans authors, Reserved Font Name "Source". SIL Open Font License 1.1
+Nunito            Copyright the Nunito Project Authors. SIL Open Font License 1.1
+Lilita One        Copyright (c) Juan Montoreano, Reserved Font Name "Lilita One". SIL Open Font License 1.1
+Cascadia Code     Copyright Microsoft Corporation. SIL Open Font License 1.1
+Comic Shanns      Copyright (c) Shannon Miwa. MIT License
+Liberation Sans   Copyright (c) 2007 Ascender Corp. GNU General Public License 2 with the font exception
+
+The full text of the SIL Open Font License is at https://openfontlicense.org and with the other fonts in the list below.
+

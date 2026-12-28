@@ -49,12 +49,13 @@ function openSettings() {
     ${opt('wheelZoom', 'Scroll wheel zooms', 'Off: scrolling moves the board and Ctrl + scroll zooms.')}
     ${opt('lowMemory', 'Use less memory', 'Draws the board without the graphics card. Roughly 120 MB lighter, but dragging and zooming can feel less smooth. Takes effect after a restart.')}
     <div class="opt"><span><b>New boards are created in</b><small id="rootp">${esc(settings.root)}</small></span><button data-root>Change…</button></div>
-    <p class="about">Corkboard ${esc(APP.version)} · <a data-ext>Website and source code</a></p>
+    <p class="about">Corkboard ${esc(APP.version)} · <a data-ext>Website and source code</a> · <a data-lic>Licences</a></p>
     </div><footer><button data-restart hidden>Restart now</button><button class="go" data-x>Done</button></footer></div>`;
   modal.hidden = false;
   modal.querySelector('[data-x]').onclick = () => { modal.hidden = true; modal.innerHTML = ''; };
   modal.querySelector('[data-root]').onclick = async () => { apply(await desk.call('chooseRoot')); const r = $('#rootp'); if (r) r.textContent = settings.root; };
   modal.querySelector('[data-ext]').onclick = () => desk.call('external', APP.repo);
+  modal.querySelector('[data-lic]').onclick = () => { modal.querySelector('.body').innerHTML = '<iframe class="licences" src="./licences.txt" title="Licences"></iframe>'; };
   modal.querySelector('.body').onchange = async (e) => { const k = e.target.dataset.k; if (!k) return;
     apply(await desk.call('set', k, e.target.checked));
     if (k === 'lowMemory') modal.querySelector('[data-restart]').hidden = false;
