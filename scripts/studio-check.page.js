@@ -29,6 +29,7 @@ const T = window.T = {
     return { load: Math.round(t1 - t0), open: Math.round(t2 - t1), painted: Math.round(performance.now() - t0) };
   },
   close() { T.st?.close(); T.st = null; },
+  excalidraw: () => import('@excalidraw/excalidraw'), // its own reader, to check our exports with
   marks: [[60, 60], [430, 70], [250, 190], [70, 300], [440, 310]],
   scene(n, marks = true) {
     const e = marks ? T.marks.map((m, i) => el({ type: 'rectangle', id: 'm' + i, x: m[0], y: m[1], width: 16, height: 16, strokeColor: '#ff0000', backgroundColor: '#ff0000', fillStyle: 'solid', roughness: 0, strokeWidth: 1 })) : [];
@@ -78,4 +79,5 @@ host.addEventListener('pointerdown', (e) => { // only presses the drawing did no
 });
 addEventListener('keydown', (e) => { T.seen.push('key ' + e.key); if (e.key === 'Escape' && T.st && !T.st.escape()) T.seen.push('done'); });
 for (const t of ['keyup', 'paste', 'copy', 'cut', 'drop', 'dblclick', 'contextmenu']) addEventListener(t, (e) => { T.seen.push(t); });
+T.blocked = []; addEventListener('securitypolicyviolation', (e) => T.blocked.push(`${e.violatedDirective} ${e.blockedURI}`));
 T.board(); await document.fonts.ready; window.ready = true;
