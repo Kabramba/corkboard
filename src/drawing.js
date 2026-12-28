@@ -58,7 +58,6 @@ export function initDrawing(board) {
       return `<div class="drawn" style="aspect-ratio:${+it.rect[2]} / ${+it.rect[3]}">${it.still ? `<img class="still" draggable="false" style="${lies(it)}" src="${url(it.still, 'webp')}">` : ''}</div>${note}`;
     },
     drawn: (el, it) => {
-      if (it.stock === 'butter') { const n = Math.abs(+it.seed || 0); el.style.setProperty('--at', `${-(n % 860)}px ${-((n >> 7) % 645)}px`); } // every sheet its own waves
       const im = el.querySelector('.still');
       if (im) im.onerror = () => { im.remove(); it.stale = true; restill(); };
       el.querySelector('[data-note]')?.addEventListener('pointerdown', (e) => { e.stopPropagation(); delete it.recovered; board.refresh(it); board.commit(); });
