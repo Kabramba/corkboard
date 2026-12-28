@@ -19,7 +19,7 @@ const MID = { x: 544, y: 315, w: 560, h: 400, cx: 824, cy: 515 }; // where an em
 const where = async (a) => (await a.el('.item.open')) || MID;
 const sheet = (o) => ({ id: 'd1', type: 'drawing', format: 1, stock: 'white', x: 300, y: 200, w: 560, rot: 0, z: 1, seed: 1, text: 'x', f: [], rect: [0, 0, 560, 400], ar: 0.714, src: null, still: null, ...o });
 const end = async (a) => { await a.stop(); fs.chmodSync(a.vault, 0o755); try { fs.chmodSync(path.join(a.vault, 'drawings'), 0o755); } catch { /* none */ } fs.rmSync(a.home, { recursive: true, force: true, maxRetries: 5 }); };
-const part = async (name, fn) => { const only = process.argv[2]; if (only && !name.includes(only)) return; console.log(name); try { await fn(); } catch (e) { check('ran to the end', false, e.stack); } };
+const part = async (name, fn, skip) => { const only = process.argv[2]; if (only && !name.includes(only)) return; if (skip) return console.log(`${name}: not on Windows, where a folder cannot be made read-only like this`); console.log(name); try { await fn(); } catch (e) { check('ran to the end', false, e.stack); } };
 if (process.getuid?.() === 0) console.log('(as root, folders cannot be made read-only: those checks will fail)');
 
 await part('when saving fails', async () => {
@@ -28,11 +28,11 @@ await part('when saving fails', async () => {
   check('a sheet that cannot be saved stays open and says so', !!(await a.el('#studio')) && /Couldn.t save/.test(await a.js('return document.querySelector("#toast")?.textContent')));
   fs.chmodSync(path.join(a.vault, 'drawings'), 0o555); fs.chmodSync(a.vault, 0o755);
   for (let i = 1; i < 6; i++) await box(a, r, i); await sleep(1300);
-  a.child.kill('SIGTERM'); await sleep(4200); check('quitting with a newer drawing that is not on disk asks first', alive(a));
+  a.quit(); await sleep(4200); check('quitting with a newer drawing that is not on disk asks first', alive(a));
   await a.stop('SIGKILL'); fs.chmodSync(path.join(a.vault, 'drawings'), 0o755); await end(a);
   const b = await go(LOOK); await b.press('[data-add=diagram]'); await opened(b); r = await where(b); await box(b, r); fs.chmodSync(b.vault, 0o555); await b.press('[data-add=done]'); await sleep(900); fs.chmodSync(b.vault, 0o755);
   await b.press('[data-add=done]'); check('and once saving works again, Done works again', await closed(b)); await sleep(300); check('with the drawing whole', !!b.saved().S.items[0].src && !b.drafts().length); await end(b);
-});
+}, process.platform === 'win32');
 await part('boards from elsewhere', async () => {
   const later = sheet({ format: 2, src: { deep: 1 }, still: 'later', rect: 'circle', still2: [1] });
   let a = await go({ ...LOOK, items: [later] }); await sleep(400); await a.wheel(800, 700, 60, false); await sleep(1500);
@@ -50,9 +50,9 @@ await part('boards from elsewhere', async () => {
 await part('quick exits', async () => {
   const S = { items: Array.from({ length: 40 }, (_, i) => ({ id: 'n' + i, type: 'sticky', x: (i % 8) * 180, y: Math.floor(i / 8) * 180, w: 150, rot: 0, z: i, seed: i, font: 'hand', fs: 15, c: '#fdf08a', text: 'n' + i, f: [] })), yarns: [] };
   let a = await go(S), n = 0; const home = a.home; await a.stop();
-  for (let i = 0; i < 14; i++) { const p = app(null, null, { env, args, home, soon: 1 }); a = await p; await sleep(i * 9); a.child.kill('SIGTERM'); for (let k = 0; k < 50 && alive(a); k++) await sleep(100); if (alive(a)) { n++; await a.stop('SIGKILL'); } if (a.saved().S.items.length !== 40) n += 100; }
+  for (let i = 0; i < 14; i++) { const p = app(null, null, { env, args, home, soon: 1 }); a = await p; await sleep(i * 9); a.quit(); for (let k = 0; k < 50 && alive(a); k++) await sleep(100); if (alive(a)) { n++; await a.stop('SIGKILL'); } if (a.saved().S.items.length !== 40) n += 100; }
   check('quitting while a board is loading quits, and never empties it', n === 0, n ? String(n) : ''); await end(a);
-  a = await go(LOOK); await drop(a, 'one.excalidraw', file([shape({ id: 'z', type: 'ellipse', x: 0, y: 0, width: 200, height: 150 })])); await sleep(30); a.child.kill('SIGTERM'); for (let k = 0; k < 60 && alive(a); k++) await sleep(100);
+  a = await go(LOOK); await drop(a, 'one.excalidraw', file([shape({ id: 'z', type: 'ellipse', x: 0, y: 0, width: 200, height: 150 })])); await sleep(30); a.quit(); for (let k = 0; k < 60 && alive(a); k++) await sleep(100);
   check('quitting right after dropping a drawing keeps it', a.saved().S.items.length === 1); await end(a);
 });
 await part('undo', async () => {
@@ -103,7 +103,7 @@ await part('the room', async () => {
   await drop(a, 'broken.excalidrawlib', '{"type":"other"}'); await sleep(500); check('something else is refused', /not an icon pack/.test(await a.js('return document.querySelector("#toast")?.textContent'))); await a.stop();
   a = await go(null, { home: h }); const r = await a.el('.item.drawing'); await a.click(r.cx, r.cy, 2); await opened(a); await sleep(300); await a.press('[data-icons]'); await a.until('document.querySelector(".room-icon canvas")', 6000);
   check('and it is there after a restart, first in the list', /^plumbing/.test(await a.js('return document.querySelector(".room-packs header").textContent')) && !(await a.js('return window.__pwned'))); await a.press('.room-icon'); await sleep(200);
-  a.child.kill('SIGTERM'); for (let k = 0; k < 60 && alive(a); k++) await sleep(100); const last = a.saved().S.items.at(-1);
+  a.quit(); for (let k = 0; k < 60 && alive(a); k++) await sleep(100); const last = a.saved().S.items.at(-1);
   check('quitting from the room saves it', !alive(a) && !a.drafts().length && JSON.parse(fs.readFileSync(path.join(a.vault, 'drawings', last.src + '.excalidraw'), 'utf8')).elements.length === 3); await end(a);
 });
 await part('a board that cannot be opened', async () => {
@@ -113,5 +113,5 @@ await part('a board that cannot be opened', async () => {
   const a = await go(LOOK, { home, env: { ...env, CORK_VAULT: '' } }); await sleep(500);
   check('the app starts on another board', await a.js('return window.__ready === true') && JSON.parse(fs.readFileSync(cfg, 'utf8')).current === ok);
   fs.chmodSync(locked, 0o755); await end(a);
-});
+}, process.platform === 'win32');
 const bad = res.filter((x) => !x).length; console.log(`\n${res.length - bad} passed, ${bad} failed`); process.exit(bad ? 1 : 0);

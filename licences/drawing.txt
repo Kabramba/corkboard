@@ -21,7 +21,14 @@ Nunito            Copyright the Nunito Project Authors. SIL Open Font License 1.
 Lilita One        Copyright (c) Juan Montoreano, Reserved Font Name "Lilita One". SIL Open Font License 1.1
 Cascadia Code     Copyright Microsoft Corporation. SIL Open Font License 1.1
 Comic Shanns      Copyright (c) 2018 Shannon Miwa, 2023 Jesus Gonzalez, 2023 Rodrigo Batista de Moraes, 2024 Fini Jastrow, 2024 Kyle Beechly. MIT License
-Liberation Sans   Copyright (c) 2007 Ascender Corp. GNU General Public License 2 with the font exception
+Liberation Sans   Copyright (c) 2007 Ascender Corp. GNU General Public License 2 with the font exception, printed in full at the end of this list
 
 The full text of the SIL Open Font License is at https://openfontlicense.org and with the other fonts in the list below.
+
+PARTS THAT COME WITHOUT A LICENCE TEXT OF THEIR OWN IN THE LIST BELOW
+
+Everything named @radix-ui   MIT License, Copyright (c) 2022 WorkOS (https://github.com/radix-ui/primitives)
+fastdom                      MIT License, Copyright (c) 2016 Wilson Page <wilsonpage@me.com> (https://github.com/wilsonpage/fastdom)
+
+The MIT License printed above, under DRAWING TOOLS, is theirs word for word, with these copyright lines.
 

@@ -30,6 +30,9 @@ $n = (Get-Content "$board\board.json" -Raw | ConvertFrom-Json).S.items.Count
 if ($n -ne 5 -or -not (Test-Path "$board\board.json.bak")) { Fail "unexpected board ($n pieces)" }
 Write-Host "ok: installed app started and saved a board with $n pieces"
 
+$env:CORK_BIN = $exe.FullName # diagrams, butter paper and presenting, in the app just installed
+foreach ($c in 'v2', 'looks', 'trouble') { Write-Host "check-$c"; node "scripts/check-$c.mjs"; if ($LASTEXITCODE -ne 0) { Fail "check-$c" } }
+
 $un = Get-ChildItem $dir -Filter 'Uninstall*.exe' | Select-Object -First 1
 if (-not $un) { Fail 'no uninstaller' }
 $env:USERPROFILE = $realHome

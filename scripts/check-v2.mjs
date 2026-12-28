@@ -101,10 +101,10 @@ try {
   const pr = await a.el('[data-id=ph]'), p1 = [pr.x + 6, pr.cy];
   const free = await a.js(`const e = document.elementFromPoint(${p1[0]}, ${p1[1]}).closest('.item'); return e?.dataset.id`);
   if (free !== 'ph') { await a.click(b0.cx, b0.cy); await a.press('[data-act=lift]'); await sleep(250); }
-  await a.dragTo([pr.cx, pr.cy], [pr.cx - 160, pr.cy + 60]); await sleep(900);
+  await a.dragTo([pr.cx, pr.cy], [pr.cx - 160, pr.cy + 60]); await sleep(2500);
   const b1 = await a.el('.on-butter'), ph1 = await a.el('[data-id=ph]');
   check('moving the photo takes the tracing along', Math.abs((b1.x - b0.x) - (ph1.x - pr.x)) < 1 && Math.abs((b1.y - b0.y) - (ph1.y - pr.y)) < 1 && ph1.x < pr.x - 100, `${(b1.x - b0.x).toFixed(1)} and ${(ph1.x - pr.x).toFixed(1)}`);
-  await a.dragTo([b1.cx, b1.cy], [b1.cx + 50, b1.cy + 200]); await sleep(900);
+  await a.dragTo([b1.cx, b1.cy], [b1.cx + 50, b1.cy + 200]); await sleep(2500);
   const b2 = await a.el('.on-butter'), ph2 = await a.el('[data-id=ph]');
   check('moving the butter paper leaves the photo', b2.y > b1.y + 150 && Math.abs(ph2.x - ph1.x) < 1);
   await a.click(b2.cx, b2.cy); const h = await a.el('.on-butter .resize'), s0 = drawing(1); await a.dragTo([h.cx, h.cy], [h.cx + 100, h.cy - 120]); await sleep(1800);
@@ -114,7 +114,7 @@ try {
 
   console.log('leaving in the middle');
   await a.press('[data-add=circle]'); await a.dragTo([r.x + 50, r.y + 50], [r.x + 200, r.y + 150]); await sleep(150);
-  a.child.kill('SIGTERM'); // the same as Quit
+  a.quit();
   for (let i = 0; i < 60 && a.child.exitCode === null; i++) await sleep(100);
   check('quitting ends the app', a.child.exitCode !== null);
   const last = a.saved().S.items.at(-1); check('and the open drawing is saved in full', last.src && scene(last).elements.length === 1 && a.drafts().length === 0, last.stale ? 'picture to be made next time' : '');

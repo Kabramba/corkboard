@@ -4,7 +4,7 @@ import { excalidraw } from './scripts/studio-check.vite.mjs';
 // licences.txt: everything the app is built from, for the link in Settings
 const licences = { name: 'corkboard-licences', enforce: 'post', generateBundle: { order: 'post', handler(_, bundle) {
   const list = bundle['licences.md'];
-  this.emitFile({ type: 'asset', fileName: 'licences.txt', source: fs.readFileSync('LICENSE', 'utf8') + '\n\n' + fs.readFileSync('licences/drawing.txt', 'utf8') + (list?.source || '') });
+  this.emitFile({ type: 'asset', fileName: 'licences.txt', source: fs.readFileSync('LICENSE', 'utf8') + '\n\n' + fs.readFileSync('licences/drawing.txt', 'utf8') + (list?.source || '') + '\n\n' + fs.readFileSync('licences/liberation.txt', 'utf8') });
   delete bundle['licences.md'];
 } } };
 // The built page runs only its own code: a board or drawing from someone else can never bring a script along.
