@@ -214,6 +214,8 @@ body[data-mode=drawing] :is(#chip, #hint) { display: none; }
 .sheet .pages { overflow: auto; padding: 16px 22px; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 18px; }
 .sheet .pg { position: relative; cursor: pointer; background: #fff; aspect-ratio: .707; box-shadow: 0 2px 6px rgba(0, 0, 0, .25); transition: transform .15s; }
 .sheet .pg canvas { width: 100%; height: 100%; display: block; }
+.sheet .wide .pg { aspect-ratio: 1.4; }
+.sheet .wide .pg canvas { object-fit: contain; padding: 8px; }
 .sheet .pg span { position: absolute; left: 6px; bottom: 5px; font-size: 11px; background: rgba(0, 0, 0, .6); color: #fff; padding: 1px 6px; border-radius: 8px; }
 .sheet .pg.on { outline: 3px solid #c9493b; transform: rotate(-1.5deg) scale(1.03); }
 .sheet footer { padding: 12px 22px 18px; display: flex; justify-content: flex-end; gap: 10px; }

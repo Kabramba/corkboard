@@ -1,2 +1,3 @@
 import { defineConfig } from 'vite';
-export default defineConfig({ base: './', build: { target: 'esnext' }, server: { port: 5173 } });
+import { excalidraw } from './scripts/studio-check.vite.mjs';
+export default defineConfig({ base: './', plugins: [excalidraw()], build: { target: 'esnext', chunkSizeWarningLimit: 4000 }, server: { port: 5173 } });

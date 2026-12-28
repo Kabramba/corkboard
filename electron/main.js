@@ -151,6 +151,7 @@ ipcMain.handle('vault:draw', async (e, dir, what, ...a) => {
 });
 ipcMain.handle('vault:asset', guard((e, dir, id, data) => (dir === vault.dir ? vault.asset(id, data) : false)));
 
+let exportPath = null;
 const api = {
   state,
   new: async (name) => { await moveOn(() => { const dir = freshDir(cfg.settings.root, name); fs.mkdirSync(dir, { recursive: true }); switchTo(dir); }); return state(); },
@@ -189,6 +190,16 @@ const api = {
   },
   restart: () => { relaunch = true; app.quit(); },
   fullscreen: (on) => { const was = !!win?.isFullScreen(); if (win && was !== !!on) win.setFullScreen(!!on); return was; },
+  // Saving a drawing outside the board: the page only ever learns the kind of file, never the place.
+  exportTo: async (name) => {
+    const r = await dialog.showSaveDialog(win, { title: 'Save a copy of this drawing', defaultPath: path.join(app.getPath('pictures'), clean(name) + '.png'),
+      filters: [{ name: 'Picture (PNG)', extensions: ['png'] }, { name: 'Vector picture (SVG)', extensions: ['svg'] }, { name: 'Excalidraw drawing', extensions: ['excalidraw'] }] });
+    if (r.canceled || !r.filePath) return null;
+    const ext = path.extname(r.filePath).slice(1).toLowerCase(), kind = ['png', 'svg', 'excalidraw'].includes(ext) ? ext : 'png';
+    exportPath = kind === ext ? r.filePath : `${r.filePath}.png`;
+    return { kind };
+  },
+  exportWrite: (bytes) => { const f = exportPath; exportPath = null; if (!f) return false; atomicWrite(f, Buffer.from(bytes)); return path.basename(f); },
   external: (url) => { if (/^https:\/\//.test(url)) shell.openExternal(url); },
 };
 for (const [name, fn] of Object.entries(api)) ipcMain.handle('app:' + name, guard((e, ...a) => fn(...a)));

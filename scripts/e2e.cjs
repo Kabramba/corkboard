@@ -162,6 +162,19 @@ app.whenReady().then(async () => {
     dialog.showMessageBox = realBox;
     await js(`return window.desk.call("forget", ${JSON.stringify(third)});`);
 
+    console.log('saving a drawing elsewhere');
+    const { dialog: dlg } = require('electron'), out = path.join(HOME, 'out'); fs.mkdirSync(out);
+    const real = dlg.showSaveDialog; let target = '';
+    dlg.showSaveDialog = async () => ({ canceled: !target, filePath: target });
+    for (const [file, sign] of [['a.png', '\x89PNG'], ['b.svg', '<svg'], ['c.excalidraw', '{'], ['no-ending', '\x89PNG']]) {
+      target = path.join(out, file);
+      const to = await js('return window.desk.call("exportTo", "Drawing")');
+      const name = await js(`return window.desk.call("exportWrite", new TextEncoder().encode(${JSON.stringify(sign)}))`);
+      check(`a copy is written as ${file}`, to.kind && fs.existsSync(path.join(out, name)), `${to.kind} -> ${name}`);
+    }
+    check('and only once for each place chosen', (await js('return window.desk.call("exportWrite", new Uint8Array(3))')) === false);
+    dlg.showSaveDialog = real;
+
     console.log('settings');
     st = await js('return window.desk.call("set", "tray", true);');
     const cfg = () => JSON.parse(fs.readFileSync(path.join(HOME, 'userdata', 'config.json'), 'utf8'));

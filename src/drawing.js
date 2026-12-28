@@ -2,6 +2,7 @@
 // On the board a drawing is a picture. Excalidraw is loaded the first time a sheet is opened, never before.
 import { toStudio, enlarge, resizeSheet, spills, mend, placed, heightOf } from './sheet.mjs';
 import { isFrozen } from './mode.js';
+import { isExcalidrawJson, isExcalidrawPng, isExcalidrawSvg, isExcalidrawClipboard, mermaidText } from './sniff.mjs';
 
 const FALLBACK = 'Drawing: open this board in Corkboard 2 to see it.'; // what 1.2.0 shows
 const STILL = 1680; // longest side of the picture on the board, in pixels
@@ -55,10 +56,11 @@ export function initDrawing(board) {
     },
     bar: (it) => '<button data-act="draw">Draw</button><i class="sep"></i>'
       + (it.stock === 'butter' ? `<button data-act="lift" class="${peek === it.id ? 'on' : ''}" title="See what is underneath">Lift</button>` : Object.entries(STOCKS).map(([k, n]) => `<button class="swatch stock-${k}${it.stock === k ? ' on' : ''}" data-act="stock" data-v="${k}" style="--c:${PAPER[k]}" title="${n}"></button>`).join(''))
-      + (it.over ? '<i class="sep"></i><button data-act="enlarge" title="Something is drawn past the edge">Enlarge</button>' : '') + '<i class="sep"></i>',
+      + (it.over ? '<i class="sep"></i><button data-act="enlarge" title="Something is drawn past the edge">Enlarge</button>' : '') + (it.src ? '<i class="sep"></i><button data-act="export" title="As a picture or an Excalidraw file">Save a copy</button>' : '') + '<i class="sep"></i>',
     act: (it, b) => {
       const { act, v } = b.dataset;
       if (act === 'draw') open(it);
+      else if (act === 'export') exportCopy(it);
       else if (act === 'lift') { lift(it, peek !== it.id); board.select(it.id); }
       else if (act === 'stock') { it.stock = v; board.refresh(it); board.select(it.id); board.commit(); }
       else if (act === 'enlarge') { Object.assign(it, enlarge(it, it.over)); delete it.over; it.stale = true; board.refresh(it); board.select(it.id); board.commit(); restill(); }
@@ -182,6 +184,69 @@ export function initDrawing(board) {
   function add(stock, o = {}, pos) {
     const [W, H] = o.size || [560, 400], c = pos || board.toWorld(board.size()[0] / 2, board.size()[1] / 2 - 40);
     return board.addItem('drawing', { format: 1, stock, text: FALLBACK, w: W, rect: [0, 0, W, H], ar: +(H / W).toFixed(4), src: null, still: null, ...o.props }, [c[0], c[1] - H / 2 + 30]);
+  }
+
+  /* ---------- drawings from elsewhere, and copies for elsewhere ---------- */
+  async function place(list, pos) { // one sheet for each drawing, side by side
+    let n = 0;
+    for (const d of list) {
+      const b = d.bounds || [0, 0, 200, 140], pad = 24, rect = [Math.floor(b[0] - pad), Math.floor(b[1] - pad), Math.ceil(b[2] - b[0] + 2 * pad), Math.ceil(b[3] - b[1] + 2 * pad)];
+      const k = Math.min(1, 900 / rect[2], 900 / rect[3]), src = await call('put', 'excalidraw', enc.encode(JSON.stringify(await lighten(d.scene, d.files))));
+      const c = pos || board.toWorld(board.size()[0] / 2, board.size()[1] / 2 - 40);
+      mend(add('white', { size: [rect[2] * k, rect[3] * k], props: { src, rect, stale: true } }, [c[0] + n * 60, c[1] + n * 40])); n++;
+    }
+    restill();
+    return n > 0;
+  }
+  async function takeFile(file, pos) {
+    const named = /\.excalidraw(\.(png|svg))?$/i.test(file.name), picture = /\.(png|svg)$/i.test(file.name) || /^image\/(png|svg)/.test(file.type);
+    if (!named && !picture && !/\.json$/i.test(file.name)) return false;
+    if (!named) { // look inside: Excalidraw can hide the drawing in an ordinary picture
+      if (/png/i.test(file.type || file.name)) { if (!isExcalidrawPng(new Uint8Array(await file.arrayBuffer()))) return false; }
+      else { const t = await file.text(); if (!isExcalidrawSvg(t) && !isExcalidrawJson(t)) return false; }
+    }
+    try {
+      const list = await (await studioLib()).importFile(file);
+      return await place(list.length > 1 ? await choose(file.name, list) : list, pos) || list.length > 1;
+    } catch (e) {
+      console.warn('not a drawing after all:', e);
+      if (picture) return false; // still a picture, then
+      board.toast(`${file.name} could not be read as a drawing.`); return true;
+    }
+  }
+  const takesText = (t) => isExcalidrawClipboard(t) || !!mermaidText(t);
+  async function takeText(t) {
+    try {
+      const L = await studioLib(), m = mermaidText(t);
+      return await place(m ? await L.fromMermaid(m) : await L.importFile(new Blob([t], { type: 'application/json' })));
+    } catch (e) { console.warn('pasted as text instead:', e); return false; }
+  }
+  /** A drawing with frames can come in as separate sheets, one for each frame. */
+  function choose(name, list) {
+    return new Promise((res) => {
+      const { modal, esc } = board, on = new Set();
+      modal.innerHTML = `<div class="sheet"><header>Tear sheets out of ${esc(name)}<small>Click the ones you want on the board</small></header>
+        <div class="pages wide"></div><footer><button data-x>Cancel</button><button class="go" disabled>Tear out</button></footer></div>`;
+      modal.hidden = false;
+      const grid = modal.querySelector('.pages'), go = modal.querySelector('.go'), end = (v) => { modal.hidden = true; modal.innerHTML = ''; res(v); };
+      list.forEach(async (d, i) => {
+        const pg = document.createElement('div'), label = document.createElement('span'); pg.className = 'pg'; label.textContent = d.name; pg.append(label); grid.append(pg);
+        pg.onclick = () => { if (!on.delete(i)) on.add(i); pg.classList.toggle('on', on.has(i)); go.disabled = !on.size; };
+        const [x, y, X, Y] = d.bounds; pg.prepend(await lib.then((L) => L.render({ scene: d.scene, files: d.files, rect: [x, y, X - x, Y - y], px: 400 })));
+      });
+      modal.querySelector('[data-x]').onclick = () => end([]);
+      go.onclick = () => end([...on].sort((a, b) => a - b).map((i) => list[i]));
+    });
+  }
+  async function exportCopy(it) {
+    const to = await window.desk.call('exportTo', it.name || 'Drawing'); if (!to?.kind) return;
+    try {
+      const got = await readScene(it.src); if (!got) throw new Error('Its file is missing or damaged.');
+      const blob = await (await studioLib()).exportAs(to.kind, { ...got, background: it.stock === 'butter' ? false : PAPER[it.stock] || PAPER.white });
+      const r = await window.desk.call('exportWrite', new Uint8Array(await blob.arrayBuffer()));
+      if (r?.error) throw new Error(r.error);
+      board.toast(`Saved ${r}`);
+    } catch (e) { board.toast('The copy could not be saved. ' + e.message); }
   }
 
   /* ---------- while a sheet is open ---------- */
@@ -382,7 +447,7 @@ export function initDrawing(board) {
 
   return {
     async start() { for (const it of board.S().items) if (it.type === 'drawing') mend(it); await recover(); restill(); },
-    add, open, done, roll, isOpen: () => !!ses,
+    add, open, done, roll, takeFile, takesText, takeText, isOpen: () => !!ses,
   };
 }
 export const butterIcon = '<i class="sw sw-butter"><svg viewBox="0 0 24 24"><path d="M5 17c3-9 6 3 8-3s4-5 6-4" stroke="#c9493b" stroke-width="1.7"/></svg></i>';

@@ -114,12 +114,32 @@ try {
   a = await app(null, null, { home }); await sleep(2500);
   check('everything is there after a restart', (await a.js('return document.querySelectorAll(".drawing .still").length')) === 3 && !(await a.js('return document.querySelector("#toast")')));
   await shot('13-restarted');
+  console.log('from elsewhere');
+  const sheets = () => a.saved().S.items.filter((i) => i.type === 'drawing').length, base = (o) => ({ angle: 0, strokeColor: '#1e1e1e', backgroundColor: 'transparent', fillStyle: 'solid', strokeWidth: 2, strokeStyle: 'solid', roughness: 1, opacity: 100, groupIds: [], frameId: null, seed: 7, version: 2, versionNonce: 9, isDeleted: false, boundElements: null, updated: 1, link: null, locked: false, roundness: null, ...o });
+  const file = JSON.stringify({ type: 'excalidraw', version: 2, source: 'x', appState: {}, files: {}, elements: [
+    base({ id: 'A', type: 'frame', name: 'Plan', x: 0, y: 0, width: 400, height: 300 }), base({ id: 'B', type: 'frame', name: 'Roof', x: 500, y: 0, width: 400, height: 300 }),
+    base({ id: 'a1', type: 'rectangle', x: 40, y: 40, width: 200, height: 120, frameId: 'A' }), base({ id: 'b1', type: 'ellipse', x: 560, y: 60, width: 200, height: 150, frameId: 'B' })] });
+  const drop = (name, type, body) => a.js(`const d = new DataTransfer(); d.items.add(new File([${body}], ${JSON.stringify(name)}, { type: ${JSON.stringify(type)} })); dispatchEvent(new DragEvent('drop', { dataTransfer: d, bubbles: true, clientX: 500, clientY: 420 }));`);
+  const paste = (t) => a.js(`const d = new DataTransfer(); d.setData('text/plain', ${JSON.stringify(t)}); dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true }));`);
+  let n1 = sheets(); await drop('plans.excalidraw', '', JSON.stringify(file));
+  check('a file with frames asks which sheets to tear out', await a.until('document.querySelectorAll("#modal .pg canvas").length === 3', 8000)); await shot('14-tear-out');
+  await a.press('#modal .pg:nth-child(1)'); await a.press('#modal .pg:nth-child(2)'); await a.press('#modal .go'); await sleep(3000);
+  check('and puts each on the board as its own sheet', sheets() === n1 + 2 && (await a.js('return document.querySelectorAll(".drawing").length === document.querySelectorAll(".drawing .still").length'))); await shot('15-torn');
+  n1 = sheets(); await paste('```mermaid\nflowchart TD\n  A[Idea] --> B{Good?}\n  B -->|yes| C[Build]\n  B -->|no| A\n```'); await sleep(3500);
+  check('a pasted Mermaid block becomes a diagram', sheets() === n1 + 1); await shot('16-mermaid');
+  n1 = sheets(); await paste('graph paper is nice'); await sleep(600); check('ordinary words stay a note', sheets() === n1 && a.saved().S.items.at(-1).type === 'sticky');
+  await paste(JSON.stringify({ type: 'excalidraw/clipboard', elements: [base({ id: 'q', type: 'diamond', x: 5, y: 5, width: 90, height: 90 })], files: {} })); await sleep(2000); check('shapes copied in Excalidraw become a sheet', sheets() === n1 + 1);
+  await drop('broken.excalidraw', '', '"nope"'); await sleep(500); check('a broken file is explained', /could not be read/.test(await a.js('return document.querySelector("#toast")?.textContent || ""')) && sheets() === n1 + 1);
+  await a.js(`const c = document.createElement('canvas'); c.width = 64; c.height = 48; const b = await new Promise((r) => c.toBlob(r, 'image/png')); const d = new DataTransfer(); d.items.add(new File([b], 'shot.png', { type: 'image/png' })); dispatchEvent(new DragEvent('drop', { dataTransfer: d, bubbles: true, clientX: 700, clientY: 300 }));`);
+  await sleep(900); check('an ordinary picture is still a photo', a.saved().S.items.at(-1).type === 'photo');
+  await a.js('document.querySelector("#toast")?.remove()');
+
   console.log('trouble');
-  const lost = drawing(); await a.stop(); fs.rmSync(path.join(a.vault, 'drawings', lost.src + '.excalidraw'));
+  const lost = drawing(), more = a.logs; await a.stop(); fs.rmSync(path.join(a.vault, 'drawings', lost.src + '.excalidraw'));
   a = await app(null, null, { home }); await sleep(800); r = await a.el(`[data-id="${lost.id}"]`);
   await a.js(`document.querySelector('[data-id="${lost.id}"] .content').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))`); await sleep(1500);
   check('a missing file is explained, and its picture stays', /missing/.test(await a.js('return document.querySelector("#toast")?.textContent || ""')) && (await a.js(`return !!document.querySelector('[data-id="${lost.id}"] .still')`)) && (await mode()) === 'board');
-  check('no errors in the page', errs.length + a.logs.length === 0, [...errs, ...a.logs].slice(0, 3).join(' | '));
+  const real = [...errs, ...more, ...a.logs].filter((l) => !/^not a drawing after all/.test(l)); check('no errors in the page', !real.length, real.slice(0, 3).join(' | '));
   void n0;
 } catch (e) { check('run completed', false, e.stack); await shot('error'); }
 await a.stop(); fs.rmSync(a.home, { recursive: true, force: true, maxRetries: 5 });

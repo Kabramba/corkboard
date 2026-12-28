@@ -391,6 +391,7 @@ async function handleFiles(files, pos) {
   let i = 0;
   for (const f of files) {
     const p = pos && [pos[0] + i * 36, pos[1] + i * 36]; i++;
+    if (await drawing?.takeFile(f, p)) continue; // a drawing made in Excalidraw, even when it is saved as a picture
     if (f.type.startsWith('image/')) await addPhoto(f, p);
     else if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) await pdfPicker(f, p);
     else {
@@ -796,8 +797,10 @@ addEventListener('paste', (e) => {
   const files = [...e.clipboardData.files];
   if (files.length) { e.preventDefault(); return handleFiles(files); }
   const t = e.clipboardData.getData('text/plain').trim();
-  if (t) addItem(t.length > 240 || t.split('\n').length > 6 ? 'scrap' : 'sticky', { text: t });
+  if (drawing?.takesText(t)) { e.preventDefault(); return drawing.takeText(t).then((ok) => { if (!ok) note(t); }); }
+  if (t) note(t);
 });
+const note = (t) => addItem(t.length > 240 || t.split('\n').length > 6 ? 'scrap' : 'sticky', { text: t });
 addEventListener('dragover', (e) => e.preventDefault());
 addEventListener('drop', (e) => {
   e.preventDefault();
@@ -814,7 +817,7 @@ addEventListener('resize', positionBar);
 const board = {
   S: () => S, V: () => V, size: () => [innerWidth, innerHeight], els, byId, itemH, uid,
   setView, commit, saveNow, putAsset: putAssetNow, onView: (fn) => { viewers.push(fn); },
-  onRest: (fn) => { resters.push(fn); }, renderItem, refresh, renderAll, select, addItem, raise, amend, drag,
+  modal, esc, onRest: (fn) => { resters.push(fn); }, renderItem, refresh, renderAll, select, addItem, raise, amend, drag,
   types: TYPES, // see the list of hooks where TYPES is made
   addButtons(after, buttons) { // [[id, label, iconHtml, onPick]] for the board's own bar
     BAR.splice(BAR.findIndex((b) => b && b[0] === after) + 1, 0, ...buttons.map(([id, label, icon]) => [id, label, icon]));
