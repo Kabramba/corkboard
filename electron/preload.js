@@ -5,6 +5,7 @@ contextBridge.exposeInMainWorld('vault', {
   save: (dir, json) => ipcRenderer.send('vault:save', dir, json),
   saveSync: (dir, json) => ipcRenderer.sendSync('vault:saveSync', dir, json),
   saveNow: (dir, json) => ipcRenderer.invoke('vault:saveNow', dir, json),
+  draw: (dir, what, ...args) => ipcRenderer.invoke('vault:draw', dir, what, ...args), // drawing files: { value } or { error }
   asset: (dir, id, dataUrl) => ipcRenderer.invoke('vault:asset', dir, id, dataUrl),
 });
 contextBridge.exposeInMainWorld('desk', {

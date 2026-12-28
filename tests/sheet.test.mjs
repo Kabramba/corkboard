@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { toStudio, toDrawing, enlarge, resizeSheet, spills, mend, heightOf, scaleOf } from '../src/sheet.mjs';
+import { toStudio, toDrawing, enlarge, resizeSheet, spills, mend, placed, heightOf, scaleOf } from '../src/sheet.mjs';
 
 const near = (a, b, eps = 0.02) => assert.ok(Math.abs(a - b) <= eps, `${a} is not near ${b}`);
 const sheet = (o = {}) => ({ stock: 'white', x: 120, y: 80, w: 480, rot: 0, rect: [-10, 20, 560, 400], f: [{ id: 'p', k: 'pin', x: 0.5, y: 0.04 }], ...o });
@@ -36,10 +36,12 @@ test('enlarging a sheet that already fits changes nothing', () => {
   assert.deepEqual(e.rect, it.rect); near(e.x, it.x); near(e.y, it.y); near(e.w, it.w);
 });
 test('resizing butter paper keeps the scale and the tape in its corners', () => {
-  const it = sheet({ stock: 'butter', f: [{ id: 'a', k: 'tape', x: 0.06, y: 0.02 }, { id: 'b', k: 'pin', x: 0.5, y: 0.5 }] }), n = { ...it, ...resizeSheet(it, 960, 300) };
+  const it = sheet({ stock: 'butter', f: [{ id: 'a', k: 'tape', x: 0.03, y: 0.04 }, { id: 'r', k: 'tape', x: 0.97, y: 0.04 }, { id: 'b', k: 'pin', x: 0.5, y: 0.5 }] }), n = { ...it, ...resizeSheet(it, 960, 300) };
   near(scaleOf(n), scaleOf(it), 1e-4); near(heightOf(n), 300, 0.1);
-  assert.deepEqual([n.f[0].x, n.f[0].y], [0.06, 0.02]);
-  near(n.f[1].x * n.w, it.f[1].x * it.w, 1);
+  for (const s of [n, { ...it, ...enlarge(it, [-300, -200, 900, 800]) }]) { // both strips stay the same distance from their corner
+    near(s.f[0].x * s.w, 0.03 * it.w, 1); near((1 - s.f[1].x) * s.w, 0.03 * it.w, 1); near(s.f[1].y * heightOf(s), 0.04 * heightOf(it), 1);
+  }
+  near(n.f[2].x * n.w, it.f[2].x * it.w, 1);
   near(onBoard(n, 5, 30)[0], onBoard(it, 5, 30)[0]);
 });
 test('a stroke past the edge is noticed, a pen width is not', () => {
@@ -50,4 +52,9 @@ test('a stroke past the edge is noticed, a pen width is not', () => {
 test('damaged sheets are mended, not dropped', () => {
   const it = mend({ type: 'drawing', stock: 'butter', rot: 9, w: 300, rect: [0, null, -4, 'x'], src: '../../etc', still: '0123456789abcdef0123', odd: 1 });
   assert.deepEqual(it, { type: 'drawing', stock: 'butter', rot: 0, w: 300, rect: [0, 0, 560, 400], src: null, still: '0123456789abcdef0123', odd: 1 });
+});
+test('an older picture keeps its place on a sheet that changed size', () => {
+  assert.deepEqual(placed(sheet()), [0, 0, 100, 100]);
+  assert.deepEqual(placed(sheet({ rect: [-10, 20, 1120, 800], shown: [-10, 20, 560, 400] })), [0, 0, 50, 50]);
+  assert.deepEqual(placed(sheet({ rect: [-110, 20, 1000, 400], shown: [-10, 20, 500, 400] })), [10, 0, 50, 100]);
 });

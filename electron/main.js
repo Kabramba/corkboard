@@ -3,6 +3,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { openVault, atomicWrite } = require('./vault');
+const { openDrawings } = require('./drawings');
 
 if (process.env.CORK_USERDATA) app.setPath('userData', process.env.CORK_USERDATA);
 // One copy only: two of them writing the same board would fight each other.
@@ -51,15 +52,16 @@ function adoptLegacyBoard() {
   fs.cpSync(legacy, dest, { recursive: true });
   cfg.boards.unshift(dest); cfg.current = dest; cfg.migrated = true;
 }
-let vault = null;
+let vault = null, drawings = null;
+const use = (dir) => { vault = openVault(dir); drawings = openDrawings(dir); };
 function openCurrent() {
-  if (process.env.CORK_VAULT) { vault = openVault(process.env.CORK_VAULT); return; }
+  if (process.env.CORK_VAULT) return use(process.env.CORK_VAULT);
   adoptLegacyBoard();
   if (!cfg.current || !fs.existsSync(cfg.current)) cfg.current = cfg.boards.find((p) => fs.existsSync(p)) || null;
   if (!cfg.current) { cfg.current = firstBoard(); cfg.boards.push(cfg.current); }
   if (!cfg.boards.includes(cfg.current)) cfg.boards.push(cfg.current);
   saveCfg();
-  vault = openVault(cfg.current);
+  use(cfg.current);
 }
 function switchTo(dir) {
   cfg.current = dir;
@@ -141,6 +143,11 @@ ipcMain.on('vault:save', guard((e, dir, json) => saveTo(dir, json)));
 ipcMain.on('vault:saveSync', (e, dir, json) => { guard(() => saveTo(dir, json))(); e.returnValue = true; });
 ipcMain.handle('vault:saveNow', (e, dir, json) => { // the page decides what to say when this fails
   try { return { ok: dir === vault.dir && vault.saveNow(json) }; } catch (err) { return { ok: false, error: err.message }; }
+});
+const DRAW = ['put', 'read', 'putFile', 'readFile', 'draft', 'dropDraft', 'drafts'];
+ipcMain.handle('vault:draw', async (e, dir, what, ...a) => {
+  if (dir !== vault.dir || !DRAW.includes(what)) return { error: 'That board is no longer open.' };
+  try { return { value: await drawings[what](...a) }; } catch (err) { return { error: err.message }; }
 });
 ipcMain.handle('vault:asset', guard((e, dir, id, data) => (dir === vault.dir ? vault.asset(id, data) : false)));
 

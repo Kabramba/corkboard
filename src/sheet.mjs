@@ -13,9 +13,13 @@ export function toStudio(V, it) {
 /** Screen point -> drawing point, for the same view. */
 export const toDrawing = (V, it, px, py) => { const c = toStudio(V, it); return [px / c.zoom - c.scrollX, py / c.zoom - c.scrollY]; };
 
-/** Pins and tape stay at the same spot on the board when the sheet around them changes. */
-const refasten = (f, from, to) => f.map((p) => ({ ...p,
-  x: r3((from.x + p.x * from.w - to.x) / to.w), y: r3((from.y + p.y * from.h - to.y) / to.h) }));
+/** When a sheet changes size, pins stay at the same spot on the board. Drafting tape keeps to its corner instead. */
+const refasten = (f, from, to, butter) => f.map((p) => {
+  const tape = butter && p.k === 'tape', right = tape && p.x > 0.5, low = tape && p.y > 0.5;
+  const x = right ? to.w - (1 - p.x) * from.w : p.x * from.w + (tape ? 0 : from.x - to.x);
+  const y = low ? to.h - (1 - p.y) * from.h : p.y * from.h + (tape ? 0 : from.y - to.y);
+  return { ...p, x: r3(x / to.w), y: r3(y / to.h) };
+});
 
 /** Grows the sheet until everything drawn fits, without moving the drawing, the scale or a pin. Never shrinks. */
 export function enlarge(it, [X0, Y0, X1, Y1], pad = PAD) {
@@ -29,13 +33,12 @@ export function enlarge(it, [X0, Y0, X1, Y1], pad = PAD) {
   const dx = ((rect[0] + rect[2] / 2) - (X + W / 2)) * k, dy = ((rect[1] + rect[3] / 2) - (Y + H / 2)) * k;
   const cx = it.x + it.w / 2 + dx * co - dy * si, cy = it.y + heightOf(it) / 2 + dx * si + dy * co;
   return { x: r3(cx - w / 2), y: r3(cy - h / 2), w: r3(w), rect, ar: r3(rect[3] / rect[2]),
-    f: refasten(it.f, { x: X * k, y: Y * k, w: W * k, h: H * k }, { x: rect[0] * k, y: rect[1] * k, w, h }) };
+    f: refasten(it.f, { x: X * k, y: Y * k, w: W * k, h: H * k }, { x: rect[0] * k, y: rect[1] * k, w, h }, it.stock === 'butter') };
 }
 /** Gives the sheet a new size on the board from its top left corner. The scale of the drawing stays (tracings must not shift). */
 export function resizeSheet(it, w, h) {
-  const k = scaleOf(it), rect = [it.rect[0], it.rect[1], w / k, h / k], from = { x: 0, y: 0, w: it.w, h: heightOf(it) };
-  const top = (p) => Math.abs(p.y) < 0.2 && it.stock === 'butter'; // drafting tape keeps to its corner
-  return { w: r3(w), rect: rect.map(r3), ar: r3(h / w), f: it.f.map((p) => (top(p) ? p : { ...p, x: r3((p.x * from.w) / w), y: r3((p.y * from.h) / h) })) };
+  const k = scaleOf(it), rect = [it.rect[0], it.rect[1], r3(w / k), r3(h / k)];
+  return { w: r3(w), rect, ar: r3(h / w), f: refasten(it.f, { x: 0, y: 0, w: it.w, h: heightOf(it) }, { x: 0, y: 0, w, h }, it.stock === 'butter') };
 }
 /** True when something is drawn past the edge (by more than a pen's width). */
 export const spills = (it, b) => !!b && (b[0] < it.rect[0] - 2 || b[1] < it.rect[1] - 2 || b[2] > it.rect[0] + it.rect[2] + 2 || b[3] > it.rect[1] + it.rect[3] + 2);
@@ -44,7 +47,13 @@ export const spills = (it, b) => !!b && (b[0] < it.rect[0] - 2 || b[1] < it.rect
 export function mend(it) {
   const r = it.rect;
   if (!Array.isArray(r) || r.length !== 4 || !r.every(Number.isFinite) || !(r[2] > 0 && r[3] > 0)) it.rect = [0, 0, 560, 400];
-  for (const k of ['src', 'still']) if (it[k] != null && !/^[0-9a-f]{20}$/.test(it[k])) it[k] = null;
+  if (it.shown && !(Array.isArray(it.shown) && it.shown.length === 4 && it.shown.every(Number.isFinite) && it.shown[2] > 0 && it.shown[3] > 0)) delete it.shown;
+  for (const k of ['src', 'still', 'sharp']) if (it[k] != null && !/^[0-9a-f]{20}$/.test(it[k])) it[k] = null;
   if (it.stock === 'butter') it.rot = 0;
   return it;
 }
+/** Where a picture made for the area `shown` lies on the sheet now, in percent: [left, top, width, height]. */
+export const placed = (it) => {
+  const [X, Y, W, H] = it.rect, [x, y, w, h] = it.shown || it.rect;
+  return [((x - X) / W) * 100, ((y - Y) / H) * 100, (w / W) * 100, (h / H) * 100].map(r3);
+};

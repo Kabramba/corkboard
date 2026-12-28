@@ -1,0 +1,126 @@
+// Diagrams and butter paper, used the way a person would: node scripts/check-v2.mjs [folder for screenshots]
+import fs from 'node:fs';
+import path from 'node:path';
+import { app, sleep } from './drive.mjs';
+
+const SHOTS = process.argv[2], res = [];
+const check = (name, ok, extra = '') => { res.push(!!ok); console.log(`${ok ? '  ok  ' : ' FAIL '} ${name}${extra ? '  ' + extra : ''}`); };
+const S = { items: [
+  { id: 'ph', type: 'photo', x: 860, y: 150, w: 520, rot: 0, z: 2, seed: 1, text: '', asset: 'photo', ar: 0.667, f: [{ id: 'p2', k: 'pin', x: 0.5, y: 0.03, c: 2 }] },
+  { id: 'n', type: 'sticky', x: 90, y: 90, w: 200, rot: 2, z: 3, seed: 5, font: 'hand', fs: 21, c: '#fdf08a', text: 'Ask about the **roof** before Friday', f: [{ id: 'p3', k: 'pin', x: 0.5, y: 0.06, c: 3 }] },
+], yarns: [{ id: 'y1', a: ['n', 'p3'], b: ['ph', 'p2'], c: '#d7352a', sl: 0.5 }] };
+let a = await app(S, { x: 0, y: 0, s: 1 });
+const shot = (n) => SHOTS && a.shot(path.join(SHOTS, n + '.png'));
+const mode = () => a.js('return document.body.dataset.mode || "board"');
+const drawing = (n = 0) => a.saved().S.items.filter((i) => i.type === 'drawing')[n];
+const scene = (it) => JSON.parse(fs.readFileSync(path.join(a.vault, 'drawings', it.src + '.excalidraw'), 'utf8'));
+const opened = () => a.until('document.querySelector(".drawing-now")', 8000);
+const closed = () => a.until('!document.querySelector("#studio") && (document.body.dataset.mode || "board") === "board"', 8000);
+try {
+  await sleep(500); await shot('1-board');
+  console.log('a diagram');
+  check('nothing of Excalidraw is loaded before it is needed', !(await a.js('return performance.getEntriesByType("resource").some((r) => /studio/i.test(r.name))')));
+  const t0 = Date.now(); await a.press('[data-add=diagram]');
+  check('Diagram lands a sheet and opens it', await opened(), `${Date.now() - t0} ms`);
+  await sleep(300); await shot('2-open');
+  check('the bottom bar holds the drawing tools', (await a.js('return [...document.querySelectorAll("#dock button")].map((b) => b.textContent).join()')) === 'Select,Box,Diamond,Circle,Arrow,Line,Pencil,Text,Eraser,Colour,Done');
+  const sheet = await a.el('.item.open');
+  await a.press('[data-add=box]'); await a.dragTo([sheet.x + 60, sheet.y + 60], [sheet.x + 220, sheet.y + 160]);
+  await a.press('[data-add=pencil]'); await a.dragTo([sheet.x + 280, sheet.y + 80], [sheet.x + 420, sheet.y + 200], 20);
+  await a.key('o'); await a.dragTo([sheet.x + 300, sheet.y + 240], [sheet.x + 420, sheet.y + 330]); // Excalidraw's own shortcut for a circle
+  await sleep(1500); await shot('3-drawn');
+  check('a draft is on disk soon after drawing', a.drafts().length === 1);
+  const D = JSON.parse(fs.readFileSync(path.join(a.vault, 'drawings', a.drafts()[0]), 'utf8'));
+  check('with everything drawn so far', D.scene.elements.length === 3, D.scene.elements.map((e) => e.type).join());
+  const g = D.scene.elements[0]; check('where the pointer put it', Math.abs(g.x - 60) < 2 && Math.abs(g.y - 60) < 2 && Math.abs(g.width - 160) < 3, `${g.x.toFixed(1)}, ${g.y.toFixed(1)}`);
+  await a.key('Delete'); await a.key('z', { mods: 2 });
+  check('Delete and Ctrl+Z stay inside the drawing', (await a.js('return document.querySelectorAll(".item").length')) === 3 && (await mode()) === 'drawing');
+  await a.key('z', { mods: 2 }); await sleep(100); await a.key('z', { mods: 10, code: 'KeyZ' }); await sleep(100);
+  const v0 = await a.js('return document.querySelector("#world").style.transform');
+  await a.wheel(sheet.cx, sheet.cy, 90, false); await sleep(500);
+  const moved = await a.el('.item.open'); check('scrolling over the sheet moves the board', moved.y < sheet.y - 20, v0);
+  await a.wheel(sheet.cx, sheet.cy, -90, false); await sleep(500);
+  await a.press('[data-add=done]'); check('Done brings the board back', await closed());
+  await sleep(500); await shot('4-done');
+  let it = drawing();
+  check('the drawing, its picture and the 1.2.0 picture are stored', it?.src && it.still && it.asset && ['excalidraw', 'webp'].every((x, i) => fs.existsSync(path.join(a.vault, 'drawings', [it.src, it.still][i] + '.' + x))) && fs.existsSync(path.join(a.vault, 'assets', it.asset + '.jpg')));
+  check('and the draft is gone', a.drafts().length === 0);
+  check('the picture shows', await a.js('const i = document.querySelector(".drawing .still"); return i && i.complete && i.naturalWidth > 1000'));
+  const n0 = scene(it).elements.length;
+
+  console.log('undo');
+  await a.key('z', { mods: 2 }); await sleep(500); check('one undo takes back the whole session', drawing() && drawing().src === null);
+  await a.key('z', { mods: 2 }); await sleep(500); check('one more takes back the sheet', !drawing());
+
+  console.log('again, edge and escape');
+  await a.press('[data-add=diagram]'); await opened(); await sleep(200);
+  let r = await a.el('.item.open');
+  await a.press('[data-add=line]'); await a.dragTo([r.x + 400, r.y + 200], [r.x + r.w + 120, r.y + 260]); await sleep(400);
+  check('drawing past the edge offers Enlarge', await a.until('!document.querySelector("#enlarge").hidden'));
+  await shot('5-edge');
+  await a.press('#enlarge'); await sleep(300); const big = await a.el('.item.open');
+  check('Enlarge makes room without moving the rest', big.w > r.w + 100 && Math.abs(big.x - r.x) < 1.5 && (await a.js('return document.querySelector("#enlarge").hidden')), `${r.w} -> ${big.w}`);
+  await a.dragTo([r.x - 150, r.y + 100], [r.x - 250, r.y + 100]); const pan = await a.el('.item.open');
+  check('dragging the cork beside the sheet moves the board', Math.abs(pan.x - (big.x - 100)) < 2 && (await mode()) === 'drawing', `${big.x} -> ${pan.x}`);
+  await a.press('[data-add=colour]'); await sleep(150); await shot('6-colours'); check('Colour opens one small panel', await a.js('return !document.querySelector("#colours").hidden'));
+  await a.press('#colours [data-k=stroke][data-v="#e03131"]'); await a.key('Escape'); check('Esc closes the panel first', (await a.js('return document.querySelector("#colours").hidden')) && (await mode()) === 'drawing');
+  await a.press('[data-add=box]'); await a.dragTo([pan.x + 80, pan.y + 80], [pan.x + 200, pan.y + 150]);
+  await a.press('[data-add=text]'); await a.click(pan.x + 100, pan.y + 230); await sleep(200); for (const c of 'hello') await a.key(c); await sleep(200);
+  await a.key('Escape'); check('Esc ends typing first', (await mode()) === 'drawing');
+  let n = 0; while ((await mode()) === 'drawing' && n < 5) { await a.key('Escape'); n++; await sleep(500); }
+  check('and with nothing left to drop it means Done', await closed(), `${n} more`);
+  it = drawing(); const els = scene(it).elements;
+  check('text typed just before is kept', els.some((e) => e.type === 'text' && e.text === 'hello')); check('the chosen colour was used', els.some((e) => e.type === 'rectangle' && e.strokeColor === '#e03131'));
+  await sleep(300); await shot('7-again');
+  r = await a.el('.item.drawing'); await a.click(r.cx, r.cy + 60, 2); check('double-click opens it again', await opened()); await sleep(300); await shot('8-reopened');
+  await a.press('[data-add=done]'); await closed(); await sleep(400); check('and leaving without a change writes nothing', drawing().src === it.src && a.drafts().length === 0);
+
+  console.log('butter paper');
+  await a.js('document.querySelector("#zoom").click()'); await sleep(300);
+  r = await a.el('.item.drawing'); await a.dragTo([r.cx, r.cy + 90], [r.cx - 330, r.cy + 90 + 300]); await a.click(1500, 760); await sleep(700); // out of the photo's way
+  let ph = await a.el('[data-id=ph]');
+  await a.press('[data-add=butter]'); await a.dragTo([ph.x - 30, ph.y - 25], [ph.x + ph.w + 30, ph.y + ph.h + 25], 16);
+  check('dragging rolls out a sheet and opens it', await opened()); r = await a.el('.item.open');
+  check('as big as it was dragged', Math.abs(r.w - ph.w - 60) < 3 && Math.abs(r.h - ph.h - 50) < 3, `${r.w} x ${r.h}`);
+  await a.press('[data-add=pencil]'); await a.dragTo([ph.x + 100, ph.y + 100], [ph.x + 380, ph.y + 250], 24); await sleep(300); await shot('9-tracing');
+  await a.press('[data-add=done]'); await closed(); await sleep(400); await shot('10-traced');
+  const b0 = await a.el('.on-butter'); ph = await a.el('[data-id=ph]');
+  await a.click(b0.cx, b0.cy); await sleep(200); check('butter paper has no way to turn it', (await a.js('return getComputedStyle(document.querySelector(".on-butter .rotate")).display')) === 'none');
+  await a.press('[data-act=lift]'); await sleep(300); await shot('11-lifted'); check('Lift shows what is underneath', await a.js('return !!document.querySelector(".on-butter.peek")'));
+  await a.click(ph.x + 60, ph.y + 60); await sleep(250); check('and it falls back when something else is picked', !(await a.js('return !!document.querySelector(".peek")')));
+  const grip = await a.el('[data-id=ph] .rotate'); await a.dragTo([grip.cx, grip.cy], [grip.cx + 60, grip.cy + 90]); await sleep(300);
+  check('a photo under butter paper cannot be turned', a.saved().S.items.find((i) => i.id === 'ph').rot === 0 && /tracing/.test(await a.js('return document.querySelector("#toast")?.textContent || ""')));
+  const pr = await a.el('[data-id=ph]'), p1 = [pr.x + 6, pr.cy];
+  const free = await a.js(`const e = document.elementFromPoint(${p1[0]}, ${p1[1]}).closest('.item'); return e?.dataset.id`);
+  if (free !== 'ph') { await a.click(b0.cx, b0.cy); await a.press('[data-act=lift]'); await sleep(250); }
+  await a.dragTo([pr.cx, pr.cy], [pr.cx - 160, pr.cy + 60]); await sleep(900);
+  const b1 = await a.el('.on-butter'), ph1 = await a.el('[data-id=ph]');
+  check('moving the photo takes the tracing along', Math.abs((b1.x - b0.x) - (ph1.x - pr.x)) < 1 && Math.abs((b1.y - b0.y) - (ph1.y - pr.y)) < 1 && ph1.x < pr.x - 100, `${(b1.x - b0.x).toFixed(1)} and ${(ph1.x - pr.x).toFixed(1)}`);
+  await a.dragTo([b1.cx, b1.cy], [b1.cx + 50, b1.cy + 200]); await sleep(900);
+  const b2 = await a.el('.on-butter'), ph2 = await a.el('[data-id=ph]');
+  check('moving the butter paper leaves the photo', b2.y > b1.y + 150 && Math.abs(ph2.x - ph1.x) < 1);
+  await a.click(b2.cx, b2.cy); const h = await a.el('.on-butter .resize'), s0 = drawing(1); await a.dragTo([h.cx, h.cy], [h.cx + 100, h.cy - 120]); await sleep(1800);
+  const s1 = drawing(1); check('a new size keeps the scale of the tracing', Math.abs(s1.w / s1.rect[2] - s0.w / s0.rect[2]) < 1e-3 && s1.w > s0.w + 80 && s1.rect[3] < s0.rect[3] - 80 && !s1.stale, `${s0.w} -> ${s1.w}`);
+  await a.click(1500, 760); await sleep(300); await shot('12-resized');
+  await a.press('[data-add=butter]'); await a.click(500, 420); check('a click rolls out a standard sheet', await opened()); r = await a.el('.item.open');
+
+  console.log('leaving in the middle');
+  await a.press('[data-add=circle]'); await a.dragTo([r.x + 50, r.y + 50], [r.x + 200, r.y + 150]); await sleep(150);
+  a.child.kill('SIGTERM'); // the same as Quit
+  for (let i = 0; i < 60 && a.child.exitCode === null; i++) await sleep(100);
+  check('quitting ends the app', a.child.exitCode !== null);
+  const last = a.saved().S.items.at(-1); check('and the open drawing is saved in full', last.src && scene(last).elements.length === 1 && a.drafts().length === 0, last.stale ? 'picture to be made next time' : '');
+  const errs = a.logs, home = a.home; await a.stop();
+  a = await app(null, null, { home }); await sleep(2500);
+  check('everything is there after a restart', (await a.js('return document.querySelectorAll(".drawing .still").length')) === 3 && !(await a.js('return document.querySelector("#toast")')));
+  await shot('13-restarted');
+  console.log('trouble');
+  const lost = drawing(); await a.stop(); fs.rmSync(path.join(a.vault, 'drawings', lost.src + '.excalidraw'));
+  a = await app(null, null, { home }); await sleep(800); r = await a.el(`[data-id="${lost.id}"]`);
+  await a.js(`document.querySelector('[data-id="${lost.id}"] .content').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))`); await sleep(1500);
+  check('a missing file is explained, and its picture stays', /missing/.test(await a.js('return document.querySelector("#toast")?.textContent || ""')) && (await a.js(`return !!document.querySelector('[data-id="${lost.id}"] .still')`)) && (await mode()) === 'board');
+  check('no errors in the page', errs.length + a.logs.length === 0, [...errs, ...a.logs].slice(0, 3).join(' | '));
+  void n0;
+} catch (e) { check('run completed', false, e.stack); await shot('error'); }
+await a.stop(); fs.rmSync(a.home, { recursive: true, force: true, maxRetries: 5 });
+const bad = res.filter((x) => !x).length; console.log(`\n${res.length - bad} passed, ${bad} failed`); process.exit(bad ? 1 : 0);

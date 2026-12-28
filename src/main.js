@@ -18,6 +18,7 @@ import corkUrl from './cork.svg?url';
 import { clamp, rectQuad, polyArea, overlap, yarnGeo, zoomStep } from './geo.mjs';
 import { initDesk, settings } from './desk.js';
 import { normalize, hasContent, withoutYarn } from './model.mjs';
+import { initDrawing, diagramIcon, butterIcon } from './drawing.js';
 import { mode, setMode, onMode, freeze, isFrozen } from './mode.js';
 
 const $ = (s) => document.querySelector(s);
@@ -50,7 +51,10 @@ const DEF = {
      body(it)      HTML for the face of the paper          bar(it)       HTML for its own buttons
      act(it, b)    one of those buttons was pressed         open(it)      double-click
      height(it)    height when it is stored, not measured   drawn(el, it) after it has been put on the board
-     sticksTo      stickies cling to it                     fixed         cannot be resized or turned here  */
+     sticksTo      stickies cling to it                     cls(it)       extra class names
+     belongs(it)   true: travels with the paper it covers most, and that paper cannot be turned beneath it
+     resize(e, it, el)  its own way of resizing             left(it)      it is no longer selected
+     copied(it)    tidy up a fresh copy                     tilt          how crooked a new one lands, in degrees  */
 const TYPES = {};
 const strange = (it) => !DEF[it.type] && !((it.format ?? 1) <= TYPES[it.type]?.format); // from a newer Corkboard
 
@@ -111,6 +115,8 @@ function undo() {
   hist.pop(); S = JSON.parse(hist.at(-1)); sel = selYarn = null;
   renderAll(); save();
 }
+/** Saves a change that is not something the owner did (a picture made again), without an undo step of its own. */
+function amend() { if (hist.length) hist[hist.length - 1] = JSON.stringify(S); saveSoon(); }
 const resets = []; // told when undo has replaced everything on the board
 
 /* ---------- view ---------- */
@@ -120,8 +126,9 @@ const MIN = 0.15, MAX = 4; // how far zooming by hand may go
 let restT = 0;
 function moving() {
   if (restT) clearTimeout(restT); else world.style.willChange = 'transform';
-  restT = setTimeout(() => { restT = 0; world.style.willChange = ''; }, 160);
+  restT = setTimeout(() => { restT = 0; world.style.willChange = ''; for (const fn of resters) fn(); }, 160);
 }
+const resters = []; // told when the view has come to rest
 const viewers = []; // told in the same call, so an open drawing never trails the board
 /** The only way to move the view. */
 function setView(v, { free = false } = {}) {
@@ -276,9 +283,11 @@ function drawYarn() {
 
 /* ---------- selection + item bar ---------- */
 function select(id) {
+  const was = sel !== id && byId(sel);
   els.get(sel)?.classList.remove('selected');
   sel = id; selYarn = null;
   els.get(id)?.classList.add('selected');
+  if (was) TYPES[was.type]?.left?.(was);
   buildBar(); drawYarn();
 }
 function buildBar() {
@@ -317,8 +326,8 @@ function removeSel() {
 function duplicate() {
   const it = byId(sel); if (!it) return;
   const c = JSON.parse(JSON.stringify(it));
-  Object.assign(c, { id: uid(), x: it.x + 28, y: it.y + 28, z: ++zTop, seed: (Math.random() * 1e9) | 0, rot: +(Math.random() * 6 - 3).toFixed(1) });
-  c.f.forEach((f) => (f.id = uid()));
+  Object.assign(c, { id: uid(), x: it.x + 28, y: it.y + 28, z: ++zTop, seed: (Math.random() * 1e9) | 0, rot: TYPES[it.type] ? it.rot : +(Math.random() * 6 - 3).toFixed(1) });
+  c.f.forEach((f) => (f.id = uid())); TYPES[c.type]?.copied?.(c);
   S.items.push(c); renderItem(c).classList.add('landing'); select(c.id); commit();
 }
 bar.addEventListener('click', (e) => {
@@ -341,15 +350,15 @@ bar.addEventListener('click', (e) => {
 /* ---------- adding things ---------- */
 function addItem(type, props = {}, pos) {
   const c = pos || toWorld(innerWidth / 2 + (Math.random() - 0.5) * 160, innerHeight / 2 + (Math.random() - 0.5) * 120 - 120);
-  const tilt = type === 'code' || type === 'pdf' ? 2 : 6;
+  const tilt = TYPES[type]?.tilt ?? (type === 'code' || type === 'pdf' ? 2 : 6);
   const it = {
     id: uid(), type, text: '', rot: +(Math.random() * tilt - tilt / 2).toFixed(1), seed: (Math.random() * 1e9) | 0, z: ++zTop,
-    ...DEF[type], ...props, f: type === 'sticky' || type === 'mini' ? [] : [{ id: uid(), k: 'pin', x: 0.5, y: 0.05, c: (Math.random() * PINS.length) | 0 }],
+    ...DEF[type], ...props, f: props.f || (type === 'sticky' || type === 'mini') ? props.f || [] : [{ id: uid(), k: 'pin', x: 0.5, y: 0.05, c: (Math.random() * PINS.length) | 0 }],
   };
   it.x = c[0] - it.w / 2; it.y = c[1] - 30;
   S.items.push(it);
   const el = renderItem(it);
-  if (it.f[0]) it.f[0].y = Math.min(0.25, 14 / el.offsetHeight);
+  if (it.f[0] && !props.f) it.f[0].y = Math.min(0.25, 14 / el.offsetHeight);
   renderItem(it); el.classList.add('landing');
   select(it.id); commit();
   return it;
@@ -528,7 +537,7 @@ function tapeLinks() {
   const links = [];
   for (const a of S.items) {
     const tapes = a.f.filter((f) => f.k === 'tape');
-    if (!tapes.length) continue;
+    if (!tapes.length || belongs(a)) continue; // drafting tape is for looks: such a sheet belongs to what it covers
     const W = a.w, H = itemH(a), cx = a.x + W / 2, cy = a.y + H / 2;
     const ar = (a.rot * Math.PI) / 180, co = Math.cos(ar), si = Math.sin(ar), qa = quad(a);
     for (const f of tapes) {
@@ -550,6 +559,17 @@ function tapeLinks() {
   }
   return links;
 }
+const belongs = (it) => !!TYPES[it.type]?.belongs?.(it);
+/* A see-through sheet belongs to the paper that shows most beneath it, tried at a grid of points. */
+function sheetHome(b) {
+  const N = 14, h = itemH(b), votes = new Map(), under = S.items.filter((p) => p.z < b.z && !belongs(p)).sort((p, q) => q.z - p.z);
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+    const p = under.find((p) => contains(p, b.x + ((i + 0.5) / N) * b.w, b.y + ((j + 0.5) / N) * h));
+    if (p) votes.set(p, (votes.get(p) || 0) + 1);
+  }
+  const [home, n] = [...votes].sort((p, q) => q[1] - p[1])[0] || [];
+  return n >= N * N * 0.04 ? home : null; // barely touching a corner does not count
+}
 /* A pinless, untaped sticky clings to the page it overlaps most (at least a fifth of the sticky). */
 function stickyHome(s) {
   const qs = quad(s), need = polyArea(qs) * 0.2, px = s.x + s.w / 2, py = s.y + itemH(s) / 2;
@@ -567,6 +587,7 @@ function stickyHome(s) {
 function stickyHomes(links) {
   const taped = new Set(links.flat()), homes = new Map();
   for (const s of S.items) if (isSticky(s) && !hasPin(s) && !taped.has(s)) { const h = stickyHome(s); if (h) homes.set(s, h); }
+  for (const b of S.items) if (belongs(b)) { const h = sheetHome(b); if (h) homes.set(b, h); }
   return homes;
 }
 function group(it) { // everything that travels with this paper
@@ -697,6 +718,7 @@ function startYarn(e, it, fEl) {
   });
 }
 
+const grabs = []; // features that take a press on the board before the papers do
 function pan(e) {
   vp.classList.add('panning');
   let px = e.clientX, py = e.clientY;
@@ -705,11 +727,15 @@ function pan(e) {
 }
 vp.addEventListener('pointerdown', (e) => {
   if (isFrozen() || mode() === 'showing') return;
+  if (mode() === 'board' && e.button === 0 && grabs.some((fn) => fn(e))) return;
   if (mode() !== 'board') { if (e.button !== 2) { e.preventDefault(); pan(e); } return; } // the cork still slides, papers are left alone
   if (e.target.closest('textarea') || e.button === 2) return;
-  const itEl = e.target.closest('.item'), yEl = e.target.closest('[data-y]');
-  let fEl = e.target.closest('.pin,.tape');
-  const cls = e.target.className;
+  // Handles that show through butter paper can be used through it.
+  const over = e.target.closest('.item'), through = over && over.dataset.id !== sel && belongs(byId(over.dataset.id))
+    && document.elementsFromPoint(e.clientX, e.clientY).find((n) => n.matches('.item.selected > .handle'));
+  const target = through || e.target, itEl = target.closest('.item'), yEl = target.closest('[data-y]');
+  let fEl = target.closest('.pin,.tape');
+  const cls = target.className;
   endEdit?.();
   if (fEl && !fEl.isConnected) fEl = null;
   const it = itEl && byId(itEl.dataset.id);
@@ -726,7 +752,9 @@ vp.addEventListener('pointerdown', (e) => {
   if (fEl) return dragFastener(e, it, itEl, fEl);
   const carried = carryStart(it, itEl);
   select(it.id);
-  if (/\bresize\b/.test(cls)) return resizeItem(e, it, itEl);
+  if (/\bresize\b/.test(cls)) return TYPES[it.type]?.resize?.(e, it, itEl) || resizeItem(e, it, itEl);
+  if (/\brotate\b/.test(cls) && belongs(it)) return;
+  if (/\brotate\b/.test(cls) && carried.some((c) => belongs(c.s))) return toast('There’s a tracing on this paper. Move the butter paper off first, then turn it.');
   if (/\brotate\b/.test(cls)) return rotateItem(e, it, itEl, carried);
   dragItem(e, it, itEl, carried);
 });
@@ -786,8 +814,14 @@ addEventListener('resize', positionBar);
 const board = {
   S: () => S, V: () => V, size: () => [innerWidth, innerHeight], els, byId, itemH, uid,
   setView, commit, saveNow, putAsset: putAssetNow, onView: (fn) => { viewers.push(fn); },
-  renderItem, refresh, renderAll, select, addItem,
-  mode, setMode, onMode, onReset: (fn) => { resets.push(fn); }, onLeave: (fn) => { leavers.push(fn); }, onKey: (fn) => { takers.push(fn); },
+  onRest: (fn) => { resters.push(fn); }, renderItem, refresh, renderAll, select, addItem, raise, amend, drag,
+  types: TYPES, // see the list of hooks where TYPES is made
+  addButtons(after, buttons) { // [[id, label, iconHtml, onPick]] for the board's own bar
+    BAR.splice(BAR.findIndex((b) => b && b[0] === after) + 1, 0, ...buttons.map(([id, label, icon]) => [id, label, icon]));
+    for (const b of buttons) barPicks[b[0]] = b[3];
+    setBar(null);
+  },
+  mode, setMode, onMode, onReset: (fn) => { resets.push(fn); }, onLeave: (fn) => { leavers.push(fn); }, onKey: (fn) => { takers.push(fn); }, onGrab: (fn) => { grabs.push(fn); },
   setBar, toast, undo, onWheel, pan, toWorld, assetSrc,
   setFullscreen: async (on) => { // tells whether the window was fullscreen before
     if (vault) return window.desk.call('fullscreen', on);
@@ -801,6 +835,16 @@ onMode((now) => {
   glide.z = glide.x = glide.y = 0;
   if (now !== 'board') { setTool(null); select(null); } else buildBar();
 });
+
+/* ---------- diagrams, butter paper and looks ---------- */
+let looks = null, drawing = null;
+function initFeatures() {
+  if (vault) {
+    drawing = initDrawing(board);
+    const start = (stock) => { const it = drawing.add(stock); saveNow(); drawing.open(it); };
+    board.addButtons('code', [['diagram', 'Diagram', diagramIcon, () => start('white')], ['butter', 'Butter paper', butterIcon, () => drawing.roll()]]);
+  }
+}
 
 /* ---------- boot ---------- */
 function welcome() {
@@ -821,10 +865,12 @@ function welcome() {
   } else [b, a] = await Promise.all([get('board'), get('assets')]).catch(() => []); // plain browser, no desktop shell
   await Promise.all([document.fonts.ready, initDesk({ flush, toast })]);
   assets = a || {};
+  if (settings.v2 ?? !vault) initFeatures();
   const v = b?.V;
   if ([v?.x, v?.y, v?.s].every(Number.isFinite) && v.s > 0) V = { ...v };
   if (hasContent(b?.S)) { S = normalize(b.S); applyView(); renderAll(); hist.push(JSON.stringify(S)); }
   else { if (b?.S) S = normalize(b.S); applyView(); welcome(); }
+  await drawing?.start();
   window.desk?.onLeave?.(leaveBoard); window.desk?.onStay?.(() => freeze(false)); window.desk?.ready?.();
   window.__ready = true;
 })();
