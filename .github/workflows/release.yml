@@ -53,6 +53,17 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { name: packages, path: release }
+      - name: An update from 1.2.0 keeps the app and its command
+        run: |
+          dnf install -y https://github.com/Kabramba/corkboard/releases/download/v1.2.0/corkboard-1.2.0.x86_64.rpm
+          test "$(rpm -q --qf '%{VERSION}' corkboard)" = 1.2.0
+          test "$(readlink -f /usr/bin/corkboard)" = /opt/Corkboard/corkboard
+          dnf install -y ./release/corkboard_x86_64.rpm
+          test "$(rpm -q corkboard)" = "$(rpm -qp ./release/corkboard_x86_64.rpm)"
+          test "$(readlink -f /usr/bin/corkboard)" = /opt/Corkboard/corkboard
+          test -x /opt/Corkboard/corkboard
+          dnf remove -y corkboard
+          test ! -L /usr/bin/corkboard
       - name: Install the package with dnf
         run: |
           cat /etc/fedora-release
@@ -60,6 +71,11 @@ jobs:
           rpm -qi corkboard
       - name: The installed app starts and saves a board
         run: scripts/smoke.sh
+      - name: Diagrams, butter paper and presenting, in the installed app
+        run: |
+          export CORK_BIN=/opt/Corkboard/corkboard
+          xvfb-run -a -s '-screen 0 2900x1900x24' node scripts/check-v2.mjs
+          xvfb-run -a -s '-screen 0 2900x1900x24' node scripts/check-looks.mjs
       - name: Full end-to-end test on Fedora
         run: |
           npm ci

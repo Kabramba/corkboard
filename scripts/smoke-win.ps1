@@ -5,7 +5,17 @@ param([string]$Setup = 'release\Corkboard-Setup.exe')
 $ErrorActionPreference = 'Stop'
 function Fail($msg) { Write-Host "FAIL: $msg"; exit 1 }
 
+$old = Join-Path $env:RUNNER_TEMP 'Corkboard-Setup-1.2.0.exe' # most people come from an earlier version
+Invoke-WebRequest 'https://github.com/Kabramba/corkboard/releases/download/v1.2.0/Corkboard-Setup.exe' -OutFile $old
+Start-Process -Wait -FilePath $old -ArgumentList '/S'
+$app = "$env:LOCALAPPDATA\Programs\corkboard\Corkboard.exe"
+if (-not (Test-Path $app)) { $app = (Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter 'Corkboard.exe' | Select-Object -First 1).FullName }
+if (-not $app -or (Get-Item $app).VersionInfo.ProductVersion -notlike '1.2.0*') { Fail '1.2.0 was not installed' }
 Start-Process -Wait -FilePath $Setup -ArgumentList '/S'
+$want = (Get-Content package.json -Raw | ConvertFrom-Json).version
+$found = @(Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter 'Corkboard.exe')
+if ($found.Count -ne 1 -or $found[0].VersionInfo.ProductVersion -notlike "$want*") { Fail "updating from 1.2.0 left $($found.Count) copies, version $($found[0].VersionInfo.ProductVersion)" }
+Write-Host "ok: updated from 1.2.0 to $want"
 $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter 'Corkboard.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
 if (-not $exe) { Fail 'Corkboard.exe was not installed' }
 $dir = $exe.DirectoryName

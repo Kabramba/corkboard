@@ -56,7 +56,7 @@ function openVault(DIR) {
       if (json) atomicWrite(BOARD, json);
       else note = 'The board file was damaged and no backup could be read. The damaged file was kept in the board folder.';
     }
-    if (json) { lastJson = json; snapshot(json); }
+    if (json) { lastJson = json; try { snapshot(json); } catch (e) { note ||= `No backup copy could be made (${e.code || e.message}). Your board is fine.`; } }
     return { json, note, dir: DIR, url: pathToFileURL(DIR).href, name: path.basename(DIR) };
   }
 

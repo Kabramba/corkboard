@@ -4,7 +4,7 @@ import { createElement as h, useEffect, useMemo, useRef, useState, useSyncExtern
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import { Excalidraw, MainMenu, Sidebar, convertToExcalidrawElements, exportToCanvas, hashElementsVersion, restoreElements, serializeLibraryAsJSON } from '@excalidraw/excalidraw';
-import { DEFAULTS, INK, alive, box, importFile, keeper, loadFonts, readable, still, svg, withData } from './studio.js';
+import { DEFAULTS, INK, alive, box, importFile, keeper, loadFonts, readable, still, svg, fallen, tidy, watch, withData } from './studio.js';
 import { PACKS, skeleton } from './icons.mjs';
 import './room.css';
 
@@ -149,7 +149,7 @@ export async function open(host, { scene = null, files = {}, view, stock = 'whit
     area_()?.focus({ preventScroll: true });
     if (at) [p.x, p.y] = at; else if (!(document.elementFromPoint(p.x, p.y) instanceof HTMLCanvasElement)) { const r = el.getBoundingClientRect(); p.x = r.left + r.width / 2; p.y = r.top + r.height / 2; }
     for (const f of data.files) clean.items.add(f);
-    if (text) clean.setData('text/plain', text);
+    if (text) clean.setData('text/plain', tidy(text));
     return app.pasteFromClipboard(new ClipboardEvent('paste', { clipboardData: clean }));
   }
   listen(window, 'drop', (e) => {
@@ -161,7 +161,7 @@ export async function open(host, { scene = null, files = {}, view, stock = 'whit
       if (/\.excalidrawlib$/i.test(f.name)) { await takePack(f).then(() => api.toggleSidebar({ name: 'icons', force: true }), () => on.say?.(`${f.name} is not an icon pack.`)); continue; }
       const found = await importFile(f).then((l) => l.at(-1), () => null); // Excalidraw itself would replace our drawing with it
       if (!open) return;
-      if (found) { app.addElementsFromPasteOrLibrary({ elements: readable(found.scene.elements), files: Object.fromEntries(Object.entries(found.files).filter(([, x]) => /^data:/i.test(x.dataURL))), position: { clientX: cx, clientY: cy } }); continue; }
+      if (found) { app.addElementsFromPasteOrLibrary({ elements: readable(found.scene.elements), files: withData(found.files), position: { clientX: cx, clientY: cy } }); continue; }
       if (!f.type.startsWith('image/')) continue;
       const one = new DataTransfer(); one.items.add(f); await paste(one, [cx, cy]);
     }
@@ -199,7 +199,7 @@ export async function open(host, { scene = null, files = {}, view, stock = 'whit
   const root = createRoot(mount), page = document.documentElement, dir = page.getAttribute('dir');
   function close() {
     if (!open) return;
-    if (app) { endTyping(); flushSync(() => app.maybeCleanupAfterMissingPointerUp(null)); }
+    if (app && area_()) { endTyping(); flushSync(() => app.maybeCleanupAfterMissingPointerUp(null)); }
     open = false; off.forEach((f) => f());
     const canvases = [...mount.querySelectorAll('canvas')];
     root.unmount(); el.remove(); app = api = null;
@@ -208,7 +208,7 @@ export async function open(host, { scene = null, files = {}, view, stock = 'whit
   }
   const studio = {
     on, close, takePack,
-    flush({ keepTyping = false } = {}) { if (!keepTyping) endTyping(); return kept.pack(); },
+    flush({ keepTyping = false } = {}) { if (!area_()) throw fallen(); if (!keepTyping) endTyping(); return kept.pack(); },
     bounds: () => (bounds === undefined ? (bounds = box(kept.solid())) : bounds),
     still: (r, px) => still(kept.solid(), api.getFiles(), r, px),
     svg: (r) => svg(kept.solid(), api.getFiles(), r),
@@ -242,5 +242,6 @@ export async function open(host, { scene = null, files = {}, view, stock = 'whit
     kept = keeper(api, scene); keyNow = hashElementsVersion(api.getSceneElementsIncludingDeleted()); ready = true;
     if (tool !== 'select') api.setActiveTool({ type: tool });
   } catch (e) { close(); throw e; }
+  off.push(watch(mount, () => open && on.fallen?.()));
   return studio;
 }

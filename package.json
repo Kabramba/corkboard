@@ -100,7 +100,10 @@
       "artifactName": "corkboard_${version}_${arch}.deb"
     },
     "rpm": {
-      "artifactName": "corkboard-${version}.${arch}.rpm"
+      "artifactName": "corkboard-${version}.${arch}.rpm",
+      "fpm": [
+        "--rpm-posttrans=build/rpm-posttrans.sh"
+      ]
     },
     "win": {
       "target": [

@@ -171,7 +171,8 @@ const api = {
   rename: async (dir, name) => {
     const to = path.join(path.dirname(dir), clean(name));
     if (to === dir || !cfg.boards.includes(dir)) return state();
-    if (fs.existsSync(to)) return { ...state(), error: `A folder called "${clean(name)}" already exists there.` };
+    const same = process.platform === 'win32' && to.toLowerCase() === dir.toLowerCase(); // only capitals change: Windows finds the folder itself
+    if (!same && fs.existsSync(to)) return { ...state(), error: `A folder called "${clean(name)}" already exists there.` };
     const move = () => { fs.renameSync(dir, to); cfg.boards[cfg.boards.indexOf(dir)] = to; };
     if (cfg.current === dir) { await moveOn(() => { move(); switchTo(to); }); return state(); }
     move(); saveCfg(); syncTray();
@@ -242,6 +243,8 @@ function showWindow() {
     return { action: 'deny' };
   });
   const w = win;
+  // This window only ever shows the board. A form or an image map in someone else's note would otherwise take it, and everything it can reach, to a web page.
+  w.webContents.on('will-navigate', (e) => { if (e.url !== w.webContents.getURL()) e.preventDefault(); });
   let safe = false, asking = false;
   w.webContents.on('did-start-navigation', (e) => { if (e.isMainFrame && !e.isSameDocument) pageReady = false; });
   w.webContents.on('render-process-gone', (e, d) => { // the page died: open the board again from disk, but never in a loop

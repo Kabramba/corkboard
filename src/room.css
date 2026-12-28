@@ -47,8 +47,8 @@ body.room .excalidraw .selected-shape-actions { margin-top: 2px; } body.room .ex
 body.room .excalidraw .scroll-back-to-content { border-radius: 13px; padding: 9px 15px; }
 body.room .excalidraw.excalidraw-modal-container .Modal__content { border-radius: 20px; background: #fdf9f0; box-shadow: 0 30px 80px rgba(60, 36, 12, .35); }
 body.room .excalidraw.excalidraw-modal-container .Modal__background { background: rgba(60, 38, 16, .28); }
-/* not in this app: web pages inside a drawing, Excalidraw's own library button */
-body.room .excalidraw :is([data-testid=toolbar-frame] + [data-testid=toolbar-embeddable], .default-sidebar-trigger) { display: none !important; }
+/* not in this app: web pages inside a drawing, Excalidraw's own library with its link to the web */
+body.room .excalidraw :is([data-testid=toolbar-frame] + [data-testid=toolbar-embeddable], .default-sidebar-trigger, .sidebar-tab-trigger) { display: none !important; }
 
 /* our own buttons and the icons */
 .room-corner { display: flex; gap: 8px; }

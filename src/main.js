@@ -651,15 +651,18 @@ function carryMove(list, it, el, sway = 0) {
   }
 }
 
+let settle = null; // ends the swing of the paper that was dropped last
 function dragItem(e, it, el, carried) {
-  let moved = false, active = true, vx = 0, sway = 0, sv = 0, px = e.clientX, py = e.clientY;
+  let moved = false, active = true, over = false, vx = 0, sway = 0, sv = 0, px = e.clientX, py = e.clientY;
   const sx = px, sy = py;
+  const stop = () => { over = true; settle = null; if (el.isConnected) { place(el, it); carryMove(carried, it, el); } };
   const tick = () => {
+    if (over) return;
     const target = active ? clamp(vx * 0.9, -9, 9) : 0;
     sv = (sv + (target - sway) * 0.14) * 0.8; sway += sv; vx *= 0.8;
     const done = !active && Math.abs(sway) < 0.05 && Math.abs(sv) < 0.05;
     place(el, it, done ? 0 : sway); carryMove(carried, it, el, done ? 0 : sway); drawYarn(); positionBar();
-    if (!done) requestAnimationFrame(tick);
+    if (!done) requestAnimationFrame(tick); else if (settle === stop) settle = null;
   };
   drag(e, (ev) => {
     if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 4) return;
@@ -669,7 +672,7 @@ function dragItem(e, it, el, carried) {
   }, () => {
     active = false; el.classList.remove('lifted'); carried.forEach((c) => c.el.classList.remove('lifted'));
     carryMove(carried, it, el, 0);
-    if (moved) { commit(); setTimeout(drawYarn, 260); }
+    if (moved) { settle = stop; commit(); setTimeout(drawYarn, 260); }
   });
 }
 function resizeItem(e, it, el) {
@@ -756,7 +759,7 @@ vp.addEventListener('pointerdown', (e) => {
   const target = through || e.target, itEl = target.closest('.item'), yEl = target.closest('[data-y]');
   let fEl = target.closest('.pin,.tape');
   const cls = target.className;
-  endEdit?.();
+  endEdit?.(); settle?.(); // a photo that still swings would pull back the tracing that is picked up now
   if (fEl && !fEl.isConnected) fEl = null;
   const it = itEl && byId(itEl.dataset.id);
   if (e.button === 1 || (!it && !yEl)) {

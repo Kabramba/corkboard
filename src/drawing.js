@@ -367,7 +367,7 @@ export function initDrawing(board) {
       const host = me.host = document.createElement('div'); host.id = 'studio'; document.body.append(host); wire(host, me);
       const s = await L.open(host, { scene: got.scene, files: got.files, view: toStudio(board.V(), it), rect: it.rect, stock: it.stock, tool: me.tool, style });
       if (ses !== me) { s.close(); host.remove(); return; }
-      Object.assign(s.on, { changed: () => changed(me), tool: (t) => picked(t), style: styled });
+      Object.assign(s.on, { changed: () => changed(me), fallen: () => { if (!me.finishing) fell(me); }, tool: (t) => picked(t), style: styled });
       me.studio = s; s.setView(toStudio(board.V(), item()));
       board.els.get(me.id)?.classList.add('drawing-now'); // the still gives way to the real thing
       checkEdge(); s.focus();
@@ -421,6 +421,7 @@ export function initDrawing(board) {
       const s = await L.open(host, { scene: got.scene, files: got.files, view, stock: it.stock, area: !!it.crop, tool: it.src ? 'select' : 'rectangle', prefs, icons: own, wheelZoom: !!settings.wheelZoom });
       if (ses !== me) { s.close(); host.remove(); return; }
       Object.assign(s.on, {
+        fallen: () => { if (!me.finishing) fell(me); },
         changed: () => { s.nudge(false); changed(me); }, done: () => done(), saveNow: () => autosave(me), icons: keepIcons, say: board.toast,
         stock: (k) => { me.stock = k; me.grew = true; changed(me); }, area: (a) => { me.area = a; me.grew = true; changed(me); },
         copy: () => { const f = s.flush({ keepTyping: true }); exportCopy({ ...item(), stock: me.stock }, f); },
@@ -508,9 +509,19 @@ export function initDrawing(board) {
       if (!(await call('draft', me.file, draftOf(me, await lighten(f.scene, f.files, me.kept)))) && ses === me && !me.finishing) throw new Error('');
       me.warned = false;
     } catch (e) {
+      if (e.fallen) return void fell(me);
       if (!me.warned) board.toast('This drawing can’t be saved right now. ' + e.message);
       me.warned = true; if (ses === me) me.late ||= setTimeout(() => autosave(me), LATEST);
     }
+  }
+  /** Excalidraw has crashed. The sheet is put away as it was in the last draft, or as it hung there before. */
+  async function fell(me, leaving) {
+    if (ses !== me) return 'saved';
+    me.drafted = true; me.tell?.(); close(me);
+    if (leaving) return 'kept'; // the draft is put back at the next start
+    await recover(true);
+    board.toast('The drawing tools stopped working, so this sheet was put away. At most the last few seconds are missing.');
+    return 'saved';
   }
   /** Puts the drawing away: draft, drawing file, pictures, board, and only then the draft goes. -> 'saved', 'kept' or 'failed' */
   function done({ leaving = false, drafted } = {}) {
@@ -561,6 +572,7 @@ export function initDrawing(board) {
       close(me);
       return 'saved';
     } catch (e) {
+      if (e.fallen) return fell(me, leaving);
       console.error(e);
       me.finishing = me.tell = null; if (me.host) { me.host.inert = false; me.host.className = ''; }
       if (me.fly) { me.fly.el.remove(); me.fly = null; } if (me.room) { full(true); me.studio.focus(); }
@@ -576,7 +588,7 @@ export function initDrawing(board) {
   board.onLeave((drafted) => done({ leaving: true, drafted }));
 
   /** After a crash: puts drafts back where they belong. A draft is only removed once its content is on the board. */
-  async function recover() {
+  async function recover(quiet) {
     let drafts; try { drafts = await call('drafts'); } catch { return; }
     let n = 0;
     for (const d of drafts) {
@@ -591,7 +603,7 @@ export function initDrawing(board) {
       } catch (e) { console.error('draft kept for later:', e); }
     }
     if (drafts.length) { board.rebase(); board.renderAll(); }
-    if (n) board.toast(n === 1 ? 'A drawing had unsaved work. It has been recovered.' : `${n} drawings had unsaved work. It has been recovered.`);
+    if (n && !quiet) board.toast(n === 1 ? 'A drawing had unsaved work. It has been recovered.' : `${n} drawings had unsaved work. It has been recovered.`);
   }
 
   return {

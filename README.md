@@ -36,7 +36,7 @@ sudo dnf install ./corkboard_x86_64.rpm
 
 Corkboard then appears in your applications menu. To remove it: `sudo apt remove corkboard` or `sudo dnf remove corkboard` (your boards are left untouched).
 
-**Windows 10 and 11** (64-bit): download [Corkboard-Setup.exe](https://github.com/Kabramba/corkboard/releases/latest/download/Corkboard-Setup.exe) and open it. It installs for your user only (no administrator needed) and adds Corkboard to the Start menu and desktop. The installer is not code-signed yet, so Windows may show "Windows protected your PC": choose **More info → Run anyway**. To remove it: Settings → Apps → Installed apps → Corkboard → Uninstall (your boards in `C:\Users\<you>\Corkboards` are left untouched).
+**Windows 10 and 11** (64-bit): download [Corkboard-Setup.exe](https://github.com/Kabramba/corkboard/releases/latest/download/Corkboard-Setup.exe) and open it. It installs for your user only (no administrator needed) and adds Corkboard to the Start menu and desktop. The installer is not code-signed yet, so Windows may show "Windows protected your PC": choose **More info → Run anyway**. Windows 11 with Smart App Control switched on may refuse it altogether. To remove it: Settings → Apps → Installed apps → Corkboard → Uninstall (your boards in `C:\Users\<you>\Corkboards` are left untouched).
 
 **Updating.** Corkboard does not update itself. Quit it (Ctrl+Q, even if it usually waits in the tray), then run the same two commands again, or open the new Windows installer. Your boards and settings stay as they are.
 

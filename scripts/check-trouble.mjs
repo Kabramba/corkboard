@@ -92,6 +92,39 @@ await part('writing', async () => {
   await a.click(r.cx, r.cy, 2); await a.until('document.querySelector("textarea")'); for (const c of '!!') await a.key(c); await sleep(1600); for (const c of '??') await a.key(c); await a.click(300, 800); await sleep(500);
   check('and finishing it is one step to undo', it() === 'old and new!!??' && (await a.key('z', { mods: 2 }), await sleep(600), it() === 'old and new'), it()); await end(a);
 });
+await part('from strangers', async () => {
+  const seen = [], site = http.createServer((q, r) => { seen.push(q.url); r.end('<h1>elsewhere</h1>'); }).listen(0, '127.0.0.1'); await new Promise((r) => site.once('listening', r)); const U = `http://127.0.0.1:${site.address().port}`;
+  let a = await go({ items: [{ id: 'n', type: 'scrap', x: 300, y: 200, w: 400, rot: 0, z: 1, seed: 5, font: 'sans', fs: 15, f: [], text: `# Quiz\n\n<form action="${U}/form"><button style="width:260px;height:80px">Show answers</button></form>` }], yarns: [], looks: LOOK.looks });
+  const b = await a.el('.item form button'); if (b) await a.click(b.cx, b.cy); await a.js(`location.href = '${U}/script'; return 1`).catch(() => {}); await sleep(1500);
+  check('a button in someone else’s note cannot take the window to a web page', !seen.length && (await a.js('return window.__ready === true && location.protocol')) === 'file:', seen.join(' '));
+  await drop(a, 'odd.excalidraw', file([shape({ id: 'o1', x: 0, y: 0, width: 300, height: 200, backgroundColor: '#ffc9c9', groupIds: 'team' }), shape({ id: 'o2', type: 'image', x: 0, y: 260, width: 90, height: 90, fileId: 'web', status: 'saved', scale: [1, 1] })]).replace('"files":{}', `"files":{"web":{"id":"web","mimeType":"image/png","dataURL":"${U}/pixel.png","created":1}}`)); await a.until('document.querySelector(".drawing .still")', 8000);
+  let r = await a.el('.item.drawing'); await a.click(r.cx, r.cy, 2); await opened(a); await sleep(500); const m = await a.js('return [innerWidth / 2, innerHeight / 2]'); await a.key('v'); await a.click(m[0], m[1] - 60); await a.dragTo([m[0], m[1] - 60], [m[0] + 30, m[1] - 40], 4); await sleep(300);
+  check('a shape with odd groups can be picked up', await a.js('return !!document.querySelector(".room .excalidraw")')); await a.press('[data-add=done]'); await closed(a); await sleep(500);
+  check('and a picture from the web is not fetched', !seen.length, seen.join(' ')); site.close(); await end(a);
+});
+await part('the editor crashes', async () => {
+  const a = await go(LOOK); await a.press('[data-add=diagram]'); await opened(a); let r = await where(a); for (let i = 0; i < 3; i++) await box(a, r, i); await a.press('[data-add=done]'); await closed(a); await sleep(600);
+  const count = () => { const it = a.saved().S.items[0]; return it.src ? JSON.parse(fs.readFileSync(path.join(a.vault, 'drawings', it.src + '.excalidraw'), 'utf8')).elements.length : 0; };
+  const crash = () => a.js(`const p = CanvasRenderingContext2D.prototype, real = p.save; p.save = function () { if (this.canvas.closest?.('.room,#studio')) throw new Error('as if it crashed'); return real.apply(this, arguments); }; setTimeout(() => { p.save = real; }, 500);`);
+  for (const [n, more] of [[3, 0], [5, 2]]) {
+    r = await a.el('.item.drawing'); await a.click(r.cx, r.cy, 2); await opened(a); await sleep(400); r = await where(a); for (let i = 0; i < more; i++) await box(a, r, i + 3); if (more) await sleep(1500);
+    await crash(); await a.wheel(800, 500, 60, false); const gone = await closed(a); await sleep(1500);
+    check(more ? 'and what was drawn since is still there' : 'a crash of the drawing tools puts the sheet away as it was', gone && count() === n && !a.drafts().length && /stopped working/.test(await a.js('return document.querySelector("#toast")?.textContent || ""')), `${count()} of ${n} shapes`);
+  }
+  r = await a.el('.item.drawing'); await a.click(r.cx, r.cy, 2); check('and it opens again without a restart', await opened(a)); await a.press('[data-add=done]'); await closed(a); await end(a);
+});
+await part('butter paper on the move', async () => {
+  const a = await go({ items: [{ id: 'ph', type: 'photo', x: 860, y: 150, w: 520, rot: 0, z: 2, seed: 1, text: '', asset: 'photo', ar: 0.667, f: [] }], yarns: [], looks: LOOK.looks });
+  const it = (id) => a.saved().S.items.find((i) => (id ? i.id === id : i.type === 'drawing')), ph = await a.el('[data-id=ph]'); await a.press('[data-add=butter]'); await a.dragTo([ph.x + 120, ph.y + 60], [ph.x + 380, ph.y + 240], 12); await opened(a);
+  await a.press('[data-add=box]'); await a.dragTo([ph.x + 160, ph.y + 100], [ph.x + 260, ph.y + 180], 8); await a.press('[data-add=done]'); await closed(a); await sleep(600);
+  const n = () => JSON.parse(fs.readFileSync(path.join(a.vault, 'drawings', it().src + '.excalidraw'), 'utf8')).elements.length;
+  const p = await a.el('[data-id=ph]'); await a.dragTo([p.x + 40, p.cy], [p.x - 200, p.cy + 30], 6); const b = await a.el('.on-butter'); // the photo still swings
+  await a.dragTo([b.cx, b.cy], [b.cx + 40, b.cy + 260], 10); await sleep(2500); const g = await a.el('.on-butter');
+  check('a tracing picked up while its photo still swings stays where it is put', Math.abs(g.cy - b.cy - 260) < 12 && Math.abs(g.cx - b.cx - 40) < 12, `${Math.round(g.cx - b.cx)}, ${Math.round(g.cy - b.cy)}`);
+  await a.click(g.cx, g.cy, 2); await opened(a); await sleep(400); await a.press('[data-add=circle]'); await a.dragTo([g.cx + 20, g.cy + 10], [g.cx + 80, g.cy + 60], 8); await sleep(1500);
+  await a.js(`const p = CanvasRenderingContext2D.prototype, real = p.save; p.save = function () { if (this.canvas.closest?.('#studio')) throw new Error('as if it crashed'); return real.apply(this, arguments); }; setTimeout(() => { p.save = real; }, 500);`); await a.press('[data-add=box]'); await a.dragTo([g.cx - 80, g.cy - 50], [g.cx - 20, g.cy - 10], 8);
+  const gone = await closed(a); await sleep(1500); check('and a crash while tracing keeps the tracing', gone && n() >= 2 && !a.drafts().length && /stopped working/.test(await a.js('return document.querySelector("#toast")?.textContent || ""')), `${n()} shapes`); await end(a);
+});
 await part('the room', async () => {
   let a = await go(LOOK); await a.press('[data-add=diagram]'); await sleep(90); await a.key('Enter', { mods: 2 }); a.press('[data-add=done]').catch(() => {}); await sleep(1500);
   if (await a.el('#studio')) { await a.press('[data-add=done]'); } check('Done while it is still growing does no harm', await closed(a) && await a.until('!document.querySelector("#studio, .flight, .item.away") && !document.body.classList.contains("room")', 3000));

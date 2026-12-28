@@ -36,7 +36,10 @@ const frames = { enabled: true, clip: true, outline: true, name: true };
 const KNOWN = new Set(['rectangle', 'diamond', 'ellipse', 'arrow', 'line', 'draw', 'freedraw', 'text', 'image', 'frame', 'magicframe', 'embeddable', 'iframe']);
 export const alive = (scene) => (scene?.elements || []).filter((e) => e && !e.isDeleted);
 // An embedded web page would load itself. As an "embeddable" that is never approved it is a plain labelled box.
-const tame = (e) => (e.type === 'iframe' ? { ...e, type: 'embeddable' } : e);
+const tame = (e) => {
+  if (e.type === 'iframe') e = { ...e, type: 'embeddable' };
+  return Array.isArray(e.groupIds) ? e : { ...e, groupIds: [] }; // anything else brings the whole editor down at the first click
+};
 export const readable = (elements) => elements.filter((e) => KNOWN.has(e.type)).map(tame);
 export const box = (elements) => (elements.length ? getCommonBounds(elements).map((n) => +n.toFixed(2)) : null);
 const inside = ([X, Y, W, H], x, y) => x >= X && x <= X + W && y >= Y && y <= Y + H;
@@ -45,7 +48,19 @@ function usedFiles(elements, files = {}) {
   for (const e of elements) if (e.fileId && files[e.fileId]?.dataURL) out[e.fileId] = files[e.fileId];
   return out;
 }
-export const withData = (files = {}) => Object.fromEntries(Object.entries(files).filter(([, f]) => f?.dataURL));
+export const withData = (files = {}) => Object.fromEntries(Object.entries(files).filter(([, f]) => /^data:/i.test(f?.dataURL))); // never one from the web: fetching it would tell its owner who opened the drawing
+/** What was copied from another drawing, without its pictures from the web. Any other text as it is. */
+export function tidy(text) {
+  if (!/^\s*\{[^]*"excalidraw/.test(text)) return text;
+  try { const d = JSON.parse(text); return JSON.stringify({ ...d, ...(Array.isArray(d.elements) ? { elements: readable(d.elements) } : {}), files: withData(d.files) }); } catch { return text; }
+}
+/** Excalidraw takes everything it drew off the page when it crashes. Says so once. */
+export function watch(mount, fell) {
+  const o = new MutationObserver(() => { if (!mount.querySelector('.excalidraw')) { o.disconnect(); fell(); } });
+  o.observe(mount, { childList: true }); return () => o.disconnect();
+}
+/** Thrown when Excalidraw itself has crashed. It then reports an empty drawing, which must never be saved. */
+export const fallen = () => Object.assign(new Error('The drawing tools have stopped.'), { fallen: true });
 const makeScene = (elements, from) => ({
   ...from, type: 'excalidraw', version: from?.version || 2, source: from?.source || 'https://github.com/Kabramba/corkboard', elements,
   appState: { ...(from?.appState || { gridSize: 20 }), viewBackgroundColor: from?.appState?.viewBackgroundColor || PAPER }, files: {},
@@ -289,14 +304,14 @@ export async function open(host, { scene = null, files = {}, view, rect, stock =
     settle(); focus(); aim(cx, cy); pasted = data.getData('text/plain');
     const clean = new DataTransfer(); // without the web page version: pictures in it would be fetched from the web
     for (const f of data.files) clean.items.add(f);
-    if (pasted) clean.setData('text/plain', pasted);
+    if (pasted) clean.setData('text/plain', tidy(pasted));
     return app.pasteFromClipboard(new ClipboardEvent('paste', { clipboardData: clean }));
   }
   async function drop(list, text, cx, cy) {
     for (const f of list) {
       const found = await importFile(f).then((l) => l.at(-1), () => null); // Excalidraw itself would replace our drawing with it
       if (!open) return;
-      if (found) { app.addElementsFromPasteOrLibrary({ elements: readable(found.scene.elements), files: found.files, position: { clientX: cx, clientY: cy } }); continue; }
+      if (found) { app.addElementsFromPasteOrLibrary({ elements: readable(found.scene.elements), files: withData(found.files), position: { clientX: cx, clientY: cy } }); continue; }
       if (!f.type.startsWith('image/')) continue;
       const one = new DataTransfer(); one.items.add(f); await paste(one, cx, cy);
     }
@@ -340,6 +355,7 @@ export async function open(host, { scene = null, files = {}, view, rect, stock =
   const solid = () => kept.solid();
   // Text being typed is part of the drawing letter by letter, so it is always included. Without keepTyping the typing also ends.
   function flush({ keepTyping = false } = {}) {
+    if (!area()) throw fallen();
     if (!keepTyping) endTyping();
     return kept.pack();
   }
@@ -408,7 +424,7 @@ export async function open(host, { scene = null, files = {}, view, rect, stock =
   function close() {
     if (!open) return;
     clearTimeout(restT); clearTimeout(idleT);
-    if (app) { endTyping(); letGo(); }
+    if (app && area()) { endTyping(); letGo(); }
     open = false; off.forEach((f) => f());
     const canvases = [...mount.querySelectorAll('canvas')];
     root.unmount(); el.remove(); app = api = null;
@@ -458,6 +474,7 @@ export async function open(host, { scene = null, files = {}, view, rect, stock =
     bounds = box(solid()); styleNow = JSON.stringify(styleOf()); mask();
     if (tool !== 'select') setTool(tool);
   } catch (e) { own = false; close(); throw e; }
+  off.push(watch(mount, () => open && on.fallen?.()));
   return studio;
 }
 
