@@ -16,6 +16,7 @@ await a.press('[data-add=done]'); await a.until('!document.querySelector("#studi
 let have = 0; // shapes known to be drawn, all rounds
 for (let n = 1; n <= ROUNDS; n++) {
   const it = a.saved().S.items[0];
+  if (!(await a.until(`document.querySelector('[data-id="${it.id}"] .content')`, 15000))) { fail(n, 'the sheet is not on the board'); break; }
   await a.js(`document.querySelector('[data-id="${it.id}"] .content').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))`);
   if (!(await a.until('document.querySelector(".drawing-now")', 9000))) { fail(n, 'the sheet did not open'); break; }
   const r = { x: 544, y: 315 }, at = [], during = n % 2 === 0, stop = 300 + Math.random() * (during ? 1500 : 6500), t0 = Date.now();

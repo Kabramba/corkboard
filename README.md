@@ -46,7 +46,8 @@ Every release is installed and started on fresh Ubuntu, Fedora and Windows machi
 | **Photos** | Paste, drop or pick an image and it lands as a glossy print. |
 | **PDF pages** | Drop a PDF, click the pages you want, and they are torn out onto the board. |
 | **Code reels** | Tractor-feed paper with syntax highlighting. Drop any source file. |
-| **Diagrams** | White, graph or kraft sheets you draw on with [Excalidraw](https://github.com/excalidraw/excalidraw)'s tools: boxes, arrows, pencil, text. Drop an `.excalidraw` file or paste a Mermaid block and it becomes a sheet. |
+| **Diagrams** | Open one and it fills the window: endless paper with all of [Excalidraw](https://github.com/excalidraw/excalidraw)'s tools, frames and menus. Close it and it is a sheet on the board again, whether it holds three shapes or five hundred. White, graph or kraft paper. Drop an `.excalidraw` file or paste a Mermaid block and it becomes a sheet. |
+| **Icon packs** | 69 hand-drawn icons for systems, flow charts, electronics and structures. Add any `.excalidrawlib` pack, or keep your own shapes as icons. |
 | **Butter paper** | See-through tracing paper. Roll it out over a photo, trace, and the tracing travels with the photo. |
 | **Pins, tape and yarn** | Pin things up, tape papers together so they move as one, and run thread from pin to pin. |
 
@@ -60,7 +61,8 @@ Five typefaces are built in: Inter, Excalifont (hand), Lora (serif), Courier Pri
 | Zoom | Ctrl + scroll, or pinch |
 | Add something | Use the dock at the bottom, paste (Ctrl+V), or drop files onto the board |
 | Write | Double-click a paper |
-| Draw | Double-click a diagram or butter paper. **Done** or Esc puts it away |
+| Draw | Double-click a diagram or butter paper. **Done** or Ctrl+Enter puts it away |
+| Show part of a diagram | Select it, then **Show only what's selected** in the menu |
 | Trace something | **Butter paper**, then drag across what you want to trace. **Lift** shows what is underneath |
 | Present | **Present**, frame your views with **Add look**, then **Play** (F5). Right and Left move on and back, Esc ends |
 | Move a paper | Drag it. Drag the corner handles to resize or rotate |

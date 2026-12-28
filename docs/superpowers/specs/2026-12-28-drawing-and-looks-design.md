@@ -2,6 +2,8 @@
 
 Date: 28 Dec 2026. Status: **approved by the owner on 28 Dec 2026**, shape library after 2.0.
 
+> **Changed after the owner's first try (28 Dec 2026): diagrams.** Drawing in place on the sheet felt "static and limiting". Section 9 replaces everything below about how a *diagram* is opened, drawn on and closed, and brings the shape library (icon packs) into 2.0. Butter paper stays as designed.
+
 This design sits on top of `docs/plan/`. Where they disagree, the order is: this file, then `05`, then `01`–`04`. Section 8 lists every change. Owner decisions D1–D26 and L1–L4 stand.
 
 Mockups (made in the real app from a throwaway test, not finished work): [board](2026-12-28-drawing-and-looks/mockup-1-board.jpg) · [drawing](2026-12-28-drawing-and-looks/mockup-2-drawing.jpg) · [looks](2026-12-28-drawing-and-looks/mockup-3-looks.jpg)
@@ -130,3 +132,25 @@ Unchanged and in 2.0: pasting Mermaid text makes a diagram (D11); it needs no bu
 File and function names, icon drawing, animation timing, how the still stays sharp, the exact colour set (start from Excalidraw's), and how tests are organised.
 
 **Not yet tested:** a visible window, 120 Hz, the packaged app, crash recovery, and low-memory mode, which turns graphics acceleration off and may lose the smoothness gains.
+
+## 9. Diagrams, second design: the room (28 Dec 2026)
+
+**The question.** One kind of sheet has to serve a tiny static sketch and a live 500-figure diagram, and stay smooth.
+
+**Measured first** (plain Excalidraw, hidden window at 1.75x, median and slowest 5% of frames): 500 figures move in 2.9 / 5.9 ms with everything in view and 0.9 / 1.6 ms zoomed in; 2,000 figures in 20 / 29 ms and 3.1 / 5.7 ms. The engine was never the limit; the frame around it was.
+
+**Council** (five advisors, one round): room 3, room with a chosen part 1, stretchy sheet with the room built first 1. Rejected: a porthole (two things compete for every scroll), zooming the board into a sheet (labels under 9 px at the largest zoom), every sheet live (cost grows with each).
+
+**The design**
+- A diagram opens to the full window: Excalidraw's own interface on endless paper. It owns the view, the menus and the keys. `src/room.js` is a second editor beside `src/studio.js`, not a mode of it; they share how scenes are read, kept and pictured.
+- The sheet grows into the window and shrinks back as one finished layer, so opening and closing cost the same for 3 figures and 500. A new sheet opens at its own scale.
+- Closed, it is a picture. `rect` still means "the part of the drawing the sheet shows". The first time it is cut to what was drawn; later it grows as needed, never beyond 900 board units unless the owner made it bigger, and is cut again only when most of it stands empty (`fitSheet`).
+- `crop: true` on a sheet: the owner chose which part it shows. **Show all** on the sheet's bar undoes it.
+- Drafts hold the shape the sheet *will* have, so a crash cannot crop what was drawn outside the old one.
+- Esc first ends what is going on, then lets go of the selection, then asks once more. Excalidraw users press Esc a lot; one press too many must not throw them out.
+- Where each diagram was last looked at, and the pens last used, are remembered until the app closes.
+- Icon packs belong to the app, not to a board (`icons.json` beside the settings). Four packs are built in (`src/icons.mjs`, our own drawings); `.excalidrawlib` files can be added.
+
+**Kept open:** drawing small things on the board itself. The saved format does not stand in the way.
+
+**Material.** Everything that floats over the cork is one warm smoked glass (`--glass`, `--rim` in `style.css`), in the room the same idea in light. Paper has a faint tooth, butter paper long ripples (`art/paper.py` draws both once).

@@ -24,7 +24,9 @@ npm start
 | `electron/main.js` | The desktop shell: window, tray, menu, board list, settings |
 | `src/model.mjs`, `src/mode.js` | What a board holds and how it is repaired; who is in charge of keys and pointer |
 | `src/drawing.js`, `src/sheet.mjs` | Diagrams and butter paper on the board, and the geometry of a sheet |
-| `src/studio.js` | The only file that touches Excalidraw and React. Loaded the first time a sheet is opened |
+| `src/room.js` | A diagram in the full window: Excalidraw's own interface, endless paper, icon packs |
+| `src/studio.js` | Butter paper drawn on where it lies, and what both editors share. With `room.js` the only files that touch Excalidraw and React; loaded when first needed |
+| `src/icons.mjs` | The built-in icon packs |
 | `src/looks-ui.js`, `src/looks.mjs` | Presenting: setting up looks, showing them, and the glide between them |
 | `electron/vault.js` | Saving a board to its folder, backups and self-repair |
 | `electron/drawings.js` | Drawing files (never overwritten) and the drafts that survive a crash |
