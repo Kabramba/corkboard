@@ -68,7 +68,7 @@ Five typefaces are built in: Inter, Excalifont (hand), Lora (serif), Courier Pri
 | Tape | Drag the middle to move, drag an end to stretch and turn |
 | Join two papers | Stretch a piece of tape from one onto the other |
 | Yarn | Pick **Yarn**, then drag from one pin to another. Drag a thread up to tighten it, down to slacken it |
-| Undo, duplicate, delete | Ctrl+Z, Ctrl+D, Delete |
+| Undo, redo, duplicate, delete | Ctrl+Z, Ctrl+Shift+Z, Ctrl+D, Delete |
 | Switch boards | Click the board name in the top-left corner (Ctrl+O) |
 | Settings | Ctrl+, |
 

@@ -71,7 +71,7 @@ Six parts. Existing board code moves only where one of these needs it.
 - **Done, in this order:** draft, then drawing file, then still and the 1.2.0 JPEG, then `board.json`, then delete the draft. If the still fails, the old one stays and is rebuilt later. If anything else fails, the sheet stays open and says so.
 - **At start,** a leftover draft is recovered onto its paper and marked "unsaved work recovered". A missing or damaged file shows the last still and an explanation, never an empty sheet.
 - **Before a board switch or quit,** including from the tray, an open sheet gets a full Done, with 3 s to finish. If only the still is late, the switch goes ahead and the still is made next time. If Done as a whole does not finish, the draft is kept and folded in quietly next time; the "recovered" mark is only for real crashes.
-- **If nothing can be saved** (disk full, folder gone), a switch is cancelled with a message. Quit asks: "Couldn't save your last changes", with Stay and Quit anyway.
+- **If nothing can be saved** (disk full, folder gone), Corkboard asks: "Couldn't save your last changes", with Stay and Quit anyway (or Switch anyway, or Close anyway). *Changed while building: a switch asks too, instead of only being cancelled.*
 - Undo and board backups keep working, because old drawing files are never deleted in this version (D15).
 
 **The still** is a picture, not live shapes. It must look as sharp as nearby text whenever the view is at rest, including a look that frames a quarter of a sheet.
