@@ -156,6 +156,8 @@ ipcMain.handle('vault:draw', async (e, dir, what, ...a) => {
 ipcMain.handle('vault:asset', guard((e, dir, id, data) => (dir === vault.dir ? vault.asset(id, data) : false)));
 
 let exportPath = null, awake = null;
+// Asking for a folder that was moved, or that Windows has lost track of, throws. Saving a copy has to work all the same.
+const picturesDir = () => { for (const k of ['pictures', 'documents', 'home']) try { return app.getPath(k); } catch { /* the next one */ } return os.homedir(); };
 const api = {
   state,
   new: async (name) => { await moveOn(() => { const dir = freshDir(cfg.settings.root, name); fs.mkdirSync(dir, { recursive: true }); switchTo(dir); }); return state(); },
@@ -200,7 +202,7 @@ const api = {
   },
   // Saving a drawing outside the board: the page only ever learns the kind of file, never the place.
   exportTo: async (name) => {
-    const r = await dialog.showSaveDialog(win, { title: 'Save a copy of this drawing', defaultPath: path.join(app.getPath('pictures'), clean(name) + '.png'),
+    const r = await dialog.showSaveDialog(win, { title: 'Save a copy of this drawing', defaultPath: path.join(picturesDir(), clean(name) + '.png'),
       filters: [{ name: 'Picture (PNG)', extensions: ['png'] }, { name: 'Vector picture (SVG)', extensions: ['svg'] }, { name: 'Excalidraw drawing', extensions: ['excalidraw'] }] });
     if (r.canceled || !r.filePath) return null;
     const ext = path.extname(r.filePath).slice(1).toLowerCase(), kind = ['png', 'svg', 'excalidraw'].includes(ext) ? ext : 'png';
