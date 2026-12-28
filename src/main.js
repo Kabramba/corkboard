@@ -268,6 +268,7 @@ function pinPos(ref) {
   return toWorld(r.left + r.width / 2, r.top + r.height / 2);
 }
 const yarnD = (a, b, sl) => yarnGeo(a, b, sl).d;
+let yarnWas = '';
 function drawYarn() {
   let h = '';
   for (const y of S.yarns) {
@@ -278,7 +279,7 @@ function drawYarn() {
       on ? `<circle class="yk" cx="${g.mid[0]}" cy="${g.mid[1]}" r="${7 / V.s}" stroke-width="${2 / V.s}"/>` : ''}</g>`;
   }
   if (tempYarn?.[0]) { const d = yarnD(...tempYarn); h += `<g style="--c:${YARNS[0]}"><path class="ys" d="${d}"/><path class="yt" d="${d}"/></g>`; }
-  yarnEl.innerHTML = h;
+  if (h !== yarnWas) yarnEl.innerHTML = yarnWas = h; // most movements touch no yarn at all
 }
 
 /* ---------- selection + item bar ---------- */

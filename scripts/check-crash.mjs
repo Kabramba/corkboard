@@ -8,7 +8,7 @@ import { app, sleep } from './drive.mjs';
 const ROUNDS = +process.argv[2] || 50, LOST_MAX = 4000;
 let bad = 0, recovered = 0, worst = 0;
 const fail = (n, why) => { bad++; console.log(`  FAIL round ${n}: ${why}`); };
-let home, a = await app({ items: [], yarns: [], looks: [{ id: 'l', x: 0, y: 0, w: 800, name: 'one' }] }, { x: 0, y: 0, s: 1 }, { shot: false });
+let home, a = await app({ items: [], yarns: [], looks: [{ id: 'l', x: 0, y: 0, w: 800, name: 'one' }] }, { x: 0, y: 0, s: 1 });
 home = a.home;
 const sceneOf = (it) => { const b = fs.readFileSync(path.join(a.vault, 'drawings', it.src + '.excalidraw')); if (createHash('sha256').update(b).digest('hex').slice(0, 20) !== it.src) throw new Error('content does not match its name'); return JSON.parse(b); };
 await a.press('[data-add=diagram]'); await a.until('document.querySelector(".drawing-now")', 9000); await sleep(200);
@@ -25,7 +25,7 @@ for (let n = 1; n <= ROUNDS; n++) {
     if (during) { a.press('[data-add=done]').catch(() => {}); await sleep(Math.random() * 700); } // in the middle of being put away
   } catch { /* killed below either way */ }
   const killed = Date.now(); await a.stop('SIGKILL');
-  a = await app(null, null, { home, shot: false }); await sleep(500);
+  a = await app(null, null, { home }); await sleep(500);
   const now = a.saved().S.items.filter((i) => i.type === 'drawing');
   if (now.length !== 1) fail(n, `${now.length} sheets after the restart`);
   let count = 0; try { count = now[0].src ? sceneOf(now[0]).elements.length : 0; } catch (e) { fail(n, e.message); }

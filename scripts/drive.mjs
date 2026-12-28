@@ -19,7 +19,7 @@ export function sixty(n = 60) {
   return { items, yarns };
 }
 /** Opens the app on a board holding S at view V. Pass `home` again to reopen the same one. */
-export async function app(S, V, { env = {}, args = [], bin = EL, dir = process.env.CORK_BIN ? null : ROOT, dpr = 1.75, w = 1648, h = 1030, home, shot = true } = {}) {
+export async function app(S, V, { env = {}, args = [], bin = EL, dir = process.env.CORK_BIN ? null : process.env.CORK_APP || ROOT, dpr = 1.75, w = 1648, h = 1030, home, shot = true } = {}) {
   home ||= fs.mkdtempSync(path.join(os.tmpdir(), 'cork-v2-'));
   const vault = path.join(home, 'board'), ud = path.join(home, 'ud');
   fs.mkdirSync(path.join(vault, 'assets'), { recursive: true }); fs.mkdirSync(ud, { recursive: true });
