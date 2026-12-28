@@ -4,34 +4,41 @@
   <a href="https://github.com/Kabramba/corkboard/releases/latest"><img src="https://img.shields.io/github/v/release/Kabramba/corkboard?color=c9493b&label=download" alt="Latest release"></a>
   <a href="https://github.com/Kabramba/corkboard/actions/workflows/ci.yml"><img src="https://github.com/Kabramba/corkboard/actions/workflows/ci.yml/badge.svg" alt="Tests"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2e8b57" alt="MIT licence"></a>
-  <img src="https://img.shields.io/badge/packages-.deb%20%7C%20.rpm-3f3aa8" alt="deb and rpm packages">
+  <img src="https://img.shields.io/badge/packages-.deb%20%7C%20.rpm%20%7C%20.exe-3f3aa8" alt="deb, rpm and Windows packages">
 </p>
 
-**Corkboard** is an endless cork surface for your desktop. Stick notes on it, pin up photos, tear pages out of PDFs, hang a reel of code, and tie things together with yarn. Papers tilt, lift and sway when you move them, the way they would on a real board.
+**Corkboard** is an endless cork surface for your desktop. Stick notes on it, pin up photos, tear pages out of PDFs, hang a reel of code, and tie things together with yarn. Sketch diagrams, trace over photos, and present it all from the board. Papers tilt, lift and sway when you move them, the way they would on a real board.
 
 It is free, open source, works offline, and keeps your boards as plain folders on your own disk.
 
-<p align="center"><img src="docs/screenshot.png" alt="A Corkboard with notes, a photo, a PDF page, a code reel and yarn" width="100%"></p>
+<p align="center"><img src="docs/screenshot.png" alt="A Corkboard with notes, a diagram, a tracing on butter paper over a photo, a PDF page, a code reel and yarn" width="100%"></p>
+
+<p align="center">
+  <img src="docs/diagram.jpg" alt="A diagram open in the full window, with the icon packs beside it" width="49%">
+  <img src="docs/looks.jpg" alt="Setting up looks: numbered frames on the board and a list with Play" width="49%">
+</p>
 
 ## Install
 
 **Debian, Ubuntu, Mint, Pop!_OS** (64-bit Intel/AMD):
 
 ```bash
-wget https://github.com/Kabramba/corkboard/releases/latest/download/corkboard_amd64.deb
+wget -O corkboard_amd64.deb https://github.com/Kabramba/corkboard/releases/latest/download/corkboard_amd64.deb
 sudo apt install ./corkboard_amd64.deb
 ```
 
-**Fedora, RHEL, Rocky, openSUSE** (64-bit Intel/AMD):
+**Fedora** (64-bit Intel/AMD). RHEL and Rocky should work the same way, but are not tested:
 
 ```bash
-wget https://github.com/Kabramba/corkboard/releases/latest/download/corkboard_x86_64.rpm
+wget -O corkboard_x86_64.rpm https://github.com/Kabramba/corkboard/releases/latest/download/corkboard_x86_64.rpm
 sudo dnf install ./corkboard_x86_64.rpm
 ```
 
 Corkboard then appears in your applications menu. To remove it: `sudo apt remove corkboard` or `sudo dnf remove corkboard` (your boards are left untouched).
 
 **Windows 10 and 11** (64-bit): download [Corkboard-Setup.exe](https://github.com/Kabramba/corkboard/releases/latest/download/Corkboard-Setup.exe) and open it. It installs for your user only (no administrator needed) and adds Corkboard to the Start menu and desktop. The installer is not code-signed yet, so Windows may show "Windows protected your PC": choose **More info → Run anyway**. To remove it: Settings → Apps → Installed apps → Corkboard → Uninstall (your boards in `C:\Users\<you>\Corkboards` are left untouched).
+
+**Updating.** Corkboard does not update itself. Quit it (Ctrl+Q, even if it usually waits in the tray), then run the same two commands again, or open the new Windows installer. Your boards and settings stay as they are.
 
 Every release is installed and started on fresh Ubuntu, Fedora and Windows machines before it is published. You can also pick a specific version from the [Releases page](https://github.com/Kabramba/corkboard/releases).
 
@@ -46,23 +53,25 @@ Every release is installed and started on fresh Ubuntu, Fedora and Windows machi
 | **Photos** | Paste, drop or pick an image and it lands as a glossy print. |
 | **PDF pages** | Drop a PDF, click the pages you want, and they are torn out onto the board. |
 | **Code reels** | Tractor-feed paper with syntax highlighting. Drop any source file. |
-| **Diagrams** | Open one and it fills the window: endless paper with all of [Excalidraw](https://github.com/excalidraw/excalidraw)'s tools, frames and menus. Close it and it is a sheet on the board again, whether it holds three shapes or five hundred. White, graph or kraft paper. Drop an `.excalidraw` file or paste a Mermaid block and it becomes a sheet. |
+| **Diagrams** | Open one and it fills the window: endless paper with [Excalidraw](https://github.com/excalidraw/excalidraw)'s own drawing tools and frames. Close it and it is a sheet on the board again, whether it holds three shapes or five hundred. White, graph or kraft paper. Drop an `.excalidraw` file or paste a Mermaid block and it becomes a sheet. **Save a copy** as a picture or an Excalidraw file. |
 | **Icon packs** | 69 hand-drawn icons for systems, flow charts, electronics and structures. Add any `.excalidrawlib` pack, or keep your own shapes as icons. |
 | **Butter paper** | See-through tracing paper. Roll it out over a photo, trace, and the tracing travels with the photo. |
 | **Pins, tape and yarn** | Pin things up, tape papers together so they move as one, and run thread from pin to pin. |
+| **Looks** | Frame parts of the board, then play them full screen. The view glides from one to the next. |
 
-Five typefaces are built in: Inter, Excalifont (hand), Lora (serif), Courier Prime (plain) and JetBrains Mono (code).
+Notes come in five typefaces: Inter, Excalifont (hand), Lora (serif), Courier Prime (plain) and JetBrains Mono (code).
 
 ## Using it
 
 | To do this | Do this |
 |---|---|
 | Move around | Drag the cork, or scroll |
-| Zoom | Ctrl + scroll, or pinch |
+| Zoom | Ctrl + scroll, or pinch on a touchpad. Ctrl+0 goes back to 100% |
 | Add something | Use the dock at the bottom, paste (Ctrl+V), or drop files onto the board |
 | Write | Double-click a paper |
-| Draw | Double-click a diagram or butter paper. **Done** or Ctrl+Enter puts it away |
-| Show part of a diagram | Select it, then **Show only what's selected** in the menu |
+| Draw | Double-click a diagram or butter paper. **Done**, Ctrl+Enter or Esc (press it again if asked) puts it away |
+| Use an icon | Open a diagram, press **Icons**, then click one or drag it in |
+| Show part of a diagram | Open it, select that part, then choose **Show only what's selected** in the menu at the top left. **Show all** on the board undoes it |
 | Trace something | **Butter paper**, then drag across what you want to trace. **Lift** shows what is underneath |
 | Present | **Present**, frame your views with **Add look**, then **Play** (F5). Right and Left move on and back, Esc ends |
 | Move a paper | Drag it. Drag the corner handles to resize or rotate |
@@ -82,28 +91,31 @@ Like an Obsidian vault, every board is an ordinary folder. New ones are created 
 ~/Corkboards/My Corkboard/
 ├── board.json        every note, position, pin and thread, as readable text
 ├── board.json.bak    a second copy of the latest save
-├── assets/           your photos and PDF pages as .jpg files
+├── assets/           your photos and PDF pages as .jpg files, and a small picture of each drawing
 ├── drawings/         diagrams and butter paper as .excalidraw files, with their pictures
 └── backups/          timestamped snapshots
 ```
 
 Corkboard is careful with this data:
 
-- **Auto-save.** Every change is saved a moment later, and again when the window closes.
+- **Auto-save.** Every change is saved a moment later, and again when the window closes. What you type in a note is saved while you type.
+- **Drawings are saved while you draw,** every few seconds. After a crash, unfinished work is put back on its sheet.
+- **It asks before losing anything.** If a board cannot be saved, Corkboard says so before it closes or switches.
 - **Crash-proof writes.** Each save goes to a temporary file and is swapped in only once complete.
 - **Self-repair.** If `board.json` is ever unreadable, the board is restored from the `.bak` copy or the newest snapshot, and the damaged file is kept.
 - **Snapshots.** One at every launch and at most every ten minutes while you work. The newest 60 are kept, plus one per day beyond that.
 
-To back a board up or move it to another computer, copy its folder.
+To back a board up or move it to another computer, copy its folder. Icon packs you add are kept with the app, not in a board.
 
 ## Settings
 
 - **Keep running in the system tray.** Closing the window unloads the board and leaves Corkboard waiting in the tray.
 - **Start when I log in.**
 - **Scroll wheel zooms** instead of moving the board.
-- **Use less memory.** Draws without the graphics card: lighter, but less smooth.
+- **Use less memory.** Draws without the graphics card: lighter, but less smooth. Takes effect after a restart.
+- **New boards are created in** a folder you choose.
 
-Corkboard is built on Electron, so it is not tiny. Measured on Ubuntu 24.04: roughly 370 MB of memory with a board open (about 250 MB in the low-memory mode), roughly 340 MB while waiting in the tray, and no measurable CPU while idle.
+Corkboard is built on Electron, so it is not tiny. Measured on a fresh Fedora machine: roughly 350 MB of memory with a new board, 470 MB with photos and a PDF page on it, and 250 MB while waiting in the tray. The first drawing you open adds up to about 100 MB until the board is loaded again. The low-memory mode saves roughly 120 MB. While idle it uses next to no CPU.
 
 ## Build it yourself
 
@@ -116,6 +128,7 @@ npm install
 npm start        # build and run
 npm test         # unit tests, then an end-to-end run of the real app
 npm run dist     # build the .deb and .rpm into release/ (the .rpm needs rpmbuild: sudo apt install rpm)
+npm run dist:win # on Windows: build the installer into release/
 ```
 
 ## Contributing
@@ -124,7 +137,7 @@ Bug reports, ideas and pull requests are all welcome. [CONTRIBUTING.md](CONTRIBU
 
 ## Built with
 
-[Electron](https://www.electronjs.org), [Vite](https://vite.dev), [marked](https://marked.js.org), [KaTeX](https://katex.org), [highlight.js](https://highlightjs.org), [PDF.js](https://mozilla.github.io/pdf.js/) and [DOMPurify](https://github.com/cure53/DOMPurify). The drawing tools are [Excalidraw](https://github.com/excalidraw/excalidraw) (MIT). The hand font is [Excalifont](https://plus.excalidraw.com/excalifont) from the Excalidraw project; Inter, Lora, Courier Prime and JetBrains Mono come from [Fontsource](https://fontsource.org). Every licence is listed in the app under Settings, Licences.
+[Electron](https://www.electronjs.org), [Vite](https://vite.dev), [marked](https://marked.js.org), [KaTeX](https://katex.org), [highlight.js](https://highlightjs.org), [PDF.js](https://mozilla.github.io/pdf.js/) and [DOMPurify](https://github.com/cure53/DOMPurify). The drawing tools are [Excalidraw](https://github.com/excalidraw/excalidraw) (MIT). The hand font is [Excalifont](https://plus.excalidraw.com/excalifont) from the Excalidraw project; Inter, Lora, Courier Prime and JetBrains Mono come from [Fontsource](https://fontsource.org). The licences are listed in the app under Settings, Licences; those of Electron and Chromium are in the folder Corkboard is installed in.
 
 ## Licence
 

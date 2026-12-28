@@ -504,7 +504,9 @@ function edit(it) {
   c.replaceChildren(ta); editing = it.id; bar.hidden = true;
   const fit = () => { ta.style.height = '0'; ta.style.height = Math.max(ta.scrollHeight, 28) + 'px'; drawYarn(); };
   fit(); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
-  ta.oninput = fit;
+  let typeT = 0; // what is being typed is on disk within a moment, without a step of undo for every pause
+  const keep = () => { typeT = 0; if (editing === it.id && it.text !== ta.value) { it.text = ta.value; save(); } };
+  ta.oninput = () => { fit(); typeT ||= setTimeout(keep, 1200); };
   ta.onkeydown = (e) => {
     e.stopPropagation();
     if (e.key === 'Escape') ta.blur();
@@ -513,7 +515,7 @@ function edit(it) {
   // Called when the text loses the cursor, and directly when something is about to save: a window in the background sends no blur.
   ta.onblur = endEdit = () => {
     if (editing !== it.id) return;
-    endEdit = ta.onblur = editing = null; it.text = ta.value; refresh(it); buildBar(); commit();
+    clearTimeout(typeT); endEdit = ta.onblur = editing = null; it.text = ta.value; refresh(it); buildBar(); commit();
   };
 }
 vp.addEventListener('dblclick', (e) => {
@@ -890,7 +892,7 @@ function welcome() {
     if (r.json) b = JSON.parse(r.json);
   } else [b, a] = await Promise.all([get('board'), get('assets')]).catch(() => []); // plain browser, no desktop shell
   await Promise.all([document.fonts.ready, initDesk({ flush, toast })]);
-  document.body.classList.toggle('plain', !!settings.lowMemory);
+  if (settings.lowMemory) document.body.classList.add('plain'); // desk.js adds it too when there is no graphics card
   assets = a || {};
   initFeatures();
   const v = b?.V;

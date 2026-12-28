@@ -106,6 +106,7 @@ async function moveOn(change) {
 const state = () => ({
   boards: cfg.boards.map((p) => ({ path: p, name: path.basename(p), missing: !fs.existsSync(p) })),
   current: vault.dir, settings: cfg.settings, version: app.getVersion(), repo: REPO,
+  flat: !/^enabled/.test(app.getGPUFeatureStatus().gpu_compositing || 'enabled'), // no graphics card at work: blur is slow there, and shows ghosts when zoomed out
 });
 
 /* ---------- settings that reach outside the window ---------- */

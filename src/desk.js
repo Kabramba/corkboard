@@ -12,7 +12,7 @@ function apply(st) {
   if (!st) return;
   if (st.error) toast(st.error);
   if (!st.boards) return;
-  APP = st; settings = st.settings;
+  APP = st; settings = st.settings; document.body.classList.toggle('plain', !!(st.flat || document.body.classList.contains('plain')));
   const cur = st.boards.find((b) => b.path === st.current);
   chip.textContent = cur ? cur.name : 'Corkboard';
   document.title = `${chip.textContent} · Corkboard`;

@@ -476,7 +476,7 @@ test('killed at random moments, nothing is half written and nothing confirmed is
     for (let run = 1; run <= rounds; run++) {
       const p = spawn(process.execPath, ['-e', WORKER, MODULE, dir, String(run)], { stdio: ['ignore', 'pipe', 'inherit'] });
       let out = '', armed = false; const died = new Promise((r) => p.on('close', (code, signal) => r(signal ?? code)));
-      p.stdout.on('data', (b) => { out += b; if (!armed) { armed = true; setTimeout(() => p.kill('SIGKILL'), Math.random() * 60); } });
+      p.stdout.on('data', (b) => { out += b; if (!armed) { armed = true; setTimeout(() => p.kill('SIGKILL'), Math.random() * (WIN ? 300 : 60)); } });
       const how = await died; assert.ok(WIN || how === 'SIGKILL', `it was killed, not finished: ${how}`); kills++;
       for (const l of out.split('\n').slice(0, -1).map((x) => JSON.parse(x))) { if (l.put) puts.add(l.put); if (l.draft) last[l.draft] = l; }
       half += temps(dir).length;

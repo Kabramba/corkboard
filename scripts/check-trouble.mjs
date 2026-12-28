@@ -84,6 +84,14 @@ await part('pictures', async () => {
   check('a drawing dropped from a board\'s own folder keeps its pictures', Object.values(o.files).some((f) => f.stored === kept), JSON.stringify(o.files).slice(0, 120));
   await end(a); site.close();
 });
+await part('writing', async () => {
+  let a = await go({ items: [{ id: 'n', type: 'sticky', x: 700, y: 300, w: 220, rot: 0, z: 1, seed: 5, font: 'hand', fs: 20, c: '#fdf08a', text: 'old', f: [] }], yarns: [], looks: LOOK.looks });
+  const r = await a.el('[data-id=n]'); await a.click(r.cx, r.cy, 2); await a.until('document.querySelector("textarea")'); for (const c of ' and new') await a.key(c); await sleep(2200);
+  const h = a.home; await a.stop('SIGKILL'); a = await go(null, { home: h }); const it = () => a.saved().S.items.find((i) => i.id === 'n').text;
+  check('a note that is still being written survives a crash', it() === 'old and new', it());
+  await a.click(r.cx, r.cy, 2); await a.until('document.querySelector("textarea")'); for (const c of '!!') await a.key(c); await sleep(1600); for (const c of '??') await a.key(c); await a.click(300, 800); await sleep(500);
+  check('and finishing it is one step to undo', it() === 'old and new!!??' && (await a.key('z', { mods: 2 }), await sleep(600), it() === 'old and new'), it()); await end(a);
+});
 await part('the room', async () => {
   let a = await go(LOOK); await a.press('[data-add=diagram]'); await sleep(90); await a.key('Enter', { mods: 2 }); a.press('[data-add=done]').catch(() => {}); await sleep(1500);
   if (await a.el('#studio')) { await a.press('[data-add=done]'); } check('Done while it is still growing does no harm', await closed(a) && await a.until('!document.querySelector("#studio, .flight, .item.away") && !document.body.classList.contains("room")', 3000));
