@@ -18,7 +18,7 @@ for (let n = 1; n <= ROUNDS; n++) {
   const it = a.saved().S.items[0];
   await a.js(`document.querySelector('[data-id="${it.id}"] .content').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))`);
   if (!(await a.until('document.querySelector(".drawing-now")', 9000))) { fail(n, 'the sheet did not open'); break; }
-  const r = await a.el('.item.open'), at = [], during = n % 2 === 0, stop = 300 + Math.random() * (during ? 1500 : 6500), t0 = Date.now();
+  const r = { x: 544, y: 315 }, at = [], during = n % 2 === 0, stop = 300 + Math.random() * (during ? 1500 : 6500), t0 = Date.now();
   const draw = async () => { const x = r.x + 20 + Math.random() * 480, y = r.y + 20 + Math.random() * 330; await a.key('r'); await a.dragTo([x, y], [x + 30, y + 24], 3); at.push(Date.now()); await sleep(60 + Math.random() * 200); };
   try {
     while (Date.now() - t0 < stop) await draw();

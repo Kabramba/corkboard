@@ -71,7 +71,8 @@ export function initLooks(board) {
     L.forEach((l, i) => { const n = ui.get(String(l.id))[part]; if (parent.children[i] !== n) parent.insertBefore(n, parent.children[i] || null); });
   }
   function build(id) {
-    const box = make('div', 'look'), tag = make('b', 'tag'), row = make('div', 'row'), num = make('span', 'num'), name = make('button', 'name', { title: 'Rename' });
+    const box = make('div', 'look'), tag = make('div', 'tag'), row = make('div', 'row'), num = make('span', 'num'), name = make('button', 'name', { title: 'Rename' });
+    tag.append(make('b', ''), make('span', ''));
     box.append(make('i', 'fill'), make('i', 'edge'), tag);
     row.append(num, name, make('button', 'del', { textContent: '×', title: 'Delete look', ariaLabel: 'Delete look' }));
     box.dataset.id = row.dataset.id = id;
@@ -87,7 +88,7 @@ export function initLooks(board) {
     keep(pane, L, 'box'); keep(rows, L, 'row');
     L.forEach((l, i) => {
       const u = ui.get(String(l.id)), on = String(l.id) === sel;
-      u.tag.textContent = u.num.textContent = i + 1;
+      u.tag.firstChild.textContent = u.num.textContent = i + 1; u.tag.lastChild.textContent = nameOf(l);
       u.name.textContent = u.box.title = nameOf(l);
       u.row.classList.toggle('on', on); u.box.classList.toggle('on', on);
     });

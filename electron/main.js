@@ -15,6 +15,7 @@ const LEAVE_MS = 3000; // how long a board may take to save before it is asked a
 const REPO = 'https://github.com/Kabramba/corkboard';
 const ICON = path.join(__dirname, 'icon.png');
 const CFG = path.join(app.getPath('userData'), 'config.json');
+const ICONS = path.join(app.getPath('userData'), 'icons.json');
 const AUTOSTART = path.join(os.homedir(), '.config', 'autostart', 'corkboard.desktop');
 const DEFAULTS = { tray: false, autostart: false, wheelZoom: false, lowMemory: false, root: path.join(os.homedir(), 'Corkboards') };
 
@@ -208,6 +209,13 @@ const api = {
     return { kind };
   },
   exportWrite: (bytes) => { const f = exportPath; exportPath = null; if (!f) return false; atomicWrite(f, Buffer.from(bytes)); return path.basename(f); },
+  // Icon packs belong to the app, not to one board.
+  iconsRead: () => { try { return fs.readFileSync(ICONS, 'utf8'); } catch { return null; } },
+  iconsWrite: (json) => {
+    if (typeof json !== 'string' || json.length > 6e7) return false;
+    if (fs.existsSync(ICONS)) fs.copyFileSync(ICONS, ICONS + '.bak');
+    atomicWrite(ICONS, json); return true;
+  },
   external: (url) => { if (/^https:\/\//.test(url)) shell.openExternal(url); },
 };
 for (const [name, fn] of Object.entries(api)) ipcMain.handle('app:' + name, guard((e, ...a) => fn(...a)));

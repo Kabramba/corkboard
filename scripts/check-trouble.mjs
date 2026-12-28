@@ -1,4 +1,4 @@
-// Things going wrong, each found once by a reviewer: xvfb-run -a node scripts/check-trouble.mjs  (it can open a question box)
+// Things going wrong, each found once by a reviewer: xvfb-run -a -s '-screen 0 2900x1900x24' node scripts/check-trouble.mjs  (it can open a question box)
 import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
@@ -15,20 +15,22 @@ const drop = (a, name, body, x = 500, y = 420) => a.js(`const d = new DataTransf
 const alive = (a) => a.child.exitCode === null && a.child.signalCode === null;
 const opened = (a) => a.until('document.querySelector(".drawing-now")', 9000), closed = (a) => a.until('!document.querySelector("#studio")', 9000);
 const box = async (a, r, i = 0) => { await a.key('r'); await a.dragTo([r.x + 40 + i * 30, r.y + 40 + i * 12], [r.x + 110 + i * 30, r.y + 90 + i * 12], 4); };
+const MID = { x: 544, y: 315, w: 560, h: 400, cx: 824, cy: 515 }; // where an empty diagram lies in the full window
+const where = async (a) => (await a.el('.item.open')) || MID;
 const sheet = (o) => ({ id: 'd1', type: 'drawing', format: 1, stock: 'white', x: 300, y: 200, w: 560, rot: 0, z: 1, seed: 1, text: 'x', f: [], rect: [0, 0, 560, 400], ar: 0.714, src: null, still: null, ...o });
 const end = async (a) => { await a.stop(); fs.chmodSync(a.vault, 0o755); try { fs.chmodSync(path.join(a.vault, 'drawings'), 0o755); } catch { /* none */ } fs.rmSync(a.home, { recursive: true, force: true, maxRetries: 5 }); };
 const part = async (name, fn) => { const only = process.argv[2]; if (only && !name.includes(only)) return; console.log(name); try { await fn(); } catch (e) { check('ran to the end', false, e.stack); } };
 if (process.getuid?.() === 0) console.log('(as root, folders cannot be made read-only: those checks will fail)');
 
 await part('when saving fails', async () => {
-  const a = await go(LOOK); await a.press('[data-add=diagram]'); await opened(a); let r = await a.el('.item.open'); await box(a, r); await sleep(1400);
+  const a = await go(LOOK); await a.press('[data-add=diagram]'); await opened(a); let r = await where(a); await box(a, r); await sleep(1400);
   fs.chmodSync(a.vault, 0o555); await a.press('[data-add=done]'); await sleep(1200);
   check('a sheet that cannot be saved stays open and says so', !!(await a.el('#studio')) && /Couldn.t save/.test(await a.js('return document.querySelector("#toast")?.textContent')));
   fs.chmodSync(path.join(a.vault, 'drawings'), 0o555); fs.chmodSync(a.vault, 0o755);
   for (let i = 1; i < 6; i++) await box(a, r, i); await sleep(1300);
   a.child.kill('SIGTERM'); await sleep(4200); check('quitting with a newer drawing that is not on disk asks first', alive(a));
   await a.stop('SIGKILL'); fs.chmodSync(path.join(a.vault, 'drawings'), 0o755); await end(a);
-  const b = await go(LOOK); await b.press('[data-add=diagram]'); await opened(b); r = await b.el('.item.open'); await box(b, r); fs.chmodSync(b.vault, 0o555); await b.press('[data-add=done]'); await sleep(900); fs.chmodSync(b.vault, 0o755);
+  const b = await go(LOOK); await b.press('[data-add=diagram]'); await opened(b); r = await where(b); await box(b, r); fs.chmodSync(b.vault, 0o555); await b.press('[data-add=done]'); await sleep(900); fs.chmodSync(b.vault, 0o755);
   await b.press('[data-add=done]'); check('and once saving works again, Done works again', await closed(b)); await sleep(300); check('with the drawing whole', !!b.saved().S.items[0].src && !b.drafts().length); await end(b);
 });
 await part('boards from elsewhere', async () => {
@@ -40,8 +42,8 @@ await part('boards from elsewhere', async () => {
   check('a hostile or broken sheet opens as a blank one, and runs nothing', (await a.js('return document.querySelectorAll(".item.drawing").length')) === 2 && !(await a.js('return window.__pwned')));
   await drop(a, 'evil.excalidraw', file([shape({ id: 'q', type: 'rectangle', x: 0, y: 0, width: 200, height: 150, strokeColor: '#f00;"></i><img src=x onerror="window.__pwned=2">', backgroundColor: '#ffc9c9' })])); await sleep(2500);
   const r = await a.js('const e = [...document.querySelectorAll(".drawing")].at(-1).getBoundingClientRect(); return [e.left + e.width / 2, e.top + e.height / 2]');
-  await a.click(...r, 2); await opened(a); await a.click(...r); await sleep(500); check('nor does a colour in an imported drawing', !(await a.js('return window.__pwned')) && !!(await a.el('#dock .dot'))); await end(a);
-  a = await go({ items: [sheet({ id: 'My Sheet!' })], yarns: [] }); await sleep(300); await a.click(560, 420, 2); await opened(a); await box(a, await a.el('.item.open')); await sleep(1300);
+  await a.click(...r, 2); await opened(a); await a.click(824, 515); await sleep(500); check('nor does a colour in an imported drawing', !(await a.js('return window.__pwned')) && !!(await a.el('.room .App-menu__left'))); await end(a);
+  a = await go({ items: [sheet({ id: 'My Sheet!' })], yarns: [] }); await sleep(300); await a.click(560, 420, 2); await opened(a); await box(a, await where(a)); await sleep(1300);
   check('a sheet with an unusual id gets its draft too', a.drafts().length === 1); await a.stop('SIGKILL');
   const h = a.home; a = await go(null, { home: h }); await sleep(900); check('and it comes back after a crash', !!a.saved().S.items[0].src && a.saved().S.items[0].recovered === true && !a.drafts().length); await end(a);
 });
@@ -58,9 +60,10 @@ await part('undo', async () => {
   await drop(a, 'a.excalidraw', F, 400, 300); await sleep(200); await drop(a, 'b.excalidraw', G, 1000, 300); await sleep(3500); await a.key('z', { mods: 2 }); await sleep(2500);
   check('a sheet brought back by undo has its picture', (await a.js('return document.querySelectorAll(".drawing").length')) === 1 && await a.js('return !!document.querySelector(".drawing .still")'));
   await a.key('z', { mods: 10, code: 'KeyZ' }); await sleep(1500); check('Ctrl+Shift+Z brings back what undo took', (await a.js('return document.querySelectorAll(".drawing .still").length')) === 2);
-  await a.press('[data-add=diagram]'); await opened(a); let r = await a.el('.item.open'); await box(a, r); await a.press('[data-add=done]'); await closed(a); await sleep(700); const src = a.saved().S.items.at(-1).src;
+  await a.press('[data-add=diagram]'); await opened(a); let r = await where(a); await box(a, r); await a.press('[data-add=done]'); await closed(a); await sleep(700); const src = a.saved().S.items.at(-1).src;
   await a.key('z', { mods: 2 }); await sleep(500); const gone = a.saved().S.items.at(-1).src; await a.key('y', { mods: 2 }); await sleep(500); check('a drawing session undone by mistake comes back whole', gone === null && a.saved().S.items.at(-1).src === src && !!src);
-  r = await a.el('.item.drawing:last-child'); await a.click(r.cx, r.cy + 80, 2); await opened(a); r = await a.el('.item.open'); await a.press('[data-add=line]'); await a.dragTo([r.x + 400, r.y + 300], [r.x + r.w + 90, r.y + 340]); await a.until('!document.querySelector("#enlarge").hidden'); await a.press('#enlarge'); await sleep(200);
+  await a.press('[data-add=butter]'); await a.dragTo([200, 500], [600, 800]); await opened(a); r = await where(a); await box(a, r); await a.press('[data-add=done]'); await closed(a); await sleep(400);
+  await a.click(r.cx, r.cy, 2); await opened(a); r = await where(a); await a.press('[data-add=line]'); await a.dragTo([r.x + 300, r.y + 200], [r.x + r.w + 90, r.y + 240]); await a.until('!document.querySelector("#enlarge").hidden'); await a.press('#enlarge'); await sleep(200);
   check('after Enlarge the old picture stays hidden', await a.js('const s = document.querySelector(".item.open .still"); return !s || getComputedStyle(s).visibility === "hidden"')); await a.press('[data-add=done]'); await closed(a);
   check('no errors in the page', !a.logs.length, a.logs.slice(0, 2).join(' | ')); await end(a);
 });
@@ -73,13 +76,27 @@ await part('pictures', async () => {
   await a.press('[data-add=diagram]'); await opened(a); await sleep(300);
   await a.js(`const c = new OffscreenCanvas(2400, 1500), g = c.getContext('2d'); for (let i = 0; i < 4000; i++) { g.fillStyle = 'hsl(' + (i * 37) % 360 + ' 80% 60%)'; g.fillRect((i * 97) % 2400, (i * 61) % 1500, 60, 40); }
     const d = new DataTransfer(); d.items.add(new File([await c.convertToBlob({ type: 'image/png' })], 'shot.png', { type: 'image/png' }));
-    const at = document.querySelector('#studio'); at.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true }));`);
+    const at = document.querySelector('.room .excalidraw'); at.focus(); at.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true }));`);
   await a.press('[data-add=done]'); await closed(a); await sleep(900);
   const it = a.saved().S.items.at(-1), d = it?.src ? read(it.src) : { elements: [], files: {} }, im = d.elements.find((e) => e.type === 'image' && !e.isDeleted), kept = im && d.files[im.fileId]?.stored;
   check('a picture pasted just before Done is kept', kept && fs.statSync(path.join(a.vault, 'drawings', 'files', kept)).size > 10000, kept || 'none');
   await drop(a, 'own.excalidraw', JSON.stringify(d), 1100, 400); await sleep(2500); const own = a.saved().S.items.at(-1), o = own?.src && own.id !== it.id ? read(own.src) : { files: {} };
   check('a drawing dropped from a board\'s own folder keeps its pictures', Object.values(o.files).some((f) => f.stored === kept), JSON.stringify(o.files).slice(0, 120));
   await end(a); site.close();
+});
+await part('the room', async () => {
+  let a = await go(LOOK); await a.press('[data-add=diagram]'); await sleep(90); await a.key('Enter', { mods: 2 }); a.press('[data-add=done]').catch(() => {}); await sleep(1500);
+  if (await a.el('#studio')) { await a.press('[data-add=done]'); } check('Done while it is still growing does no harm', await closed(a) && !(await a.js('return !!document.querySelector(".flight") || document.body.classList.contains("room")')));
+  await a.press('[data-add=diagram]'); await opened(a); await sleep(300); await a.key('r'); await a.dragTo([600, 400], [700, 460]); for (let i = 0; i < 10; i++) await a.wheel(800, 500, 200, false); await a.key('r'); await a.dragTo([900, 500], [1200, 700]); await sleep(1400);
+  await a.stop('SIGKILL'); const h = a.home; a = await go(null, { home: h }); await sleep(3000); const it = a.saved().S.items.at(-1);
+  check('after a crash the sheet shows what was drawn far away too', it.recovered && it.rect[3] > 1500 && it.w <= 900 && !!it.still, JSON.stringify(it.rect));
+  const lib = JSON.stringify({ type: 'excalidrawlib', version: 2, source: 'x', libraryItems: [{ id: 'a', status: 'published', created: 1, name: 'Valve<img src=x onerror="window.__pwned=3">', elements: [shape({ id: 'z', type: 'ellipse', x: 0, y: 0, width: 80, height: 60 })] }, { id: 'b', status: 'published', created: 1, elements: [shape({ id: 'y', type: 'iframe', link: 'https://example.com', x: 0, y: 0, width: 80, height: 60 })] }, { bad: 1 }] });
+  await drop(a, 'plumbing.excalidrawlib', lib); await sleep(1500); check('an icon pack can be dropped on the board', /2 icons/.test(await a.js('return document.querySelector("#toast")?.textContent')));
+  await drop(a, 'broken.excalidrawlib', '{"type":"other"}'); await sleep(500); check('something else is refused', /not an icon pack/.test(await a.js('return document.querySelector("#toast")?.textContent'))); await a.stop();
+  a = await go(null, { home: h }); const r = await a.el('.item.drawing'); await a.click(r.cx, r.cy, 2); await opened(a); await sleep(300); await a.press('[data-icons]'); await a.until('document.querySelector(".room-icon canvas")', 6000);
+  check('and it is there after a restart, first in the list', /^plumbing/.test(await a.js('return document.querySelector(".room-packs header").textContent')) && !(await a.js('return window.__pwned'))); await a.press('.room-icon'); await sleep(200);
+  a.child.kill('SIGTERM'); for (let k = 0; k < 60 && alive(a); k++) await sleep(100); const last = a.saved().S.items.at(-1);
+  check('quitting from the room saves it', !alive(a) && !a.drafts().length && JSON.parse(fs.readFileSync(path.join(a.vault, 'drawings', last.src + '.excalidraw'), 'utf8')).elements.length === 3); await end(a);
 });
 await part('a board that cannot be opened', async () => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'cork-v2-')), locked = path.join(home, 'locked'), ok = path.join(home, 'board'), cfg = path.join(home, 'ud', 'config.json');

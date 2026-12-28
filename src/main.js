@@ -474,6 +474,7 @@ function setBar(list, onPick) {
     ? `<button data-add="${b[0]}"${b[3] ? ` class="${b[3]}"` : ''}>${b[2] || `<i class="sw sw-${b[0]}"></i>`}${b[1]}</button>` : '<i class="sep"></i>')).join('');
 }
 setBar(null);
+dock.addEventListener('pointerover', (e) => { if (e.target.closest('[data-add=diagram]')) drawing?.warm(); });
 // A click on the bar must not take the typing cursor out of an open drawing.
 dock.addEventListener('mousedown', (e) => { if (mode() === 'drawing') e.preventDefault(); });
 function setTool(t) {
@@ -888,6 +889,7 @@ function welcome() {
     if (r.json) b = JSON.parse(r.json);
   } else [b, a] = await Promise.all([get('board'), get('assets')]).catch(() => []); // plain browser, no desktop shell
   await Promise.all([document.fonts.ready, initDesk({ flush, toast })]);
+  document.body.classList.toggle('plain', !!settings.lowMemory);
   assets = a || {};
   initFeatures();
   const v = b?.V;

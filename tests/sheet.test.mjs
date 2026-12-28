@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { toStudio, toDrawing, enlarge, resizeSheet, spills, mend, placed, heightOf, scaleOf } from '../src/sheet.mjs';
+import { toStudio, toDrawing, enlarge, resizeSheet, spills, mend, placed, heightOf, scaleOf, fitSheet } from '../src/sheet.mjs';
 
 const near = (a, b, eps = 0.02) => assert.ok(Math.abs(a - b) <= eps, `${a} is not near ${b}`);
 const sheet = (o = {}) => ({ stock: 'white', x: 120, y: 80, w: 480, rot: 0, rect: [-10, 20, 560, 400], f: [{ id: 'p', k: 'pin', x: 0.5, y: 0.04 }], ...o });
@@ -58,3 +58,21 @@ test('an older picture keeps its place on a sheet that changed size', () => {
   assert.deepEqual(placed(sheet({ rect: [-10, 20, 1120, 800], shown: [-10, 20, 560, 400] })), [0, 0, 50, 50]);
   assert.deepEqual(placed(sheet({ rect: [-110, 20, 1000, 400], shown: [-10, 20, 500, 400] })), [10, 0, 50, 100]);
 });
+
+const plain = (o) => ({ x: 100, y: 200, w: 560, rot: 0, stock: 'white', rect: [0, 0, 560, 400], f: [{ id: 'p', k: 'pin', x: 0.5, y: 0.05 }], ...o });
+test('a sheet that never held anything is cut to what was drawn, around its own middle', () => {
+  const it = plain(), n = fitSheet(it, [100, 100, 300, 250], { fresh: true });
+  assert.deepEqual(n.rect, [68, 68, 264, 214]); assert.equal(n.w, 264);
+  assert.equal(n.x + n.w / 2, 380); assert.equal(n.y + (n.w * n.rect[3]) / n.rect[2] / 2, 400); assert.equal(n.f, undefined);
+});
+test('a dot still gets a sheet worth looking at', () => assert.deepEqual(fitSheet(plain(), [10, 10, 12, 12], { fresh: true }).rect.slice(2), [200, 140]));
+test('drawing inside the sheet changes nothing', () => assert.deepEqual(fitSheet(plain(), [20, 20, 520, 380]), {}));
+test('drawing past the edge grows it, and nothing is left out', () => {
+  const n = fitSheet(plain(), [-300, 20, 900, 380]); assert.deepEqual(n.rect, [-332, -12, 1264, 424]);
+  assert.equal(n.w, 900); // it stays a sheet: the drawing gets smaller instead
+});
+test('a sheet the owner made big may stay big', () => assert.equal(fitSheet(plain({ w: 1400 }), [0, 0, 2000, 900]).w, 1400));
+test('a tall one is held back by its height', () => { const n = fitSheet(plain(), [0, 0, 500, 5000]); assert.ok((n.w * n.rect[3]) / n.rect[2] <= 900.01); });
+test('mostly empty, it is cut to size again', () => assert.deepEqual(fitSheet(plain({ rect: [0, 0, 4000, 3000] }), [100, 100, 600, 400]).rect, [68, 68, 564, 364]));
+test('a chosen part wins over everything', () => assert.deepEqual(fitSheet(plain(), [0, 0, 5000, 5000], { area: [100, 100, 500, 400], pad: 0 }).rect, [100, 100, 400, 300]));
+test('an empty drawing leaves the sheet alone', () => assert.deepEqual(fitSheet(plain(), null, { fresh: true }), {}));

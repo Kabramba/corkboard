@@ -4,7 +4,7 @@
 .cork-studio .excalidraw { background: none; }
 /* Only the canvases, the text being typed and the eraser's trail may show. A list of what stays, so nothing new slips in. */
 .cork-studio .excalidraw > :not(canvas, .excalidraw__canvas-wrapper, .excalidraw-textEditorContainer, .SVGLayer),
-.cork-studio .LoadingMessage, .excalidraw-modal-container, .excalidraw-tooltip { display: none !important; }
+.cork-studio .LoadingMessage, body:not(.room) :is(.excalidraw-modal-container, .excalidraw-tooltip) { display: none !important; }
 /* What sticks out of the sheet shows faintly. Only switched on when something does. */
 .cork-studio.spill .excalidraw__canvas:not(.interactive) {
   mask: linear-gradient(#000, #000) var(--rx) var(--ry) / var(--rw) var(--rh) no-repeat, linear-gradient(rgba(0, 0, 0, .3), rgba(0, 0, 0, .3)); }

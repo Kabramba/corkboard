@@ -1,0 +1,85 @@
+/* The drawing room. Excalidraw's own interface, in Corkboard's materials: light frosted glass over paper, warm shadows, round corners. */
+.room, .room-paper, .room-mount { position: absolute; inset: 0; }
+.room { isolation: isolate; overflow: hidden; }
+.room-mount { z-index: 1; }
+
+/* endless paper */
+.room-paper { background-color: #fdfcf7; background-image: url(./paper/fibre.webp); background-size: 300px; background-position: var(--x) var(--y); }
+.room-paper.on-kraft { background-color: #d9b98c; }
+.room-paper.on-graph { background-color: #fbfcf8;
+  background-image: linear-gradient(rgba(70, 120, 160, .15) 1px, transparent 1px), linear-gradient(90deg, rgba(70, 120, 160, .15) 1px, transparent 1px), url(./paper/fibre.webp);
+  background-size: var(--g) var(--g), var(--g) var(--g), 300px; }
+.room-paper::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 28% 12%, rgba(255, 255, 255, .35), transparent 50%), radial-gradient(ellipse at center, transparent 62%, rgba(96, 66, 32, .075)); }
+
+body.room .excalidraw {
+  --pane: linear-gradient(rgba(255, 253, 248, .84), rgba(249, 242, 229, .8));
+  --pane-rim: inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 0 0 1px rgba(120, 88, 50, .09), 0 1px 2px rgba(80, 52, 20, .1), 0 12px 30px -10px rgba(80, 52, 20, .3);
+  --ui-font: 'Inter Variable', system-ui, sans-serif;
+  --color-primary: #c9493b; --color-primary-darker: #b54033; --color-primary-darkest: #9c352a; --color-primary-hover: #b54033; --color-primary-light: #f8ddd5; --color-primary-light-darker: #f1c9be;
+  --color-surface-primary-container: #f7dbd2; --color-on-primary-container: #7e2a1f; --color-brand-hover: #b54033; --color-brand-active: #9c352a; --color-logo-icon: #c9493b;
+  --island-bg-color: rgba(253, 249, 240, .9); --popup-bg-color: #fdf9f0; --popup-secondary-bg-color: #f6efe0; --sidebar-bg-color: transparent; --sidebar-border-color: rgba(120, 88, 50, .14); --sidebar-shadow: none;
+  --color-surface-lowest: #fffdf8; --color-surface-low: #f7f0e3; --color-surface-mid: #f3ebdc; --color-surface-high: #eee5d3; --color-on-surface: #2b2622; --text-primary-color: #2b2622;
+  --default-border-color: rgba(120, 88, 50, .16); --dialog-border-color: rgba(120, 88, 50, .16); --button-hover-bg: rgba(140, 100, 55, .1); --button-gray-1: #f3ebdc; --button-gray-2: #eadfcb;
+  --shadow-island: var(--pane-rim); --border-radius-md: 10px; --border-radius-lg: 13px; --library-dropdown-shadow: var(--pane-rim); --right-sidebar-width: 312px;
+  --color-selection: #c0604c; --color-slider-track: #edc4b8; --color-slider-thumb: #7e2a1f;
+  background: none;
+}
+/* every floating part is the same pane of glass */
+body.room .excalidraw :is(.Island, .main-menu-trigger, .dropdown-menu .dropdown-menu-container, .zoom-actions, .undo-redo-buttons, .help-icon, .context-menu, .scroll-back-to-content, .room-btn, .sidebar) {
+  background: var(--pane); backdrop-filter: blur(14px) saturate(1.35); box-shadow: var(--pane-rim); border: 0; }
+body.plain.room .excalidraw { --pane: #fcf8ee; } body.plain.room .excalidraw * { backdrop-filter: none !important; }
+body.room .excalidraw .Island { border-radius: 18px; }
+body.room .excalidraw .App-toolbar { padding: 5px 7px !important; border-radius: 18px; }
+body.room .excalidraw .App-toolbar :is(.ToolIcon__icon, .App-toolbar__extra-tools-trigger) { border-radius: 12px; }
+body.room .excalidraw .App-toolbar__extra-tools-trigger { background: none; box-shadow: none; }
+body.room .excalidraw .App-toolbar .ToolIcon .ToolIcon_type_radio:checked + .ToolIcon__icon, body.room .excalidraw .App-toolbar .ToolIcon .ToolIcon_type_checkbox:checked + .ToolIcon__icon {
+  background: linear-gradient(#fbe4dc, #f5d3c8); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 1px 3px rgba(150, 60, 40, .22); }
+body.room .excalidraw :is(.main-menu-trigger, .help-icon) { border-radius: 14px; }
+body.room .excalidraw :is(.zoom-actions, .undo-redo-buttons) { border-radius: 14px; overflow: hidden; }
+body.room .excalidraw :is(.zoom-actions, .undo-redo-buttons) button { background: none; border: 0; box-shadow: none; }
+body.room .excalidraw :is(.zoom-actions, .undo-redo-buttons) button:hover:not(:disabled) { background: var(--button-hover-bg); }
+body.room .excalidraw .dropdown-menu .dropdown-menu-container { border-radius: 18px; padding: 8px; }
+body.room .excalidraw .dropdown-menu-item { border-radius: 11px; }
+body.room .excalidraw .dropdown-menu-item:disabled { opacity: .42; }
+body.room .excalidraw .context-menu { border-radius: 16px; padding: 6px; } body.room .excalidraw .context-menu-item { border-radius: 9px; }
+body.room .excalidraw .HintViewer > span { background: rgba(253, 249, 240, .8); border-radius: 9px; padding: 2px 8px; }
+body.room .excalidraw .selected-shape-actions { margin-top: 2px; } body.room .excalidraw .App-menu__left { width: 208px; padding: 13px !important; }
+body.room .excalidraw .scroll-back-to-content { border-radius: 13px; padding: 9px 15px; }
+body.room .excalidraw.excalidraw-modal-container .Modal__content { border-radius: 20px; background: #fdf9f0; box-shadow: 0 30px 80px rgba(60, 36, 12, .35); }
+body.room .excalidraw.excalidraw-modal-container .Modal__background { background: rgba(60, 38, 16, .28); }
+/* not in this app: web pages inside a drawing, Excalidraw's own library button */
+body.room .excalidraw :is([data-testid=toolbar-frame] + [data-testid=toolbar-embeddable], .default-sidebar-trigger) { display: none !important; }
+
+/* our own buttons and the icons */
+.room-corner { display: flex; gap: 8px; }
+body.room .excalidraw .room-btn { display: flex; align-items: center; gap: 7px; height: 40px; padding: 0 15px; border-radius: 14px; font: 600 13.5px var(--ui-font); color: #2b2622; cursor: pointer; transition: filter .14s, scale .2s cubic-bezier(.3, 1.6, .5, 1); }
+.room-btn svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; }
+.room-btn:hover { filter: brightness(1.04); } .room-btn:active { scale: .96; }
+body.room .excalidraw .room-btn.on { color: #7e2a1f; background: linear-gradient(#fbe4dc, #f5d3c8); }
+body.room .excalidraw .room-btn.go { color: #fff; background: var(--red); box-shadow: var(--red-rim); min-width: 66px; justify-content: center; }
+.room-btn.nudge { animation: room-nudge .4s cubic-bezier(.3, 1.6, .5, 1); } @keyframes room-nudge { 40% { scale: 1.1; } }
+body.room .excalidraw .sidebar.room-side { inset: 12px 12px 12px auto; height: auto; width: 296px; border-radius: 22px; overflow: hidden; animation: room-side .3s cubic-bezier(.3, 1.2, .4, 1); }
+@keyframes room-side { from { opacity: 0; translate: 26px 0; } }
+.room-side .sidebar__header { padding: 13px 14px 4px 18px !important; border: 0 !important; } .room-side .sidebar__header::after { display: none; } .room-side .sidebar__header strong { font: 700 16px var(--ui-font); }
+.room-icons { display: flex; flex-direction: column; flex: 1; min-height: 0; height: 100%; font-family: var(--ui-font); color: #2b2622; }
+.room-icons > input { margin: 4px 14px 8px; padding: 9px 13px; border: 0; border-radius: 12px; font: 13.5px var(--ui-font); color: inherit; background: rgba(120, 88, 50, .09); box-shadow: inset 0 1px 2px rgba(80, 52, 20, .1); outline: 0; }
+.room-icons > input:focus { box-shadow: inset 0 0 0 1.5px #d98074; }
+.room-packs { flex: 1; min-height: 0; overflow: hidden auto; padding: 0 12px; scrollbar-width: thin; scrollbar-color: rgba(120, 88, 50, .3) transparent; }
+.room-packs header { position: relative; display: flex; align-items: center; gap: 7px; padding: 10px 6px 6px; font-size: 12.5px; font-weight: 650; cursor: pointer; }
+.room-packs header::before { content: ''; border: 4px solid transparent; border-top: 5px solid currentColor; border-bottom: 0; opacity: .45; transition: rotate .15s; } .room-packs header.shut::before { rotate: -90deg; }
+.room-packs header small { font-weight: 500; opacity: .45; } .room-packs header b { margin-left: auto; padding: 0 6px; font-size: 16px; font-weight: 400; opacity: 0; } .room-packs header:hover b { opacity: .6; }
+.room-packs section > div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+.room-packs p { margin: 20px 6px; font-size: 13px; opacity: .6; }
+.room-icon { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; padding: 7px 3px 6px; border-radius: 13px; cursor: grab; transition: background .14s; }
+.room-icon:hover { background: rgba(140, 100, 55, .11); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6); }
+.room-icon i { display: grid; place-items: center; width: 56px; height: 52px; } .room-icon canvas { max-width: 54px; max-height: 50px; }
+.room-icon span { max-width: 100%; padding: 0 2px; font: 500 10.5px var(--ui-font); opacity: .7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.room-icon b { position: absolute; right: 4px; top: 2px; font-weight: 400; font-size: 15px; opacity: 0; } .room-icon:hover b { opacity: .6; }
+.room-icons footer { display: flex; gap: 6px; padding: 10px 12px 12px; border-top: 1px solid rgba(120, 88, 50, .12); }
+.room-icons footer button { flex: 1; padding: 8px 4px; border-radius: 11px; font: 600 11.5px var(--ui-font); color: inherit; background: rgba(140, 100, 55, .1); } .room-icons footer button:hover:not(:disabled) { background: rgba(140, 100, 55, .18); }
+.room-icons footer button:disabled { opacity: .4; cursor: default; }
+.room-stocks { display: flex; align-items: center; gap: 9px; padding: 6px 10px; font: 500 13px var(--ui-font); } .room-stocks span { flex: 1; }
+.room-stocks button { width: 26px; height: 26px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(90, 62, 36, .28), 0 1px 3px rgba(80, 52, 20, .2); background: #fdfcf7; }
+.room-stocks .stock-graph { background: linear-gradient(rgba(70, 120, 160, .45) 1px, transparent 1px) 0 0 / 6px 6px, linear-gradient(90deg, rgba(70, 120, 160, .45) 1px, transparent 1px) 0 0 / 6px 6px, #fbfcf8; } .room-stocks .stock-kraft { background: #d9b98c; }
+.room-stocks button.on { outline: 2px solid #c9493b; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { body.room .excalidraw .sidebar.room-side, .room-btn.nudge { animation: none; } }

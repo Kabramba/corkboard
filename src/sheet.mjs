@@ -35,6 +35,24 @@ export function enlarge(it, [X0, Y0, X1, Y1], pad = PAD) {
   return { x: r3(cx - w / 2), y: r3(cy - h / 2), w: r3(w), rect, ar: r3(rect[3] / rect[2]),
     f: refasten(it.f, { x: X * k, y: Y * k, w: W * k, h: H * k }, { x: rect[0] * k, y: rect[1] * k, w, h }, it.stock === 'butter') };
 }
+/**
+ * What a diagram's sheet becomes after drawing in the full window: everything drawn plus a margin, or just `area` when the owner chose one.
+ * A sheet that never held anything is cut to size; later it grows as needed and is only cut again when most of it stands empty.
+ * Its middle stays where it hangs, pins keep their place on it, and it never outgrows `most` on the board unless it already had.
+ */
+export function fitSheet(it, b, { fresh = false, area = null, most = 900, pad = 32, least = [200, 140] } = {}) {
+  if (!b && !area) return {};
+  const [X, Y, W, H] = it.rect, [x0, y0, x1, y1] = area || b;
+  let l = Math.floor(x0 - pad), t = Math.floor(y0 - pad), r = Math.ceil(x1 + pad), d = Math.ceil(y1 + pad);
+  if (!area && !fresh && (r - l) * (d - t) > 0.4 * W * H) {
+    if (!spills(it, b)) return {};
+    l = Math.min(l, X); t = Math.min(t, Y); r = Math.max(r, X + W); d = Math.max(d, Y + H);
+  }
+  const wide = Math.max(0, least[0] - (r - l)) / 2, high = Math.max(0, least[1] - (d - t)) / 2;
+  const rect = [l - wide, t - high, r - l + 2 * wide, d - t + 2 * high], h0 = heightOf(it);
+  const k = Math.min(scaleOf(it), Math.max(most, it.w) / rect[2], Math.max(most, h0) / rect[3]), w = rect[2] * k, h = rect[3] * k;
+  return { rect, x: r3(it.x + (it.w - w) / 2), y: r3(it.y + (h0 - h) / 2), w: r3(w), ar: r3(rect[3] / rect[2]) };
+}
 /** Gives the sheet a new size on the board from its top left corner. The scale of the drawing stays (tracings must not shift). */
 export function resizeSheet(it, w, h) {
   const k = scaleOf(it), rect = [it.rect[0], it.rect[1], r3(w / k), r3(h / k)];

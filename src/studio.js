@@ -1,5 +1,6 @@
-// The drawing editor. The only file that knows Excalidraw and React; it never reads or writes files.
-// Excalidraw 0.18.1 is used unmodified: it draws, picks and edits, while the board owns the view, the bar and the Esc key.
+// The drawing editor. With room.js the only file that knows Excalidraw and React; it never reads or writes files.
+// This one lies over a sheet on the board, for butter paper: Excalidraw draws, picks and edits, the board owns the view, the bar and
+// the Esc key. Diagrams open to the full window instead (room.js), and use the first part of this file.
 import { createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
@@ -14,13 +15,13 @@ window.EXCALIDRAW_ASSET_PATH ||= new URL('./excalidraw/', document.baseURI).href
 
 const TOOLS = { select: 'selection', box: 'rectangle', diamond: 'diamond', circle: 'ellipse', arrow: 'arrow', line: 'line', pencil: 'freedraw', text: 'text', eraser: 'eraser' };
 const NAMES = Object.fromEntries(Object.entries(TOOLS).map(([name, type]) => [type, name]));
-const HAND = 5; // Excalifont
+export const HAND = 5; // Excalifont
 const MIME = 'application/vnd.excalidraw+json';
 const PAPER = '#ffffff'; // background written into new files, so they look normal in Excalidraw itself
 const REST = 120; // ms without movement before a stretched picture is redrawn
 const SLOW = 4, SLIDE = 96; // a drawing that takes more than 4 ms to redraw slides along while the board moves, and is redrawn every 96 px
-const INK = { white: '#1e1e1e', graph: '#1e1e1e', kraft: '#1e1e1e', butter: '#2b2622' };
-const DEFAULTS = {
+export const INK = { white: '#1e1e1e', graph: '#1e1e1e', kraft: '#1e1e1e', butter: '#2b2622' };
+export const DEFAULTS = {
   currentItemFontFamily: HAND, currentItemRoundness: 'sharp', currentItemArrowType: 'sharp', currentItemRoughness: 1,
   currentItemStrokeWidth: 2, currentItemStrokeStyle: 'solid', currentItemFillStyle: 'hachure', currentItemOpacity: 100,
 };
@@ -29,22 +30,22 @@ const SHUT = {
   openDialog: null, openMenu: null, openPopup: null, openSidebar: null, contextMenu: null, toast: null, errorMessage: null,
   showHyperlinkPopup: false, zenModeEnabled: false, gridModeEnabled: false, viewModeEnabled: false, objectsSnapModeEnabled: false,
 };
-const frames = { enabled: true, clip: true, outline: true, name: false };
+const frames = { enabled: true, clip: true, outline: true, name: true };
 
 /* ---------- scenes ---------- */
 const KNOWN = new Set(['rectangle', 'diamond', 'ellipse', 'arrow', 'line', 'draw', 'freedraw', 'text', 'image', 'frame', 'magicframe', 'embeddable', 'iframe']);
-const alive = (scene) => (scene?.elements || []).filter((e) => e && !e.isDeleted);
+export const alive = (scene) => (scene?.elements || []).filter((e) => e && !e.isDeleted);
 // An embedded web page would load itself. As an "embeddable" that is never approved it is a plain labelled box.
 const tame = (e) => (e.type === 'iframe' ? { ...e, type: 'embeddable' } : e);
-const readable = (elements) => elements.filter((e) => KNOWN.has(e.type)).map(tame);
-const box = (elements) => (elements.length ? getCommonBounds(elements).map((n) => +n.toFixed(2)) : null);
+export const readable = (elements) => elements.filter((e) => KNOWN.has(e.type)).map(tame);
+export const box = (elements) => (elements.length ? getCommonBounds(elements).map((n) => +n.toFixed(2)) : null);
 const inside = ([X, Y, W, H], x, y) => x >= X && x <= X + W && y >= Y && y <= Y + H;
 function usedFiles(elements, files = {}) {
   const out = {};
   for (const e of elements) if (e.fileId && files[e.fileId]?.dataURL) out[e.fileId] = files[e.fileId];
   return out;
 }
-const withData = (files = {}) => Object.fromEntries(Object.entries(files).filter(([, f]) => f?.dataURL));
+export const withData = (files = {}) => Object.fromEntries(Object.entries(files).filter(([, f]) => f?.dataURL));
 const makeScene = (elements, from) => ({
   ...from, type: 'excalidraw', version: from?.version || 2, source: from?.source || 'https://github.com/Kabramba/corkboard', elements,
   appState: { ...(from?.appState || { gridSize: 20 }), viewBackgroundColor: from?.appState?.viewBackgroundColor || PAPER }, files: {},
@@ -54,18 +55,19 @@ const makeScene = (elements, from) => ({
 // Excalidraw frames an export by its content. An invisible speck up and to the left of everything, and as much negative
 // padding, move the origin to the corner of the rectangle we want.
 function framed(elements, [X, Y]) {
-  const [x, y] = elements.length ? getCommonBounds(elements) : [X, Y], t = Math.max(0, X - x, Y - y) + 1;
+  const [x, y] = elements.length ? getCommonBounds(elements) : [X, Y], t = Math.max(0, X - x, Y - y) + 40; // and past the names over its frames
+ 
   const speck = { type: 'rectangle', id: 'speck', x: X - t, y: Y - t, width: 1, height: 1, opacity: 0, strokeColor: 'transparent', backgroundColor: 'transparent', roughness: 0 };
   return {
     elements: [...elements, speck], exportPadding: -t,
     appState: { exportBackground: false, viewBackgroundColor: 'transparent', exportWithDarkMode: false, frameRendering: frames },
   };
 }
-const still = (elements, files, rect, px) => {
+export const still = (elements, files, rect, px) => {
   const scale = px / Math.max(rect[2], rect[3]);
   return exportToCanvas({ ...framed(elements, rect), files, getDimensions: () => ({ width: Math.round(rect[2] * scale), height: Math.round(rect[3] * scale), scale }) });
 };
-async function svg(elements, files, rect) {
+export async function svg(elements, files, rect) {
   const s = await exportToSvg({ ...framed(elements, rect), files });
   s.setAttribute('viewBox', `0 0 ${rect[2]} ${rect[3]}`); s.setAttribute('width', rect[2]); s.setAttribute('height', rect[3]);
   return new XMLSerializer().serializeToString(s);
@@ -76,7 +78,7 @@ export const renderSvg = ({ scene, files, rect }) => svg(readable(alive(scene)),
 
 // The hand font has to be there before anything is measured, or words are cut off.
 let fontsReady;
-const loadFonts = () => (fontsReady ||= exportToCanvas({ elements: [{ type: 'text', id: 'a', x: 0, y: 0, width: 9, height: 25, text: 'a', fontSize: 20, fontFamily: HAND, lineHeight: 1.25 }], files: null })
+export const loadFonts = () => (fontsReady ||= exportToCanvas({ elements: [{ type: 'text', id: 'a', x: 0, y: 0, width: 9, height: 25, text: 'a', fontSize: 20, fontFamily: HAND, lineHeight: 1.25 }], files: null })
   .then(() => document.fonts.load('20px Excalifont', 'a')));
 
 /* ---------- keys ---------- */
@@ -97,6 +99,39 @@ function owner(e, typing) {
   return PLAIN.has(k) ? 'draw' : 'none';
 }
 
+/** Remembers a drawing as it came from disk, so that shapes nobody touched are written back exactly as they were. */
+export function keeper(api, scene) {
+  const all = alive(scene), original = new Map(all.map((e) => [e.id, e]));
+  const strange = []; // elements this Excalidraw cannot read: kept aside, put back where they were
+  all.forEach((e, i) => { if (!KNOWN.has(e.type)) strange.push([e, all[i - 1]?.id]); });
+  const webPages = new Set(all.filter((e) => e.type === 'iframe').map((e) => e.id));
+  const blank = (e) => e.type === 'text' && !(e.originalText || e.text);
+  const solid = () => api.getSceneElements().filter((e) => !blank(e) && !isInvisiblySmallElement(e));
+  const content = (list) => JSON.stringify(list.map(({ version, versionNonce, updated, index, ...e }) => e));
+  const first = new Map(); // id -> version and nonce when it was opened
+  for (const e of api.getSceneElements()) if (original.has(e.id)) first.set(e.id, [e.version, e.versionNonce]);
+  const key0 = hashElementsVersion(api.getSceneElementsIncludingDeleted()), content0 = content(solid());
+  function saved(now) { // the drawing as it goes to disk
+    const out = now.map((e) => {
+      const was = first.get(e.id);
+      if (was && was[0] === e.version && was[1] === e.versionNonce) return original.get(e.id); // untouched: exactly as it was in the file
+      const c = { ...e }; if (webPages.has(e.id)) c.type = 'iframe'; if (c.points) c.lastCommittedPoint = null;
+      return c;
+    });
+    for (const [e, after] of strange) { const i = out.findIndex((x) => x.id === after); out.splice(i < 0 ? (after ? out.length : 0) : i + 1, 0, e); }
+    return out;
+  }
+  return {
+    solid, key0,
+    pack() {
+      const now = solid(), elements = saved(now), to = makeScene(elements, scene), used = new Set(elements.map((e) => e.fileId).filter(Boolean));
+      for (const [id, f] of Object.entries(scene?.files || {})) if (used.has(id) && !f?.dataURL) to.files[id] = f; // notes the store keeps there
+      const changed = hashElementsVersion(api.getSceneElementsIncludingDeleted()) !== key0 && content(now) !== content0;
+      return { scene: to, files: usedFiles(elements, api.getFiles()), bounds: box(now), changed, empty: !elements.length };
+    },
+  };
+}
+
 /* ---------- the open drawing ---------- */
 // view = { scrollX, scrollY, zoom }: a point Q of the drawing is at (Q + scroll) * zoom, measured from the host's corner.
 // rect = [X, Y, W, H]: the sheet, in the drawing's own coordinates.
@@ -106,13 +141,9 @@ export async function open(host, { scene = null, files = {}, view, rect, stock =
   await loadFonts();
   host.append(el);
 
-  const original = new Map(alive(scene).map((e) => [e.id, e]));
-  const strange = []; // elements this Excalidraw cannot read: kept aside, put back where they were
-  alive(scene).forEach((e, i, all) => { if (!KNOWN.has(e.type)) strange.push([e, all[i - 1]?.id]); });
-  const webPages = new Set(alive(scene).filter((e) => e.type === 'iframe').map((e) => e.id));
   const current = { stroke: style.stroke || INK[stock] || INK.white, fill: style.fill || 'transparent', width: style.width || DEFAULTS.currentItemStrokeWidth };
 
-  let api, app = null, open = true, own = false, held = false;
+  let api, app = null, kept = null, open = true, own = false, held = false;
   let want = view, drawn = view, stretched = false, restT = 0, idleT = 0, busy = false, cost = 0;
   let toolNow = tool, styleNow = '', keyNow, bounds = null, pasted = '';
   const root = createRoot(mount), off = [], page = document.documentElement, dir = page.getAttribute('dir');
@@ -306,28 +337,11 @@ export async function open(host, { scene = null, files = {}, view, rect, stock =
   }
 
   /* what is on the sheet */
-  const blank = (e) => e.type === 'text' && !(e.originalText || e.text);
-  const solid = () => api.getSceneElements().filter((e) => !blank(e) && !isInvisiblySmallElement(e));
-  const content = (list) => JSON.stringify(list.map(({ version, versionNonce, updated, index, ...e }) => e));
-  const first = new Map(); // id -> version and nonce when it was opened
-  let key0, content0;
-  function saved() { // the drawing as it goes to disk
-    const out = solid().map((e) => {
-      const was = first.get(e.id);
-      if (was && was[0] === e.version && was[1] === e.versionNonce) return original.get(e.id); // untouched: exactly as it was in the file
-      const c = { ...e }; if (webPages.has(e.id)) c.type = 'iframe'; if (c.points) c.lastCommittedPoint = null;
-      return c;
-    });
-    for (const [e, after] of strange) { const i = out.findIndex((x) => x.id === after); out.splice(i < 0 ? (after ? out.length : 0) : i + 1, 0, e); }
-    return out;
-  }
+  const solid = () => kept.solid();
   // Text being typed is part of the drawing letter by letter, so it is always included. Without keepTyping the typing also ends.
   function flush({ keepTyping = false } = {}) {
     if (!keepTyping) endTyping();
-    const elements = saved(), to = makeScene(elements, scene), used = new Set(elements.map((e) => e.fileId).filter(Boolean));
-    for (const [id, f] of Object.entries(scene?.files || {})) if (used.has(id) && !f?.dataURL) to.files[id] = f; // notes the store keeps there
-    const changed = hashElementsVersion(api.getSceneElementsIncludingDeleted()) !== key0 && content(solid()) !== content0;
-    return { scene: to, files: usedFiles(elements, api.getFiles()), bounds: box(solid()), changed, empty: !elements.length };
+    return kept.pack();
   }
 
   /* editing */
@@ -432,7 +446,7 @@ export async function open(host, { scene = null, files = {}, view, rect, stock =
           return true;
         },
         onLinkOpen(e, ev) { ev.preventDefault(); if (/^https?:/.test(e.link)) window.open(e.link, '_blank', 'noopener'); },
-        onChange(all, s) { if (ready) onChange(all, s); else if (!s.isLoading) { ready = true; clearTimeout(late); ok(); } },
+        onChange(all, s) { if (kept) onChange(all, s); else if (ready) return; else if (!s.isLoading) { ready = true; clearTimeout(late); ok(); } },
       })));
     });
     if (dir === null) page.removeAttribute('dir'); // Excalidraw sets one for its own menus
@@ -440,8 +454,7 @@ export async function open(host, { scene = null, files = {}, view, rect, stock =
     api.registerAction({ name: 'corkboard', label: '', trackEvent: false, perform: () => false, keyTest: (e, s, all, a) => { app = a; return false; } });
     own = true; area().dispatchEvent(new KeyboardEvent('keydown', { key: 'F24', bubbles: true })); own = false;
     if (!app) throw new Error('This version of Excalidraw is not supported');
-    for (const e of api.getSceneElements()) if (original.has(e.id)) first.set(e.id, [e.version, e.versionNonce]);
-    keyNow = key0 = hashElementsVersion(api.getSceneElementsIncludingDeleted()); content0 = content(solid());
+    kept = keeper(api, scene); keyNow = kept.key0;
     bounds = box(solid()); styleNow = JSON.stringify(styleOf()); mask();
     if (tool !== 'select') setTool(tool);
   } catch (e) { own = false; close(); throw e; }

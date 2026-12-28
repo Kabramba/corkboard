@@ -81,7 +81,7 @@ async function setup() {
   console.log('set-up');
   await press('#present');
   check('Present opens set-up', (await get('fake.mode()')) === 'presenting-setup' && await shown('#looks') && await shown('#looklist') && !(await shown('#dock')) && await shown('#zoom'));
-  check('one numbered outline per look, names in the list', (await get('[...document.querySelectorAll("#looks .tag")].map((t) => t.textContent).join()')) === '1,2,3' && (await names()) === 'The idea|Floor plan|Where it sits');
+  check('one numbered outline per look, names in the list', (await get('[...document.querySelectorAll("#looks .tag b")].map((t) => t.textContent).join()')) === '1,2,3' && (await names()) === 'The idea|Floor plan|Where it sits');
   await js('T.touched = 0');
   const card = await box('.item.sticky'); await click(card.cx, card.cy); await click(card.cx, card.cy, { button: 'right' });
   check('papers cannot be touched', (await get('T.touched')) === 0);
@@ -143,7 +143,7 @@ async function setup() {
 
   await start(); await press('#present');
   const row = await box('#looklist .row[data-id=l1]'); await drag(row.x + 60, row.cy, 0, 72);
-  check('dragging a row reorders: numbers and outlines follow', (await ids()) === 'l2,l3,l1' && (await commits()) === 1 && (await get('document.querySelector("#looks .look[data-id=l1] .tag").textContent')) === '3' && (await names()) === 'Floor plan|Where it sits|The idea' && !(await get('!!document.querySelector("#looklist input")')));
+  check('dragging a row reorders: numbers and outlines follow', (await ids()) === 'l2,l3,l1' && (await commits()) === 1 && (await get('document.querySelector("#looks .look[data-id=l1] .tag b").textContent')) === '3' && (await names()) === 'Floor plan|Where it sits|The idea' && !(await get('!!document.querySelector("#looklist input")')));
   await key('z', ['control']); check('one Ctrl+Z restores the order', (await ids()) === 'l1,l2,l3' && (await names()).startsWith('The idea'));
   mouse('mouseMove', row.x + 60, row.cy); await sleep(60); await press('#looklist .row[data-id=l1] .del');
   check('the × deletes a look', (await ids()) === 'l2,l3' && (await commits()) === 2 && (await get('document.querySelectorAll("#looks .look").length')) === 2);
@@ -154,7 +154,7 @@ async function setup() {
   await start(); await press('#present'); await press('#looklist .add');
   n = await look(3); r = await box('#looks .look:nth-child(4)');
   check('Add look frames the screen with a margin', near(SET[1] - r.y - r.h, 44) && near(r.cx, SET[0] / 2) && r.x >= 44 && r.w > SET[0] * 0.8, JSON.stringify(r));
-  const nt = await box('#looks .look:nth-child(4) .tag'), pb = await box('#present'); check('its tag is clear of the buttons at the top', nt.y >= pb.y + pb.h && await get(`document.elementFromPoint(${nt.cx}, ${nt.cy}).className === "tag"`));
+  const nt = await box('#looks .look:nth-child(4) .tag'), pb = await box('#present'); check('its tag is clear of the buttons at the top', nt.y >= pb.y + pb.h && await get(`document.elementFromPoint(${nt.cx}, ${nt.cy}).closest(".tag") !== null`));
   check('it is selected, named, and one undo step', n.name === 'Look 4' && (await commits()) === 1 && await get('document.querySelector("#looklist .row:nth-child(4)").classList.contains("on")'));
   await press('#looklist .add'); const r2 = await box('#looks .look:nth-child(5)');
   check('adding again does not hide the one before', near(r2.x - r.x, 30) && near(r2.y - r.y, 30));
@@ -286,7 +286,7 @@ app.whenReady().then(async () => {
     for (const [ev, on] of [['enter-full-screen', true], ['leave-full-screen', false]]) win.on(ev, () => REAL && win.webContents.send('fullscreen', on));
     win.webContents.on('console-message', (e) => { if (e.level === 'error' || e.level === 'warning') { console.log('page:', e.message); if (e.level === 'error') results.push(false); } });
     const page = path.join(OUT, 'scripts', 'looks-check.html');
-    const load = async (hash = '') => { await win.loadURL('about:blank'); await win.loadFile(page, { hash }); await until('window.__ready'); await sleep(200); };
+    const load = async (hash = '') => { await win.loadURL('about:blank'); await win.loadFile(page, { hash }); await until('window.__ready'); await win.webContents.insertCSS('#looks .look, #looklist { animation: none !important; }'); await sleep(200); };
     await load('late'); const alone = await box('#present'); await js('fake.chip()'); await sleep(60);
     const late = await box('#present'), name = await box('#chip');
     check('without a board name, Present takes its place; it moves over when the name comes later', near(alone.x, 16) && near(late.x, name.x + name.w + 8));
