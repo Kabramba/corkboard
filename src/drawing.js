@@ -285,7 +285,8 @@ export function initDrawing(board) {
     style = { ...style, [b.dataset.k]: b.dataset.k === 'width' ? +b.dataset.v : b.dataset.v };
     ses.studio?.setStyle({ [b.dataset.k]: style[b.dataset.k] }); showBar(); colours(true);
   };
-  const styled = (s) => { style = { ...style, ...s }; showBar(); if (!pal.hidden) colours(true); };
+  const styled = (s) => { style = { ...style, ...Object.fromEntries(Object.entries(s).filter(([, v]) => v != null)) }; // null: the selection is mixed
+    showBar(); if (!pal.hidden) colours(true); };
 
   board.onView((V) => { if (ses?.studio) { ses.studio.setView(toStudio(V, item())); placeTag(); } });
   function placeTag() {
