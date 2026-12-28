@@ -84,9 +84,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; font-family: var(--sans)
 .drawing.drawing-now .drawn img { visibility: hidden; }
 /* butter paper: see-through, so its shadow may not fall inside it */
 .drawing.on-butter { filter: none; transition: opacity .18s, translate .18s, scale .22s cubic-bezier(.3, 1.5, .5, 1); }
-/* and it never lies quite flat: long ripples across the sheet, edges that bow a little */
-.drawing.on-butter .paper, .rollout { background: rgba(248, 243, 228, .56); border-radius: 46% 54% 58% 42% / 3px 5px 6px 4px; box-shadow: 0 1px 6px rgba(40, 20, 0, .32), 0 7px 14px -7px rgba(40, 20, 0, .3), inset 0 0 0 .5px rgba(120, 95, 50, .3), inset 0 0 14px rgba(255, 252, 240, .3); }
-.drawing.on-butter .paper::after, .rollout::after { content: ''; position: absolute; inset: 0; background: url(./paper/butter.webp) center / cover; opacity: .9; }
+/* oiled and clinging: honey-coloured, clear where it sticks and hazy where it has let go, with hardly any shadow because hardly any air gets under it */
+.drawing.on-butter .paper, .rollout { background: rgba(250, 230, 180, .44); border-radius: 46% 54% 58% 42% / 2px 3px 4px 3px; box-shadow: 0 0 1.5px rgba(70, 38, 4, .5), 0 1px 3px rgba(50, 26, 0, .26), 0 5px 9px -6px rgba(40, 20, 0, .34), inset 0 0 0 .75px rgba(255, 246, 212, .42), inset 0 0 9px rgba(176, 116, 30, .2); }
+.drawing.on-butter .paper::after, .rollout::after { content: ''; position: absolute; inset: 0; background: url(./paper/butter.webp) var(--at, 0 0) / 860px, url(./paper/film.webp) 0 0 / 260px; }
 .drawing.on-butter.lifted .paper { box-shadow: 8px 20px 18px rgba(40, 20, 0, .26), inset 0 0 0 .5px rgba(120, 95, 50, .3); }
 .drawing.on-butter .handle.rotate { display: none; }
 .drawing.on-butter.peek { opacity: .14; translate: 0 -3px; pointer-events: none; }
