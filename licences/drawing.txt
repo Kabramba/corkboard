@@ -19,7 +19,7 @@ Assistant         Copyright the Assistant and Source Sans authors, Reserved Font
 Nunito            Copyright the Nunito Project Authors. SIL Open Font License 1.1
 Lilita One        Copyright (c) Juan Montoreano, Reserved Font Name "Lilita One". SIL Open Font License 1.1
 Cascadia Code     Copyright Microsoft Corporation. SIL Open Font License 1.1
-Comic Shanns      Copyright (c) Shannon Miwa. MIT License
+Comic Shanns      Copyright (c) 2018 Shannon Miwa, 2023 Jesus Gonzalez, 2023 Rodrigo Batista de Moraes, 2024 Fini Jastrow, 2024 Kyle Beechly. MIT License
 Liberation Sans   Copyright (c) 2007 Ascender Corp. GNU General Public License 2 with the font exception
 
 The full text of the SIL Open Font License is at https://openfontlicense.org and with the other fonts in the list below.
