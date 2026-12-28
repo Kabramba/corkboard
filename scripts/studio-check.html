@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Drawing editor check</title>
+<style>
+  #sheet { position: absolute; z-index: 5; background: rgba(247, 242, 226, .58); box-shadow: 0 1px 5px rgba(40, 20, 0, .3); }
+  .mk { position: absolute; z-index: 99; background: #00ff00; }
+  #drafting { position: fixed; inset: 0; z-index: 20; }
+  #dock { z-index: 40; }
+  .item.fake { width: 300px; }
+</style>
+</head>
+<body>
+<div id="viewport"><div id="world"><div id="items"></div><svg id="yarn"></svg></div></div>
+<div id="drafting"></div>
+<div id="dock"></div>
+<div id="itembar" hidden></div>
+<button id="zoom">100%</button>
+<div id="modal" hidden></div>
+<script type="module" src="./studio-check.page.js"></script>
+</body>
+</html>
