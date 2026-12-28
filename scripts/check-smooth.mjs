@@ -1,4 +1,4 @@
-// Frame times on a full board: 60 papers and 20 drawings. node scripts/check-smooth.mjs [--visible] [--low-memory] [--no-drawings]
+// Frame times on a full board: 60 papers and 20 drawings. node scripts/check-smooth.mjs [--visible] [--low-memory] [--no-drawings] [--reopen]
 // Hidden windows are held to 60 frames a second; --visible opens a real window for about half a minute, at the screen's own rate.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -19,6 +19,7 @@ if (!has('no-drawings')) {
   for (let i = 0; i < 60 && (await a.js('return document.querySelectorAll(".drawing .still").length')) < 20; i++) await sleep(500);
   console.log(await a.js('return document.querySelectorAll(".drawing .still").length'), 'drawings with their pictures');
 }
+if (has('reopen')) { const home = a.home; await sleep(800); await a.stop(); a = await app(null, null, { ...opts, home }); await sleep(2500); }
 await a.js(FRAMES); await sleep(1500);
 const rate = await a.js('const f = await __frames(600); return f.med'), [w, h] = await a.js('return [innerWidth, innerHeight]');
 console.log(`screen: ${Math.round(1000 / rate)} frames a second, window ${w} x ${h} at ${await a.js('return devicePixelRatio')}x`);

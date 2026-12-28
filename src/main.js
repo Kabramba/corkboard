@@ -882,5 +882,7 @@ function welcome() {
   else { if (b?.S) S = normalize(b.S); applyView(); welcome(); }
   await drawing?.start();
   window.desk?.onLeave?.(leaveBoard); window.desk?.onStay?.(() => freeze(false)); window.desk?.ready?.();
+  // The first movement would otherwise pay for unpacking every picture at once.
+  setTimeout(() => { for (const im of itemsEl.querySelectorAll('img')) im.decode().catch(() => {}); moving(); }, 900);
   window.__ready = true;
 })();
