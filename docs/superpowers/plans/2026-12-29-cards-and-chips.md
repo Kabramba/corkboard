@@ -114,3 +114,12 @@
 - A new board opened and changed in 2.0 came back unharmed, threads and points included.
 - Review by a fresh reviewer: 2 critical, 9 important and 13 minor findings. All of them are fixed, each serious one with a check that failed before. The fixes themselves had no second reviewer.
 - Not tried: Windows, a real Google sign-in on the filled-in page, files pasted from the file manager, pen and touch.
+
+## Task 7: Events from Google Calendar (30 December 2026)
+
+- [x] `ical.js` 2.2.1 pinned, fingerprint checked against the registry, in the list of licences
+- [x] Tests, then `readIcs`/`readCalendar` in `src/ics.mjs`: series, exceptions, times taken out, zones with other names, one broken event; the old parser removed
+- [x] Tests, then `openCalendars({ dir, fetch, box })` in `electron/calendars.js`: wrong addresses in words, limits, last known state, nothing readable on disk
+- [x] Tests, then `changes(items, calendars, now)` and `patch` in `src/follow.mjs`
+- [x] The list, the set-up, the mark on the cards; driven in the real app against a calendar of its own
+- [x] Tried: Google's public holiday calendar over the internet, and a real keyring, both away from the owner's

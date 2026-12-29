@@ -170,8 +170,8 @@ No new top-level keys. Everything is a paper in `S.items` with `format: 1`; `tex
 ```
 file     { text, note, to, font: 'plain' | 'mono', copy }
 folder   { text, note, to, font, project }
-task     { text, state: 'todo' | 'doing' | 'done', day, note }
-event    { text, day, end, from, to, place, people, link, remind, repeat, note, c, small }
+task     { text, state: 'todo' | 'doing' | 'done', day, note, gcal }
+event    { text, day, end, from, to, place, people, link, remind, repeat, note, c, small, gcal }
 date     { text, day, count, c }
 timeline { w, show: 'all' | 'today' }
 board    { text, named, pic, back }
@@ -212,9 +212,15 @@ The first six have no page and no Electron in them and are unit-tested.
 
 With 300 chiplets, 5 timelines of 40 points and the board of `scripts/big.mjs`: sliding stays at 60 frames a second, opening takes at most 10% longer than in 2.0, dragging is no slower than in 2.0.
 
-### Google Calendar in two halves
+### Google Calendar, the receiving half
 
-*Add to Google Calendar* and *Save as a calendar file* need nothing new and are part of this build. Showing events from Google waits for two things only the owner can give: a yes to installing `ical.js` 2.2.1 (MPL-2.0, no dependencies), and the test of how fast Google's private address follows a change. Its design is section 7. For it: `https` only, 10 MB and 20 seconds at most, fetched by the main process without cookies, the address encrypted with `safeStorage` and never in a log or the page.
+Built on 30 December, after the owner's yes to `ical.js` 2.2.1 (MPL-2.0, no dependencies).
+
+- **Fetching** (`electron/calendars.js`): by the main process, in a place of its own on the net without cookies; `https` only, also where an address leads on; 10 MB and 20 seconds at most. The address and the last known events are locked with the computer's own key (`safeStorage`). The page hands an address in once and never gets it back. What goes wrong is said in words that never name it.
+- **Reading** (`src/ics.mjs`): in a worker that is stopped when a calendar takes longer than 20 seconds, so a big or a mean one never holds up the board. The same reader takes dropped `.ics` files. A series is one card on its next time, with whatever was changed about that one time.
+- **Following** (`src/follow.mjs`, no page in it, unit-tested): a card carries `gcal: { uid, cal, name, gone }`, the event, a random number for the calendar and its nickname. Name, day, times, place, people, link and repeats are the calendar's; the rest is the board's. `gcal: null` is a card that was let go of (*Make it my own card*). It is marked as gone only when its calendar was really read just now, and only when it is not over. All of it goes through `amend`, and waits while the owner is writing or dragging.
+- **Choosing** (`src/google.js`): *From Google Calendar…* behind a right-click on **Title card** or on a timeline. Calls: cards land minimised; Google's description of an event is not copied, because the notes on the board are the owner's; a repeat that a card cannot say is shown as "Repeats".
+- **How fast it is:** Google makes the answer fresh for every request (seen with its public holiday calendar). How long a change of the owner's own takes to show at the private address is still to be measured.
 
 ### Checks
 

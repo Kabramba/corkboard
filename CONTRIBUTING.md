@@ -29,7 +29,8 @@ npm start
 | `src/icons.mjs` | The built-in icon packs |
 | `src/logos.mjs` | The drawn logos in the bottom bar |
 | `src/chips.js`, `src/kinds.mjs`, `src/chip-icons.mjs` | File and folder chiplets, every kind of file, and the drawn icons |
-| `src/cards.js`, `src/month.js`, `src/days.mjs`, `src/gcal.mjs` | To-dos, events and dates; the month sheet; counting days; out to and in from calendars |
+| `src/cards.js`, `src/month.js`, `src/days.mjs`, `src/gcal.mjs` | To-dos, events and dates; the month sheet; counting days; out to calendars |
+| `electron/calendars.js`, `src/ics.mjs`, `src/follow.mjs`, `src/google.js` | Events from Google Calendar: fetching a private address and locking it away; reading calendars (in a worker, with ical.js); what a calendar may change on a card; the list and the set-up |
 | `src/timeline.js`, `src/line.mjs` | The timeline, and where everything goes on it. Who is on it is read from the threads (`membersOf` in `src/model.mjs`) |
 | `src/boardcard.js`, `src/backs.js` | The board card with the board's settings, and the backgrounds |
 | `src/menu.js` | The one right-click menu |

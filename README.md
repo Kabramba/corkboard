@@ -9,7 +9,7 @@
 
 **Corkboard** is an endless cork surface for your desktop. Stick notes on it, pin up photos, tear pages out of PDFs, hang a reel of code, and tie things together with yarn. Sketch diagrams, trace over photos, and present it all from the board. Papers tilt, lift and sway when you move them, the way they would on a real board.
 
-It is free, open source, works offline, and keeps your boards as plain folders on your own disk.
+It is free, open source, works offline, and keeps your boards as plain folders on your own disk. The only thing it ever goes online for is a calendar, if you add one: Corkboard reads it, never changes it, and keeps its address locked away on your computer, never in a board.
 
 <p align="center"><img src="docs/screenshot.png" alt="A Corkboard with notes, a diagram, a tracing on butter paper over a photo, a PDF page, a code reel and yarn" width="100%"></p>
 
@@ -90,6 +90,7 @@ Notes come in five typefaces: Inter, Excalifont (hand), Lora (serif), Courier Pr
 | Put something on a timeline | Pick **Yarn** and drag from the card's pin to the timeline's own pin, or right-click the card |
 | Add to a timeline | Right-click the line at the day you want |
 | Send an event to your calendar | Right-click it: **Add to Google Calendar** opens Google's page, filled in, for you to save. **Save as a calendar file** is for any other calendar. Drop an `.ics` file and it becomes event cards |
+| Put events from Google Calendar on a board | Right-click **Title card** (or a timeline), **From Google Calendar…**. The first time it shows you where to find your calendar's secret address |
 | Pick a day | Click one, or type it: `9 jan`, `friday`, `tomorrow` |
 | Rename a board | Double-click its card |
 | Undo, redo, duplicate, delete | Ctrl+Z, Ctrl+Shift+Z, Ctrl+D, Delete |
