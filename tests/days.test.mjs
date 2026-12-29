@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { today, num, addDays, long, short, by, countdown, nextTime, parseDay, parseTime, month, isDay } from '../src/days.mjs';
+import { today, num, addDays, long, short, by, countdown, nextTime, parseDay, parseTime, month, isDay, weekday } from '../src/days.mjs';
 
 const T = '2026-12-29'; // a Tuesday
 test('today is the day on the owner’s clock, not in Greenwich', () => { assert.equal(today(new Date(2026, 11, 29, 0, 5)), T); assert.equal(today(new Date(2026, 11, 29, 23, 55)), T); });
@@ -27,3 +27,10 @@ test('typing a day', () => {
 test('typing a time', () => { assert.deepEqual(['20:00', '8pm', '8:30 PM', '20', '7.45', '12am', '12 pm', '0830', '24:00', 'x', '', '13pm', '9:75'].map(parseTime), ['20:00', '20:00', '20:30', '20:00', '07:45', '00:00', '12:00', '08:30', '', '', '', '', '']); });
 test('a month as a sheet of weeks that start on Monday', () => { const m = month('2027-01-09'); assert.equal(m.title, 'January 2027'); assert.equal(m.days.length % 7, 0); assert.equal(m.days[0], '2026-12-28'); assert.ok(m.days.includes('2027-01-31')); });
 test('what is a day', () => { assert.ok(isDay('2027-01-09')); for (const x of ['2027-1-9', '2027-02-30', null, 5, '', 'x']) assert.ok(!isDay(x), String(x)); });
+test('days before 1970, when computers began to count', () => {
+  assert.equal(weekday('1969-07-20'), 'Sunday'); assert.equal(weekday('1066-10-14'), 'Sunday'); assert.equal(weekday('1970-01-01'), 'Thursday');
+  const m = month('1969-07-20'); assert.equal(m.days[0], '1969-06-30'); assert.equal(m.days.length % 7, 0); assert.ok(m.days.includes('1969-07-31')); assert.equal(nextTime({ day: '1969-07-20', repeat: 'year' }, T), '2027-07-20');
+  assert.equal(parseDay('monday', '1960-01-01'), '1960-01-04');
+});
+test('other ways to type a day', () => { const p = (s, t = T) => parseDay(s, t); assert.equal(p('9.1.27'), '2027-01-09'); assert.equal(p('9 jan 27'), '2027-01-09'); assert.equal(p('fri 9 jan'), '2027-01-09'); assert.equal(p('Saturday, 9 January 2027'), '2027-01-09'); });
+test('an end is read from the first day on', () => { assert.equal(parseDay('2 jan', '2027-12-28'), '2028-01-02'); assert.equal(parseDay('2 jan', '2026-12-28'), '2027-01-02'); });

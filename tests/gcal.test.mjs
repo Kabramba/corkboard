@@ -35,3 +35,14 @@ test('files from other programs', () => {
   const [e] = readIcs(ics('DTSTART:20270109T090000', 'DURATION:PT1H30M', 'SUMMARY:Seminar', 'DESCRIPTION:<b>Bring</b><br>the logger', 'ATTENDEE;CN="Priya R";ROLE=X:mailto:p@example.org', 'BEGIN:VALARM', 'DESCRIPTION:ring', 'END:VALARM', 'RRULE:FREQ=WEEKLY;BYDAY=MO,WE')); assert.deepEqual([e.to, e.note, e.people, e.repeat], ['10:30', 'Bring\nthe logger', 'Priya R', undefined]);
   assert.equal(readIcs(ics('DTSTART:20270109', 'RRULE:FREQ=WEEKLY;BYDAY=SA'))[0].repeat, 'week'); assert.deepEqual(readIcs(ics('SUMMARY:no day')), []); assert.deepEqual(readIcs('nonsense'), []); assert.deepEqual(readIcs(ics('DTSTART:20270230', 'SUMMARY:x')), []);
 });
+const outlook = (zone, ...l) => ['BEGIN:VCALENDAR', 'BEGIN:VTIMEZONE', `TZID:${zone}`, 'BEGIN:STANDARD', 'DTSTART:16010101T020000', 'TZOFFSETFROM:-0700', 'TZOFFSETTO:-0800', 'RRULE:FREQ=YEARLY;INTERVAL=1;BYDAY=1SU;BYMONTH=11', 'END:STANDARD', 'BEGIN:DAYLIGHT', 'DTSTART:16010101T020000', 'TZOFFSETFROM:-0800', 'TZOFFSETTO:-0700', 'RRULE:FREQ=YEARLY;INTERVAL=1;BYDAY=2SU;BYMONTH=3', 'END:DAYLIGHT', 'END:VTIMEZONE', 'BEGIN:VEVENT', ...l, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+test('Outlook names its zones differently', () => {
+  for (const [day, name] of [['20270115', 'winter'], ['20270715', 'summer'], ['20270313', 'the day before the change'], ['20270315', 'the day after it'], ['20271108', 'autumn']]) {
+    const own = readIcs(ics(`DTSTART;TZID=America/Los_Angeles:${day}T100000`, 'SUMMARY:x'))[0], out = readIcs(outlook('Pacific Standard Time', `DTSTART;TZID=Pacific Standard Time:${day}T100000`, `DTEND;TZID="Pacific Standard Time":${day}T110000`, 'SUMMARY:x'))[0];
+    assert.deepEqual([out.day, out.from], [own.day, own.from], name);
+  }
+  assert.match(readIcs(ics('DTSTART;TZID=Nowhere/Land:20270701T100000', 'SUMMARY:x', 'DESCRIPTION:hi'))[0].note, /^hi\n\n.*Nowhere\/Land/s);
+});
+test('an address never gets too long for a browser', () => {
+  const u = googleUrl({ ...ev, note: 'Ünicode & more. '.repeat(1200), text: 'é'.repeat(200) }, 'Asia/Kolkata'); assert.ok(u.length <= 2000, String(u.length)); const p = new URL(u).searchParams; assert.match(p.get('details'), /Corkboard k3f9x2ab$/); assert.match(p.get('details'), /…/); assert.equal(p.get('location'), 'Lab 3');
+});

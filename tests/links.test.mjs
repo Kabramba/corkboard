@@ -51,9 +51,10 @@ test('a project asks once which program, and remembers it on this computer only'
   await d.links.setProgram('~/logger', 'code', false); assert.equal(await d.links.open('~/logger', true), 'ok'); assert.deepEqual(d.log, [['start', '/usr/bin/code', dir]]);
   assert.equal(d.links.programFor('~/logger', true), 'VS Code'); assert.ok(!fs.readdirSync(d.board).length); d.end();
 });
-test('one choice for all of a kind', async () => {
-  const d = desk({ programs: [EDITOR] }); await d.links.add([d.put('a.docx'), d.put('b.docx')]); await d.links.setProgram('~/a.docx', 'code', true);
-  assert.equal(await d.links.open('~/b.docx'), 'ok'); assert.equal(d.log[0][0], 'start'); await d.links.setProgram('~/a.docx', null, true); await d.links.open('~/b.docx'); assert.equal(d.log[1][0], 'open'); d.end();
+test('one choice for all with that ending, and no others', async () => {
+  const d = desk({ programs: [EDITOR] }); await d.links.add([d.put('a.docx'), d.put('b.docx'), d.put('c.odt')]); await d.links.setProgram('~/a.docx', 'code', true);
+  assert.equal(await d.links.open('~/b.docx'), 'ok'); assert.equal(d.log[0][0], 'start'); await d.links.setProgram('~/a.docx', null, true); await d.links.open('~/b.docx'); assert.equal(d.log[1][0], 'open');
+  await d.links.setProgram('~/a.docx', 'code', true); await d.links.open('~/c.odt'); assert.equal(d.log[2][0], 'open'); d.end();
 });
 test('a link from someone else is asked about before anything looks at it', async () => {
   const no = desk(), f = no.put('secret.txt'); assert.deepEqual(await no.links.check(['~/secret.txt']), { '~/secret.txt': 'new' });
@@ -69,8 +70,8 @@ test('nothing reaches out of the board’s own folder of copies', async () => {
 test('gone files are noticed, and one repair finds the others', async () => {
   const d = desk(), a = d.put('old/a.docx'), b = d.put('old/sub/b.docx'); await d.links.add([a, b]); assert.deepEqual(await d.links.check(['~/old/a.docx', '~/old/sub/b.docx']), { '~/old/a.docx': 'ok', '~/old/sub/b.docx': 'ok' });
   fs.renameSync(path.join(d.home, 'old'), path.join(d.home, 'new')); assert.equal((await d.links.check(['~/old/a.docx']))['~/old/a.docx'], 'gone'); assert.equal(await d.links.open('~/old/a.docx'), 'gone');
-  const e = openLinks({ ...d.links.setup, choose: async () => path.join(d.home, 'new', 'a.docx') });
-  assert.deepEqual(await e.find('~/old/a.docx', ['~/old/sub/b.docx', '~/else/c.docx']), { '~/old/a.docx': '~/new/a.docx', '~/old/sub/b.docx': '~/new/sub/b.docx' }); d.end();
+  const asked = [], e = openLinks({ ...d.links.setup, choose: async (what) => { asked.push(what); return path.join(d.home, 'new', 'a.docx'); } });
+  assert.deepEqual(await e.find('~/old/a.docx', ['~/old/sub/b.docx', '~/else/c.docx']), { '~/old/a.docx': '~/new/a.docx', '~/old/sub/b.docx': '~/new/sub/b.docx' }); await e.find('~/thesis v1.2', [], true); await e.find('~/README', [], false); assert.deepEqual(asked, ['file', 'folder', 'file']); d.end();
 });
 test('a drive that does not answer holds nothing up', async () => {
   const d = desk({ over: { stat: () => new Promise(() => {}), wait: 60 } }); await d.links.trust(['/net/x.docx']); const t = Date.now(); assert.deepEqual(await d.links.check(['/net/x.docx']), { '/net/x.docx': 'ok' }); assert.ok(Date.now() - t < 1000); d.end();
@@ -95,3 +96,25 @@ test('how a Linux program wants to be started', () => {
   for (const bad of ['[Desktop Entry]\nName=X\nExec=x\nNoDisplay=true\nCategories=IDE;', '[Desktop Entry]\nName=X\nExec=x\nCategories=Game;', '[Desktop Entry]\nName=X\nCategories=IDE;', 'nonsense']) assert.equal(desktopEntry(bad, 'x'), null);
 });
 test('paths below home', () => { assert.equal(near('/home/k', '/home/k/a/b'), '~/a/b'); assert.equal(near('/home/k', '/home/kim/a'), '/home/kim/a'); });
+
+test('on Windows only what Corkboard knows is opened', async () => {
+  const real = Object.getOwnPropertyDescriptor(process, 'platform'), d = desk({ over: { real: async (p) => p } }), names = ['a.wsf', 'a.jse', 'a.vbe', 'a.wsh', 'a.pyz', 'a.msix', 'a.application', 'a.chm', 'a.xll', 'a.url', 'a.sct', 'a.settingcontent-ms', 'a.whatever'];
+  await d.links.add([...names, 'a.docx', 'a.pdf', 'a.png'].map((n) => d.put(n)));
+  try {
+    Object.defineProperty(process, 'platform', { value: 'win32' });
+    for (const n of names) assert.equal(await d.links.open('~/' + n), 'shown', n);
+    for (const n of ['a.docx', 'a.pdf', 'a.png']) assert.equal(await d.links.open('~/' + n), 'ok', n);
+  } finally { Object.defineProperty(process, 'platform', real); }
+  assert.deepEqual(d.log.filter((l) => l[0] === 'open').length, 3); d.end();
+});
+test('the programs a computer runs are never opened, wherever', async () => { const d = desk(); for (const n of ['a.wsf', 'a.pyz', 'a.url', 'a.msix', 'a.chm']) { await d.links.add([d.put(n)]); assert.equal(await d.links.open('~/' + n), 'shown', n); } d.end(); });
+test('a program picked by hand never runs other scripts', async () => {
+  const d = desk({ pick: '/usr/bin/python3' }); await d.links.add([d.put('plot.py'), d.put('other.py'), d.put('clean-up.sh')]);
+  assert.equal(await d.links.setProgram('~/plot.py', 'other', false), 'python3'); assert.equal(await d.links.open('~/plot.py'), 'ok'); assert.equal(await d.links.open('~/clean-up.sh'), 'shown'); assert.equal(d.log.at(-1)[0], 'show');
+  await d.links.setProgram('~/plot.py', '/usr/bin/python3', true); assert.equal(await d.links.open('~/other.py'), 'shown'); d.end();
+});
+test('drives that hang take up no more than two hands', async () => {
+  let out = 0, most = 0; const d = desk({ over: { stat: (p) => (p.includes('/net/') ? new Promise(() => { most = Math.max(most, ++out); }) : fs.promises.stat(p)), wait: 40 } }), net = Array.from({ length: 30 }, (_, i) => `/net/${i}.docx`);
+  await d.links.trust(net); await d.links.add([d.put('here.docx')]); const t = Date.now(), all = await d.links.check(net); assert.ok(Date.now() - t < 600); assert.equal(all['/net/29.docx'], 'ok'); assert.ok(most <= 2, String(most));
+  assert.equal(await d.links.open('~/here.docx'), 'ok'); d.end(); // and what is here still opens
+});

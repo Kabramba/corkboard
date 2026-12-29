@@ -4,7 +4,7 @@
 // Windows, looking whether \\server\share exists already hands the server a login.
 const fs = require('fs');
 const path = require('path');
-const { kindOf, isProject } = require('../src/kinds.mjs');
+const { kindOf, extOf, isProject } = require('../src/kinds.mjs');
 
 const CODE_MAX = 200 * 1024; // a reel is part of the board, and is read and coloured whenever it is opened
 
@@ -61,13 +61,13 @@ const findPrograms = (home, env = process.env) => (process.platform === 'win32' 
  * ask(path) the owner's yes or no in a dialog of the app, choose(what, near) a dialog for a file, folder or program.
  */
 function openLinks(setup) {
-  const { home, file, board, shell, start, ask, choose, stat = (p) => fs.promises.stat(p), wait = 1500 } = setup;
+  const { home, file, board, shell, start, ask, choose, stat = (p) => fs.promises.stat(p), real: realOf = (p) => fs.promises.realpath(p), wait = 1500 } = setup;
   const save = setup.save || ((f, d) => fs.writeFileSync(f, d));
   let mine = { known: [], open: {}, kinds: {}, extra: [] };
   try { mine = { ...mine, ...JSON.parse(fs.readFileSync(file, 'utf8')) }; } catch { /* the first link is still to come */ }
   const known = new Set(mine.known), keepMine = () => { mine.known = [...known].slice(-20000); save(file, JSON.stringify(mine)); };
   let found = null;
-  const programs = () => [...mine.extra, ...(found ||= setup.programs())];
+  const programs = () => { found ||= setup.programs(); return [...found, ...mine.extra]; }; // found on this computer, and picked by hand
   const program = (id) => programs().find((p) => p.id === id);
 
   /** Where a link leads, or an error: only ~/…, a full path, or files/… inside the board. */
@@ -87,7 +87,20 @@ function openLinks(setup) {
     if (!(await ask(abs))) return false;
     trust([abs]); return true;
   }
-  const look = (abs) => { let t; return Promise.race([stat(abs), new Promise((_, no) => { t = setTimeout(() => no(Object.assign(new Error('no answer'), { code: 'SLOW' })), wait); })]).finally(() => clearTimeout(t)); };
+  // A drive that sleeps can hold a look for minutes, and every such look keeps one of the four hands busy that all reading and writing in the
+  // app is done with. So looking around by itself never takes more than two, and nobody waits twice for the same file.
+  const hanging = new Set(); let around = 0;
+  const slow = () => Object.assign(new Error('no answer'), { code: 'SLOW' });
+  function look(abs) {
+    if (hanging.has(abs)) return Promise.reject(slow());
+    let t; const s = stat(abs); s.then(() => {}, () => {}).then(() => hanging.delete(abs));
+    return Promise.race([s, new Promise((_, no) => { t = setTimeout(() => { hanging.add(abs); no(slow()); }, wait); })]).finally(() => clearTimeout(t));
+  }
+  function lookAround(abs) { // for check: gives up at once while two are still out
+    if (around >= 2) return Promise.reject(slow());
+    around++; let t; const s = stat(abs); s.then(() => {}, () => {}).then(() => around--);
+    return Promise.race([s, new Promise((_, no) => { t = setTimeout(() => no(slow()), wait); })]).finally(() => clearTimeout(t));
+  }
 
   async function add(paths) {
     const out = [];
@@ -107,13 +120,14 @@ function openLinks(setup) {
     const one = async () => { for (let to; (to = queue.shift()) !== undefined;) {
       let abs; try { abs = full(to); } catch { out[to] = 'gone'; continue; }
       if (!known.has(abs)) { out[to] = 'new'; continue; }
-      out[to] = await look(abs).then(() => 'ok', (e) => (['ENOENT', 'ENOTDIR'].includes(e.code) ? 'gone' : 'ok')); // no answer is not the same as gone
+      out[to] = await lookAround(abs).then(() => 'ok', (e) => (['ENOENT', 'ENOTDIR'].includes(e.code) ? 'gone' : 'ok')); // no answer is not the same as gone
     } };
-    await Promise.all(Array.from({ length: 8 }, one));
+    await Promise.all([one(), one()]);
     return out;
   }
-  const kindKey = (abs, project) => (project ? 'project' : kindOf(abs).family === 'plain' ? '.' + path.extname(abs).toLowerCase() : kindOf(abs).family);
-  const chosen = (abs, project) => program(mine.open[abs]) || program(mine.kinds[kindKey(abs, project)]);
+  const kindKey = (abs, project) => (project ? 'project' : '.' + (extOf(abs) || path.basename(abs).toLowerCase()));
+  /** What the owner chose. A program picked by hand could be one that runs scripts, so for scripts it counts for that one file only. */
+  const chosen = (abs, project) => { const all = program(mine.kinds[kindKey(abs, project)]); return program(mine.open[abs]) || (all?.own && !project && kindOf(abs).runs ? undefined : all); };
   const run = (p, abs) => { const [cmd, ...args] = p.exec ? execArgs(p.exec, abs) : [p.cmd, ...p.args.map((a) => (a === '%F' ? abs : a))]; return start(cmd, args); };
   const show = (abs) => { shell.showItemInFolder(abs); return 'shown'; };
 
@@ -121,16 +135,18 @@ function openLinks(setup) {
   async function open(to, project) {
     const abs = full(to);
     if (!(await allowed(abs))) return 'no';
-    let real, s; try { s = await look(abs); real = await fs.promises.realpath(abs); } catch (e) { if (e.code === 'SLOW') throw new Error('The drive with this file does not answer.'); return 'gone'; }
+    let real, s; try { s = await look(abs); real = await realOf(abs); } catch (e) { if (e.code === 'SLOW') throw new Error('The drive with this file does not answer.'); return 'gone'; }
     const own = chosen(abs, project && s.isDirectory());
     if (s.isDirectory()) {
       if (project && !own) return 'choose';
       if (project) { await run(own, abs); return 'ok'; }
     } else {
       const k = kindOf(real), as = kindOf(abs);
-      if (k.family === 'program' || as.family === 'program' || (process.platform !== 'win32' && !k.known && s.mode & 0o111)) return show(abs);
+      // On Windows the ending alone decides what is started, and there are more of those than anyone can list: only known ones are opened there.
+      const starts = process.platform === 'win32' ? !k.known || !as.known : !k.known && s.mode & 0o111;
+      if (k.family === 'program' || as.family === 'program' || (starts && !own)) return show(abs);
       if (own) { await run(own, abs); return 'ok'; }
-      if (k.runs || as.runs) { const ed = programs().find((p) => p.ide) || programs()[0]; if (!ed) return show(abs); await run(ed, abs); return 'ok'; }
+      if (k.runs || as.runs) { programs(); const ed = found.find((p) => p.ide) || found[0]; if (!ed) return show(abs); await run(ed, abs); return 'ok'; }
     }
     const err = await shell.openPath(abs); if (err) throw new Error(err);
     return 'ok';
@@ -141,7 +157,7 @@ function openLinks(setup) {
     const abs = full(to);
     if (id === 'other') {
       const p = await choose('program'); if (!p) return null;
-      id = p; if (!program(p)) mine.extra.push({ id: p, name: path.basename(p).replace(/\.(exe|AppImage)$/i, ''), cmd: p, args: ['%F'], ide: true });
+      id = p; if (!program(p)) mine.extra.push({ id: p, name: path.basename(p).replace(/\.(exe|AppImage)$/i, ''), cmd: p, args: ['%F'], own: true });
     } else if (id !== null && !program(id)) return null;
     const isDir = project ?? (await look(abs).then((s) => s.isDirectory(), () => false));
     if (all) { delete mine.open[abs]; if (id) mine.kinds[kindKey(abs, isDir)] = id; else delete mine.kinds[kindKey(abs, isDir)]; } else if (id) mine.open[abs] = id; else delete mine.open[abs];
@@ -158,8 +174,8 @@ function openLinks(setup) {
     }
   }
   /** Asks where a file went. Others that were linked in the same folder and moved along with it are found as well: { old: new }. */
-  async function find(to, others = []) {
-    const was = full(to), now = await choose(kindOf(was).known || path.extname(was) ? 'file' : 'folder', path.dirname(was)); if (!now) return {};
+  async function find(to, others = [], dir = false) {
+    const was = full(to), now = await choose(dir ? 'folder' : 'file', path.dirname(was)); if (!now) return {};
     const out = { [to]: near(home, now) }, a = path.dirname(was), b = path.dirname(now); trust([now]);
     for (const o of others) {
       let abs; try { abs = full(o); } catch { continue; }
@@ -182,6 +198,6 @@ function openLinks(setup) {
     mine.open = Object.fromEntries(Object.entries(mine.open).map(([p, id]) => [at(p), id])); keepMine();
   }
   return { moved, add, check, open, reveal, setProgram, keep, find, code, trust, setup,
-    programs: (project) => programs().filter((p) => p.ide || !project).map(({ id, name }) => ({ id, name })), programFor: (to, project) => chosen(full(to), project)?.name || '' };
+    programs: (project) => programs().filter((p) => p.ide || p.own || !project).map(({ id, name, own }) => ({ id, name, own: !!own })), programFor: (to, project) => chosen(full(to), project)?.name || '' };
 }
 module.exports = { openLinks, findPrograms, execArgs, desktopEntry, near };

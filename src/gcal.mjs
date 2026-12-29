@@ -19,7 +19,15 @@ function span(c) {
 }
 const words = (c, more) => [c.note?.trim(), [c.people?.trim() && `With ${c.people.trim()}`, c.link?.trim(), more].filter(Boolean).join('\n'), tagOf(c)].filter(Boolean).join('\n\n');
 
+const LONGEST = 2000; // Windows hands no longer address to a browser
 export function googleUrl(c, zone = Intl.DateTimeFormat().resolvedOptions().timeZone) {
+  for (let card = { ...c }; ; ) {
+    const url = fillIn(card, zone), over = url.length - LONGEST; if (over <= 0) return url;
+    const k = ['note', 'people', 'link', 'place', 'text'].find((x) => card[x]?.length > 40); if (!k) return url;
+    card[k] = card[k].slice(0, Math.max(20, card[k].length - Math.max(20, Math.ceil(over / 9)))).trimEnd().replace(/…$/, '') + '…';
+  }
+}
+function fillIn(c, zone) {
   const p = new URLSearchParams({ action: 'TEMPLATE', text: name(c), dates: span(c).join('/'), details: words(c, REMIND[c.remind] && `Reminder: ${REMIND[c.remind].toLowerCase()}`) }); // Google's page takes no reminders, so it is said in the notes
   if (c.from && zone) p.set('ctz', zone);
   if (c.place) p.set('location', c.place);
@@ -54,14 +62,31 @@ function inZone(utc, zone) {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(utc)).map((x) => [x.type, x.value]));
   return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute);
 }
-/** One date of a calendar file as the owner's clock shows it: { day, time }. A zone nobody knows is taken as the owner's own. */
-function when(v, zone) {
+/** How far a zone that is described in the file itself was from Greenwich at a moment of its own clock, in minutes; undefined when it is not described. */
+function described(zone, wall) {
+  let best; const y = new Date(wall).getUTCFullYear();
+  for (const part of zone?.parts || []) {
+    const s = /^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)/.exec(part.DTSTART || ''), o = /^([+-])(\d\d)(\d\d)/.exec(part.TZOFFSETTO || ''); if (!s || !o) continue;
+    const r = Object.fromEntries((part.RRULE || '').split(';').map((x) => x.split('='))), by = /^(-?\d)(SU|MO|TU|WE|TH|FR|SA)$/.exec(r.BYDAY || ''), until = r.UNTIL ? +r.UNTIL.slice(0, 4) : 9999;
+    for (const year of part.RRULE ? [y - 1, y].filter((n) => n >= +s[1] && n <= until) : [+s[1]]) {
+      const m = +(r.BYMONTH || s[2]) - 1; let d = +s[3];
+      if (by) { const want = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'].indexOf(by[2]), n = +by[1], first = new Date(Date.UTC(year, m, 1)).getUTCDay(), last = new Date(Date.UTC(year, m + 1, 0)); d = n > 0 ? 1 + ((want - first + 7) % 7) + (n - 1) * 7 : last.getUTCDate() - ((last.getUTCDay() - want + 7) % 7) + (n + 1) * 7; }
+      const at = Date.UTC(year, m, d, +s[4], +s[5]); if (at <= wall && (!best || at > best.at)) best = { at, off: (o[1] === '-' ? -1 : 1) * (+o[2] * 60 + +o[3]) };
+    }
+  }
+  return best?.off;
+}
+/** One date of a calendar file as the owner's clock shows it: { day, time }. The time of a zone nobody knows is left as it is, and marked `lost`. */
+function when(v, zone, zones) {
   const r = /^(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)\d\d(Z)?)?$/.exec(v || ''); if (!r) return null;
   const day = `${r[1]}-${r[2]}-${r[3]}`; if (!isDay(day)) return null;
   if (!r[4]) return { day };
   if (!r[6] && !zone) return { day, time: `${r[4]}:${r[5]}` };
   const wall = Date.UTC(r[1], r[2] - 1, r[3], r[4], r[5]); let at = wall;
-  if (!r[6]) try { at = wall - (inZone(wall, zone) - wall); at -= inZone(at, zone) - wall; } catch { return { day, time: `${r[4]}:${r[5]}` }; }
+  if (!r[6]) try { at = wall - (inZone(wall, zone) - wall); at -= inZone(at, zone) - wall; } catch { // Outlook has names of its own, and describes them in the file
+    const off = described(zones.get(zone), wall); if (off === undefined) return { day, time: `${r[4]}:${r[5]}`, lost: zone };
+    at = wall - off * 60000;
+  }
   const d = new Date(at); return { day: today(d), time: `${two(d.getHours())}:${two(d.getMinutes())}` };
 }
 const length = (v) => { const r = /^P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:\d+S)?)?$/.exec(v || ''); return r ? ((+r[1] || 0) * 7 + (+r[2] || 0)) * 1440 + (+r[3] || 0) * 60 + (+r[4] || 0) : 0; };
@@ -72,18 +97,20 @@ function rule(v) { // only what a card can say; anything finer is left to the ca
 }
 /** The events in a calendar file, as cards. Changed single dates of a series are left out: the series is one card. */
 export function readIcs(text) {
-  const out = []; let e = null, inside = 0;
+  const out = [], zones = new Map(); let e = null, inside = 0, zone = null;
   for (const line of String(text).replace(/\r?\n[ \t]/g, '').split(/\r?\n/)) {
     const r = /^([\w-]+)((?:;[^:"]*(?:"[^"]*"[^:"]*)*)?):(.*)$/.exec(line); if (!r) continue;
     const [, key, more, v] = r, k = key.toUpperCase();
+    if (k === 'BEGIN' && v === 'VTIMEZONE') { zone = { parts: [] }; continue; }
+    if (zone) { if (k === 'TZID') zones.set(v, zone); else if (k === 'BEGIN') zone.parts.push({}); else if (k === 'END' && v === 'VTIMEZONE') zone = null; else if (zone.parts.length) zone.parts.at(-1)[k] = v; continue; }
     if (k === 'BEGIN' && v === 'VEVENT') { e = { guests: [] }; inside = 0; continue; }
     if (!e) continue;
     if (k === 'BEGIN') { inside++; continue; } // an alarm has a description of its own
     if (k === 'END' && v !== 'VEVENT') { inside--; continue; }
     if (k !== 'END') { if (!inside) { if (k === 'ATTENDEE') e.guests.push(/CN="?([^";:]+)/i.exec(more)?.[1] || v.replace(/^mailto:/i, '')); else e[k] = { v, zone: /TZID="?([^";:]+)/i.exec(more)?.[1] }; } continue; }
-    const a = when(e.DTSTART?.v, e.DTSTART?.zone), get = (x) => unclean(e[x]?.v || '').trim();
+    const a = when(e.DTSTART?.v, e.DTSTART?.zone, zones), get = (x) => unclean(e[x]?.v || '').trim();
     if (a && !e['RECURRENCE-ID'] && e.STATUS?.v !== 'CANCELLED') {
-      const c = { text: get('SUMMARY').slice(0, 200) || 'Event', day: a.day }; let b = when(e.DTEND?.v, e.DTEND?.zone);
+      const c = { text: get('SUMMARY').slice(0, 200) || 'Event', day: a.day }; let b = when(e.DTEND?.v, e.DTEND?.zone, zones);
       if (a.time) {
         c.from = a.time;
         if (!b?.time && e.DURATION) { const t = new Date(Date.UTC(...a.day.split('-').map((x, i) => x - (i === 1)), ...a.time.split(':')) + length(e.DURATION.v) * 60000).toISOString(); b = { day: t.slice(0, 10), time: t.slice(11, 16) }; }
@@ -93,6 +120,7 @@ export function readIcs(text) {
       if (e.guests.length) c.people = e.guests.join(', ').slice(0, 500);
       if (/^https?:/.test(get('URL'))) c.link = get('URL');
       if (get('DESCRIPTION')) c.note = get('DESCRIPTION').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '').slice(0, 4000);
+      if (a.lost) c.note = [c.note, `The time is as in “${a.lost}”, which Corkboard doesn’t know.`].filter(Boolean).join('\n\n');
       const again = rule(e.RRULE?.v); if (again) c.repeat = again;
       out.push(c);
     }

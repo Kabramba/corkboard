@@ -19,13 +19,13 @@ function spread(ideal, gap, x0, x1) {
 }
 
 /**
- * points: { id, day, wide (px of its name), up (its card is above the line), box (a to-do, its pin is beside the box) }
+ * points: { id, day, last (when it takes several days), wide (px of its name), up (its card is above the line), box (a to-do, its pin is beside the box) }
  * keep: [{ x, above }] places where the paper has pins of its own.
  * Answers with x for every point and, for its name: tx (middle), above, row (0 is nearest) and wide (0: no room for it).
  */
 export function layout({ points, w, today, show = 'all', keep = [] }) {
   const t = num(today), all = points.map((p) => ({ ...p, n: num(p.day) })).sort((a, b) => a.n - b.n);
-  const on = show === 'today' ? all.filter((p) => p.n >= t) : all, before = all.length - on.length;
+  const on = show === 'today' ? all.filter((p) => p.n >= t || (p.last && num(p.last) >= t)) : all, before = all.length - on.length;
   let lo = on[0]?.n ?? t, hi = on.at(-1)?.n ?? t + 30;
   const reach = Math.max(10, (hi - lo) * .6); // today is on it unless that would squeeze everything else
   if (t < lo && lo - t <= reach) lo = t;

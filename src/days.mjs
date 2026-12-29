@@ -1,7 +1,7 @@
 // Days as the owner's calendar shows them: 'YYYY-MM-DD', with no time and no time zone, so that nothing shifts by a day at night or in summer.
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const WEEK = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
-const two = (n) => String(n).padStart(2, '0'), DAY = 86400000;
+const two = (n) => String(n).padStart(2, '0'), DAY = 86400000, mod = (n, m) => ((n % m) + m) % m; // days before 1970 are negative numbers
 const make = (y, m, d) => { const t = new Date(Date.UTC(y, m - 1, d)); return y >= 1000 && y <= 9999 && t.getUTCMonth() === m - 1 && t.getUTCDate() === d ? `${y}-${two(m)}-${two(d)}` : null; };
 const parts = (day) => day.split('-').map(Number);
 
@@ -11,7 +11,8 @@ export const today = (now = new Date()) => `${now.getFullYear()}-${two(now.getMo
 export const num = (day) => { const [y, m, d] = parts(day); return Math.round(Date.UTC(y, m - 1, d) / DAY); };
 export const fromNum = (n) => new Date(n * DAY).toISOString().slice(0, 10);
 export const addDays = (day, n) => fromNum(num(day) + n);
-export const weekday = (day) => WEEK[(num(day) + 3) % 7].replace(/^./, (c) => c.toUpperCase()); // day 0 was a Thursday
+const inWeek = (day) => mod(num(day) + 3, 7); // 0 is a Monday
+export const weekday = (day) => WEEK[inWeek(day)].replace(/^./, (c) => c.toUpperCase());
 export const monthOf = (day) => MONTHS[parts(day)[1] - 1];
 
 /** The year is only said when it is another one. */
@@ -35,20 +36,22 @@ export function nextTime({ day, repeat }, now = today()) {
   return day;
 }
 
-/** What someone types for a day, or null. Without a year it is the nearest one: not further back than half a year. */
+/** What someone types for a day, or null. Without a year it is the nearest one: not further back than half a year before `now`. */
 export function parseDay(text, now = today()) {
   const t = String(text).trim().toLowerCase().replace(/\s+/g, ' '); if (!t) return null;
   if (t in { today: 1, tomorrow: 1, yesterday: 1 }) return addDays(now, { today: 0, tomorrow: 1, yesterday: -1 }[t]);
   const wd = t.length > 2 && !/\d/.test(t) ? WEEK.findIndex((w) => w.startsWith(t.replace(/^next /, ''))) : -1;
-  if (wd >= 0) return addDays(now, ((wd - ((num(now) + 3) % 7) + 6) % 7) + 1);
+  if (wd >= 0) return addDays(now, mod(wd - inWeek(now) + 6, 7) + 1);
+  const named = /^([a-z]{2,})\.?,? (?=.*\d)(.+)$/.exec(t); // "fri 9 jan": the day of the week adds nothing
+  if (named && WEEK.some((w) => w.startsWith(named[1]))) return parseDay(named[2], now);
   let y, m, d, r;
   if ((r = /^(\d{4})-(\d\d?)-(\d\d?)$/.exec(t))) [y, m, d] = r.slice(1).map(Number);
-  else if ((r = /^(\d\d?)[/.](\d\d?)(?:[/.](\d{4})?)?$/.exec(t))) { [d, m, y] = r.slice(1).map((v) => v && +v); if (m > 12 && d <= 12) [d, m] = [m, d]; }
-  else if ((r = /^(\d\d?)(?:st|nd|rd|th|\.)? ([a-z]{3,})\.?,?(?: (\d{4}))?$/.exec(t) || /^([a-z]{3,})\.? (\d\d?)(?:st|nd|rd|th)?,?(?: (\d{4}))?$/.exec(t))) {
+  else if ((r = /^(\d\d?)[/.](\d\d?)(?:[/.](\d{4}|\d\d)?)?$/.exec(t))) { [d, m, y] = r.slice(1).map((v) => v && +v); if (m > 12 && d <= 12) [d, m] = [m, d]; }
+  else if ((r = /^(\d\d?)(?:st|nd|rd|th|\.)? ([a-z]{3,})\.?,?(?: (\d{4}|\d\d))?$/.exec(t) || /^([a-z]{3,})\.? (\d\d?)(?:st|nd|rd|th)?,?(?: (\d{4}|\d\d))?$/.exec(t))) {
     const [a, b] = /^\d/.test(r[1]) ? [r[1], r[2]] : [r[2], r[1]]; d = +a; m = MONTHS.findIndex((x) => x.toLowerCase().startsWith(b)) + 1; y = r[3] && +r[3];
   }
   if (!m || !d) return null;
-  if (y) return make(y, m, d);
+  if (y) return make(y < 100 ? 2000 + y : y, m, d);
   const ny = parts(now)[0], all = [ny - 1, ny, ny + 1].map((v) => make(v, m, d)).filter((v) => v && num(v) > num(now) - 183);
   return all[0] || null;
 }
@@ -61,7 +64,7 @@ export function parseTime(text) {
 }
 /** The month a day is in, as whole weeks from Monday on. */
 export function month(day) {
-  const [y, m] = parts(day), first = make(y, m, 1), lead = (num(first) + 3) % 7, last = num(m === 12 ? make(y + 1, 1, 1) : make(y, m + 1, 1)) - num(first);
+  const [y, m] = parts(day), first = make(y, m, 1), lead = inWeek(first), last = num(m === 12 ? make(y + 1, 1, 1) : make(y, m + 1, 1)) - num(first);
   return { title: `${MONTHS[m - 1]} ${y}`, month: m, days: Array.from({ length: Math.ceil((lead + last) / 7) * 7 }, (_, i) => addDays(first, i - lead)) };
 }
 /** The same day in another month, or the last one there is. */
