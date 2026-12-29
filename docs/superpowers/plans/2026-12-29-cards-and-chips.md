@@ -1,0 +1,108 @@
+# Cards and Chips Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. The owner has said to build it; it is executed natively, with a fresh reviewer at the end.
+
+**Goal:** File, folder and to-do chiplets, event and date cards, a timeline made out of those cards, a board card with the board's settings, and four backgrounds.
+
+**Architecture:** Every new thing is a paper that registers in `TYPES` and lives in `S.items`. A yarn between a card's pin and `[timelineId, cardId]` is what puts a card on a timeline; points are computed. Files are opened by the main process only, from a list of links made on this computer.
+
+**Tech Stack:** Electron 45, Vite 8, vanilla JS modules, `node --test`. No new packages.
+
+**Spec:** `docs/superpowers/specs/2026-12-29-cards-and-chips-design.md`
+
+## Global Constraints
+
+- No new dependency. Languages of highlight.js that are already installed may be added.
+- Fonts on paper: `sans`, `hand`, `serif`, `plain`, `mono` only. Chiplet names: `plain` (default) or `mono`. Chiplet note: at most 40 characters, hand font.
+- Glass only for menus and bars; everything on the cork is paper.
+- Threads always run between two pins.
+- Pin colours by index: 0 red, 1 yellow, 2 blue, 3 green, 4 white, 5 black. To-dos: todo 4, doing 1, done 3. Events and dates: 0, 1, 2, 3, 5.
+- Plain words in the interface, no jargon. Works on Linux and Windows.
+- Every commit leaves unit tests, `check-v2`, `check-looks` and `check-trouble` green.
+
+## Review Focus
+
+1. A dropped file whose name has quotes, `&`, `<`, emoji or 200 characters: shown as text, one line, nothing breaks. (Task 2)
+2. A board from someone else whose link points at a program, a network share or outside `files/`: nothing opened or looked at without a question. (Task 2)
+3. Undo in the middle of anything (menu open, form open, a day being picked): no crash, no write to a paper that is gone. (Tasks 1, 3)
+4. Thirty cards on the same day, or cards ten years apart on one timeline: readable, no overlap past the paper, no hang. (Task 4)
+5. The board folder renamed outside Corkboard, or a title that cannot be a folder name ("What? Why: how"). (Task 5)
+
+---
+
+### Task 1: Ground work: membership, menu, hooks
+
+**Files:** Modify `src/model.mjs`, `src/main.js`, `src/style.css`; create `src/menu.js`; test `tests/model.test.mjs`, `scripts/check-cards.mjs`
+
+**Interfaces, produces:**
+- `membersOf(yarns, timelineId): string[]` card ids, each once, in yarn order
+- `withoutDead(S): yarns` drops yarns to points whose card is no longer a member; leaves everything it does not know
+- `openMenu(x, y, entries)`, entry `{ label, hint?, on?, act }`, `null` for a line, `{ title }` for a heading; `act` returning a list opens that list in its place; `closeMenu()`
+- New hooks on a type: `menu(it, at)` entries; `press(e, it, el)` true when it used the press; `tied(it, yarn, other)`; `fixed: true` cannot be removed or copied
+- `board.onCommit(fn)` before every snapshot; `board.addMenu(buttonId, entries)` right-click on a bar button; `board.editLine(it, node, { value, max, hint, done })`; `board.remove(id)`
+
+- [ ] Tests: `membersOf` ignores a photo's yarn to a point, counts a double once, works in both directions; `withoutDead` drops a note's yarn when the membership is cut, when the card is gone and keeps yarns to papers of an unknown kind
+- [ ] Implement; run `npm run test:unit`
+- [ ] In the app: right-click on paper with a menu, arrows, Enter, Escape, click outside; undo while it is open
+- [ ] Commit
+
+### Task 2: File and folder chiplets
+
+**Files:** Create `src/kinds.mjs`, `src/chip-icons.mjs`, `src/chips.js`, `electron/links.js`, `src/chips.css`; modify `electron/main.js`, `electron/preload.js`, `src/main.js`, `electron/vault.js`; test `tests/kinds.test.mjs`, `tests/links.test.mjs`
+
+**Interfaces, produces:**
+- `kindOf(name): { family, tag, c, word, lang?, runs? }`; `FAMILIES`; `isProject(names: string[]): string | null`
+- `chipIcon(it): string` SVG 52 × 56, reused per kind
+- `openLinks({ home, dataDir, boardDir, ask, shell, spawn, platform })` → `{ add(paths), check(tos), open(to, how), reveal(to), programs(), setProgram(to, scope, id), keep(to), find(to), code(to) }`
+- `desk.links.dropped(files)`, `.pick(kind)`, `.call(name, …)` in the preload
+
+- [ ] Tests for `kindOf`: `a.DOCX`, `fit.m`, `x.tar.gz`, `Makefile`, `noext`, `.gitignore`, `virus.pdf.exe` (a program), 5-letter ending on the tag cut to 4
+- [ ] Tests for links: `~` in and out; `files/../../x` refused; a program is revealed, not opened; a script goes to an editor or is revealed; a symbolic link to a program counts as one; unknown links ask and are not touched before; a link that hangs does not hold up `check`; `Exec=` lines with quotes, `%F` and none
+- [ ] Implement; the look as in `art/chiplets-look.mjs`
+- [ ] In the app: drop a docx, a folder, a project, a code file; name in Plain and Mono; note stops at 40; extract into a code reel, tied; a moved file turns pale and can be found again
+- [ ] Commit
+
+### Task 3: To-dos, event cards, date cards
+
+**Files:** Create `src/days.mjs`, `src/month.js`, `src/cards.js`, `src/gcal.mjs`; modify `src/main.js`, `src/logos.mjs`, `src/chips.css`; test `tests/days.test.mjs`, `tests/gcal.test.mjs`
+
+**Interfaces, produces:**
+- `today(now?): day`; `num(day): integer`; `addDays(day, n)`; `long(day)` "9 January", with the year when it is another one; `short(day)` "9 Jan"; `countdown(day, today)` "12 days left", "1 day left", "today", "1 day ago"; `nextTime({ day, repeat }, today): day`
+- `pickDay(rect, day): Promise<day | null | undefined>` null: no day, undefined: closed
+- `pinOf(card): index`, `dayOf(card, today): day | undefined`, `DATED = ['task', 'event', 'date']`
+- `googleUrl(card): string`, `icsFile(cards): string`
+
+- [ ] Tests for days: 29 February, end of the year, summer time change, a repeat on the 31st, two weeks, a repeat that has not begun
+- [ ] Tests for Google: all-day end is the day after, past midnight ends the next day, `&`, newlines, a tag in the notes; `.ics` folds lines at 75 bytes and escapes `,;\`
+- [ ] Implement; the look as in `art/cards-look.mjs`
+- [ ] In the app: type a to-do and Enter; states; overdue is red; right-click menu on Title card; event form; minimise keeps pins; countdown
+- [ ] Commit
+
+### Task 4: The timeline
+
+**Files:** Create `src/line.mjs`, `src/timeline.js`; modify `src/main.js`, `src/logos.mjs`, `src/chips.css`; test `tests/line.test.mjs`
+
+**Interfaces, produces:**
+- `layout({ points: [{ id, day, name, box, side }], w, today, show }): { h, y, x0, x1, now, points: [{ id, x, row, up, name }], before, after }`; `dayAt(layout, x): day`
+
+- [ ] Tests: order by day; one point sits in the middle; same day side by side; names never overlap within a row and never leave the paper; ten years; 30 on a day; `dayAt` is the inverse; nothing on it
+- [ ] Implement: tie to its own pin moves the thread to the point; undated asks; cut, unpin, remove; drag a point; tick a box; pin above or below the box on the card's side; new cards from the right-click
+- [ ] In the app: all of the above, with undo after each
+- [ ] Commit
+
+### Task 5: The board card and backgrounds
+
+**Files:** Create `src/boardcard.js`, `src/backs.js`; modify `src/main.js`, `src/desk.js`, `electron/main.js`, `src/chips.css`
+
+- [ ] `api.retitle(dir, name)` renames the folder without a reload and answers with the new place; the page saves first and takes over the new folder
+- [ ] One card on every board: new ones start with it, older ones get it in the free space above, not as a step of undo; not removable, not copyable; a second one becomes a title card
+- [ ] Right-click: name, picture (30%), background; the felt is made of fibres, seamless at the edges of its tile
+- [ ] In the app: rename from the card and from the list; a title with `?` and `:`; folder renamed outside; undo afterwards; background kept after a restart
+- [ ] Commit
+
+### Task 6: Whole
+
+- [ ] Speed with 300 chiplets and 5 timelines of 40 points, against 2.0
+- [ ] A 2.0 board opened and saved; a new board opened in 2.0
+- [ ] All checks; README and hints; version 2.1.0-beta.1
+- [ ] Review by a fresh reviewer over the whole difference; fix; commit; push to `feat/v2`
