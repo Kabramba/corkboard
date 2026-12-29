@@ -20,9 +20,10 @@ function spread(ideal, gap, x0, x1) {
 
 /**
  * points: { id, day, wide (px of its name), up (its card is above the line), box (a to-do, its pin is beside the box) }
+ * keep: [{ x, above }] places where the paper has pins of its own.
  * Answers with x for every point and, for its name: tx (middle), above, row (0 is nearest) and wide (0: no room for it).
  */
-export function layout({ points, w, today, show = 'all' }) {
+export function layout({ points, w, today, show = 'all', keep = [] }) {
   const t = num(today), all = points.map((p) => ({ ...p, n: num(p.day) })).sort((a, b) => a.n - b.n);
   const on = show === 'today' ? all.filter((p) => p.n >= t) : all, before = all.length - on.length;
   let lo = on[0]?.n ?? t, hi = on.at(-1)?.n ?? t + 30;
@@ -37,15 +38,18 @@ export function layout({ points, w, today, show = 'all' }) {
     const mine = on.filter((p) => !p.up === above), want = mine.map((p) => p.wide);
     const pins = on.filter((p) => p.box && !!p.up === above).map((p) => [p.x - r, p.x + r]);
     if (!above && now !== null) pins.push([now - 3, now + 44]); // the word "today"
+    const own = keep.filter((k) => k.above === above).map((k) => [k.x - 9, k.x + 9]);
     for (const most of [Infinity, 170, 130, 100, 76, 54, 0]) {
-      const rows = Array.from({ length: ROWS }, (_, i) => (i ? [] : [...pins]));
+      const rows = Array.from({ length: ROWS }, (_, i) => (i ? [...own] : [...own, ...pins]));
       const fits = mine.every((p, i) => {
         p.above = above; p.row = 0; p.wide = Math.min(want[i], most, w - 2 * EDGE); p.tx = clamp(p.x, EDGE + p.wide / 2, w - EDGE - p.wide / 2);
         if (!most) return true;
-        const a = p.tx - p.wide / 2 - 7, b = p.tx + p.wide / 2 + 7;
-        p.row = rows.findIndex((row) => row.every(([c, d]) => b <= c || a >= d));
-        if (p.row >= 0) rows[p.row].push([a + 7, b - 7]);
-        return p.row >= 0;
+        const half = p.wide / 2, mid = p.tx, far = Math.min(40, half * .6), free = (row, x) => x >= EDGE + half && x <= w - EDGE - half && row.every(([c, d]) => x + half + 7 <= c || x - half - 7 >= d);
+        for (const [n, row] of rows.entries()) { // where it belongs, or a little beside that
+          const x = [mid, ...row.flatMap(([c, d]) => [d + half + 7, c - half - 7]).filter((v) => Math.abs(v - mid) <= far).sort((u, v) => Math.abs(u - mid) - Math.abs(v - mid))].find((v) => free(row, v));
+          if (x !== undefined) { p.tx = x; p.row = n; row.push([x - half, x + half]); return true; }
+        }
+        return false;
       });
       if (fits) break;
     }

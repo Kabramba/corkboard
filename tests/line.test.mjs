@@ -26,5 +26,6 @@ test('crowded names go into rows, then get shorter', () => {
 });
 test('ten years on one line, and two hundred points', () => { const l = lay([at(-3650), at(-3649), at(0), at(1), at(1), at(2)].map((p, i) => ({ ...p, id: 'y' + i }))); clear(l); const t = Date.now(); clear(lay(Array.from({ length: 200 }, (_, i) => at(i * 3 % 71, { id: 'q' + i })), { w: 2000 })); assert.ok(Date.now() - t < 500); });
 test('a wide name at the edge stays on the paper', () => clear(lay([at(0, { wide: 260 }), at(30, { wide: 260 })])));
+test('a pin of the timeline itself covers no name', () => { const l = lay([at(0, { wide: 130 }), at(30)], { keep: [{ x: 22, above: true }] }), [p] = l.points; assert.equal(p.above, true); assert.ok(p.tx - 65 >= 31); assert.equal(p.row, 0); clear(l); });
 test('from today', () => { const l = lay([at(-30), at(-2), at(0), at(9)], { show: 'today' }); assert.equal(l.before, 2); assert.deepEqual(l.points.map((p) => p.id), ['p0', 'p9']); const none = lay([at(-30)], { show: 'today' }); assert.equal(none.before, 1); assert.deepEqual(none.points, []); });
 test('a place on the line is a day, and back', () => { const l = lay([at(0), at(13), at(40)]); for (const p of l.points) assert.equal(dayAt(l, p.x), p.day); assert.equal(dayAt(l, l.x1 + (l.x1 - l.x0) / 40), addDays(T, 41)); });

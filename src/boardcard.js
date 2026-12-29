@@ -69,9 +69,9 @@ export function initBoardCard(board) {
       if (all.length > mine.length) return false; // a newer Corkboard looks after it
       const it = mine[0];
       if (it) { if (it.named !== name) { it.text = name; it.named = name; } return false; }
-      const box = S.items.reduce((b, i) => [Math.min(b[0], i.x), Math.min(b[1], i.y), Math.max(b[2], i.x + i.w)], [Infinity, Infinity, -Infinity]), some = S.items.length > 0;
-      const at = some ? [(box[0] + box[2]) / 2 - W / 2, box[1] - H - 110] : B.toWorld(innerWidth / 2 - W / 2, Math.max(24, innerHeight / 2 - 400));
-      S.items.push({ id: B.uid(), type: 'board', format: 1, text: name, named: name, x: Math.round(at[0]), y: Math.round(at[1]), w: W, rot: 0, z: 1, seed: 1, back: 'cork', f: [{ id: B.uid(), k: 'pin', x: .03, y: .11, c: 0 }, { id: B.uid(), k: 'pin', x: .97, y: .11, c: 0 }] });
+      const box = S.items.reduce((b, i) => [Math.min(b[0], i.x), Math.min(b[1], i.y), Math.max(b[2], i.x + i.w)], [Infinity, Infinity, -Infinity]), some = S.items.length > 0, w = some ? W : Math.min(W, innerWidth - 60);
+      const at = some ? [(box[0] + box[2]) / 2 - W / 2, box[1] - H - 110] : B.toWorld((innerWidth - w) / 2, innerHeight / 2 - 150 - H * w / W); // on a new board, above the welcome papers
+      S.items.push({ id: B.uid(), type: 'board', format: 1, text: name, named: name, x: Math.round(at[0]), y: Math.round(at[1]), w, rot: 0, z: 1, seed: 1, back: 'cork', f: [{ id: B.uid(), k: 'pin', x: .03, y: .11, c: 0 }, { id: B.uid(), k: 'pin', x: .97, y: .11, c: 0 }] });
       return some;
     },
   };

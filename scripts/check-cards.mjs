@@ -37,7 +37,7 @@ const shot = (a, n) => process.env.SHOTS && a.shot(path.join(process.env.SHOTS, 
   H.put('logger/CMakeLists.txt'); H.put('papers/one.pdf'); const app1 = H.put('setup.exe'), txt = H.put('notes.md', '# Notes\nhello');
   await part('files', {}, async (a) => {
     await drop(a, [docx], 300, 200); let S = await a.S(); const [d] = of(S, 'file');
-    ok('a dropped Word file is a chiplet', S.items.length === 2 && d?.text === 'Thesis draft.docx' && d.to === '~/uni/Thesis draft.docx' && !d.note, S.items);
+    ok('a dropped Word file is a chiplet', of(S, 'file').length === 1 && d?.text === 'Thesis draft.docx' && d.to === '~/uni/Thesis draft.docx' && !d.note, S.items);
     ok('its name is in Plain, and there is no code reel', d.font === 'plain' && !of(S, 'code').length);
     const at = await a.el(`[data-id="${d.id}"] .chip`); await a.click(at.cx, at.cy, 2); await sleep(300);
     ok('a double-click opens the real file', JSON.stringify(H.opened()) === JSON.stringify([['open', docx]]), H.opened());
@@ -164,8 +164,8 @@ await part('dates', {}, async (a) => {
   });
   const many = Array.from({ length: 40 }, (_, i) => base({ id: 'm' + i, type: i % 3 ? 'task' : 'event', x: 20 + (i % 20) * 70, y: i % 2 ? 40 : 800, w: 60, z: i + 2, text: 'Something number ' + i, day: d(i < 30 ? 5 : i * 90), state: 'todo', c: '#2f7de1', small: true, f: [pin('p', 2)] }));
   await part('a full timeline', { items: [base({ id: 'tl', type: 'timeline', x: 100, y: 380, w: 1300, show: 'all', f: [pin('own', 5, .024, .17)] }), ...many], yarns: many.map((m) => ({ id: 'y' + m.id, a: [m.id, 'p'], b: ['tl', m.id], c: '#2f6fd1' })) }, async (a) => {
-    ok('forty points, thirty on one day', (await points(a)).split(',').length === 40); ok('nothing hangs over the edge', await a.js('const r = document.querySelector("[data-id=tl]").getBoundingClientRect(); return [...document.querySelectorAll("[data-id=tl] [data-point]")].every((e) => { const q = e.getBoundingClientRect(); return q.left >= r.left - 1 && q.right <= r.right + 1 && q.top >= r.top - 1 && q.bottom <= r.bottom + 1; })')); await shot(a, 'timeline-full');
-    await a.press('[data-id=tl] .tl-name'); await a.press('#itembar [data-act=show][data-v=today]'); ok('from today', (await a.S()).items.find((i) => i.id === 'tl').show === 'today');
+    ok('forty points, thirty on one day', (await points(a)).split(',').length === 40); ok('names are there from the first moment, in full where there is room', await a.js('return [...document.querySelectorAll("[data-id=tl] .tl-name b")].length === 40')); ok('nothing hangs over the edge', await a.js('const r = document.querySelector("[data-id=tl]").getBoundingClientRect(); return [...document.querySelectorAll("[data-id=tl] [data-point]")].every((e) => { const q = e.getBoundingClientRect(); return q.left >= r.left - 1 && q.right <= r.right + 1 && q.top >= r.top - 1 && q.bottom <= r.bottom + 1; })')); await shot(a, 'timeline-full');
+    const l = await a.el('[data-id=tl]'); await a.click(l.x + l.w - 8, l.cy + 40); await a.press('#itembar [data-act=show][data-v=today]'); ok('from today', (await a.S()).items.find((i) => i.id === 'tl').show === 'today');
   });
 }
 

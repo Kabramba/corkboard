@@ -274,7 +274,7 @@ function renderItem(it) {
       : `<div class="tape" data-f="${esc(f.id)}" style="left:${f.x * 100}%;top:${f.y * 100}%;--c:${TAPES[f.c] || TAPES[0]};--r:${+f.r || 0}deg;--l:${+f.l || 88}px"><i class="tend" data-end="-1"></i><i class="tend" data-end="1"></i></div>`).join('')
     + '<div class="handle resize" title="Resize"></div><div class="handle rotate" title="Rotate"></div>';
   if (it.type !== 'code') el.querySelectorAll('pre code').forEach((c) => hljs.highlightElement(c));
-  T?.drawn?.(el, it);
+  T?.drawn?.(el, it); el.pins = null;
   return el;
 }
 function refresh(it) { renderItem(it); drawYarn(); positionBar(); }
@@ -289,24 +289,29 @@ function renderAll() {
 
 /* ---------- yarn ---------- */
 function pinPos(ref) {
-  const p = els.get(ref?.[0])?.querySelector(`[data-f="${CSS.escape(ref[1])}"]`);
-  if (!p) return null;
+  const el = els.get(ref?.[0]); if (!el) return null;
+  el.pins ||= new Map([...el.querySelectorAll('[data-f]')].reverse().map((p) => [p.dataset.f, p])); // forgotten whenever the paper is drawn again
+  const p = el.pins.get(ref[1]); if (!p) return null;
   const r = p.getBoundingClientRect();
   return toWorld(r.left + r.width / 2, r.top + r.height / 2);
 }
 const yarnD = (a, b, sl) => yarnGeo(a, b, sl).d;
-let yarnWas = '';
+const threads = new Map(); // yarn → { g, was }: when one paper moves, only its own threads are drawn again
+const pulled = document.createElementNS('http://www.w3.org/2000/svg', 'g'); // the thread that is being tied
 function drawYarn() {
-  let h = '';
-  for (const y of S.yarns) {
-    const a = pinPos(y.a), b = pinPos(y.b);
-    if (!a || !b) continue; // nothing to tie it to right now; it is still part of the board
-    const g = yarnGeo(a, b, y.sl), d = g.d, on = selYarn === y.id;
-    h += `<g data-y="${esc(y.id)}" class="${on ? 'sel' : ''}" style="--c:${esc(y.c)}"><path class="yh" d="${d}"/><path class="ys" d="${d}"/><path class="yt" d="${d}"/>${
-      on ? `<circle class="yk" cx="${g.mid[0]}" cy="${g.mid[1]}" r="${7 / V.s}" stroke-width="${2 / V.s}"/>` : ''}</g>`;
-  }
-  if (tempYarn?.[0]) { const d = yarnD(...tempYarn); h += `<g style="--c:${YARNS[0]}"><path class="ys" d="${d}"/><path class="yt" d="${d}"/></g>`; }
-  if (h !== yarnWas) yarnEl.innerHTML = yarnWas = h; // most movements touch no yarn at all
+  const at = []; // all looking comes before all drawing, or the browser would have to lay out the board for every thread
+  for (const y of S.yarns) { const a = pinPos(y.a), b = pinPos(y.b); if (a && b) at.push([y, yarnGeo(a, b, y.sl)]); } // the others have nothing to be tied to right now, and are still part of the board
+  const gone = new Set(threads.keys());
+  at.forEach(([y, { d, mid }], i) => {
+    const on = selYarn === y.id, now = `${d} ${y.c} ${on && V.s}`; gone.delete(y);
+    let t = threads.get(y); if (!t) threads.set(y, t = { g: document.createElementNS('http://www.w3.org/2000/svg', 'g') });
+    if (yarnEl.children[i] !== t.g) yarnEl.insertBefore(t.g, yarnEl.children[i] || null);
+    if (t.was === now) return;
+    t.was = now; t.g.dataset.y = y.id; t.g.setAttribute('class', on ? 'sel' : ''); t.g.style.setProperty('--c', y.c);
+    t.g.innerHTML = `<path class="yh" d="${d}"/><path class="ys" d="${d}"/><path class="yt" d="${d}"/>${on ? `<circle class="yk" cx="${mid[0]}" cy="${mid[1]}" r="${7 / V.s}" stroke-width="${2 / V.s}"/>` : ''}`;
+  });
+  for (const y of gone) { threads.get(y).g.remove(); threads.delete(y); }
+  if (tempYarn?.[0]) { const d = yarnD(...tempYarn); pulled.style.setProperty('--c', YARNS[0]); pulled.innerHTML = `<path class="ys" d="${d}"/><path class="yt" d="${d}"/>`; yarnEl.append(pulled); } else pulled.remove();
 }
 
 /* ---------- selection + item bar ---------- */
@@ -975,7 +980,7 @@ function welcome() {
   const cx = innerWidth / 2, cy = innerHeight / 2;
   if (!boardCard) addItem('card', { text: '# My Corkboard\nPin anything. Move everything.' }, toWorld(cx, cy - 300));
   addItem('sticky', { text: 'Double-click me to write.\n\nStick me on a page and I travel with it.' }, toWorld(cx - 330, cy - 120));
-  addItem('scrap', { text: '## Things to try\n- [x] Paste a screenshot (Ctrl+V)\n- [ ] Drop a PDF and tear out a page\n- [ ] Drop a `.md` or code file\n- [ ] Pick **Yarn**, then drag from pin to pin\n\n> [!tip] Pins\n> Click a pin to change its colour, drag to move it, right-click to pull it out.\n\nNotes understand ==Markdown==, like [[Obsidian]].' }, toWorld(cx + 20, cy - 110));
+  addItem('scrap', { text: '## Things to try\n- [x] Paste a screenshot (Ctrl+V)\n- [ ] Drop a PDF and tear out a page\n- [ ] Drop any other file\n- [ ] Right-click **Title card** for events and dates\n- [ ] Pick **Yarn**, then drag from pin to pin\n\n> [!tip] Pins\n> Click a pin to change its colour, drag to move it, right-click to pull it out.\n\nNotes understand ==Markdown==, like [[Obsidian]].' }, toWorld(cx + 20, cy - 110));
   addItem('code', { lang: 'js', w: 380, text: 'function pin(thing, board) {\n  board.push({ ...thing, tilt: Math.random() * 6 - 3 });\n  return board;\n}' }, toWorld(cx + 420, cy - 60));
   addItem('mini', { text: 'tiny!' }, toWorld(cx - 380, cy + 170));
   select(null);
@@ -987,7 +992,9 @@ function welcome() {
     if (r.note) toast(r.note);
     if (r.json) b = JSON.parse(r.json);
   } else [b, a] = await Promise.all([get('board'), get('assets')]).catch(() => []); // plain browser, no desktop shell
-  await Promise.all([document.fonts.ready, initDesk({ flush, toast, rename: (name) => boardCard?.rename(name) })]);
+  // Papers are measured in these before any of them is on the page.
+  const faces = ['17px Excalifont', '700 82px Lora', '700 17.5px "Courier Prime"', '700 16px "JetBrains Mono"'].map((f) => document.fonts.load(f).catch(() => {}));
+  await Promise.all([document.fonts.ready, ...faces, initDesk({ flush, toast, rename: (name) => boardCard?.rename(name) })]);
   if (settings.lowMemory) document.body.classList.add('plain'); // desk.js adds it too when there is no graphics card
   assets = a || {};
   initFeatures();

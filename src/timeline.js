@@ -31,7 +31,7 @@ function pointsOf(tl) {
   }
   return out;
 }
-const read = (tl) => ({ points: pointsOf(tl), w: tl.w, today: today(), show: tl.show === 'today' ? 'today' : 'all' });
+const read = (tl) => ({ points: pointsOf(tl), w: tl.w, today: today(), show: tl.show === 'today' ? 'today' : 'all', keep: tl.f.filter((f) => f.k === 'pin').map((f) => ({ x: Math.round(f.x * tl.w), above: f.y < .5 })) });
 const drawn = new Map(); // timeline → what it was last drawn from, and its layout
 let held = null; // while a point is dragged along the line the scale stays as it was: { line, l, id, x, day }
 
