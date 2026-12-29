@@ -197,6 +197,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 #dock [class^="lg-"] { transition: transform .16s ease-out; }
 @media (prefers-reduced-motion: no-preference) {
   #dock button:hover .lg-feed { transform: translateY(1.5px); }
+  #dock button:hover .lg-check { transform: translate(.6px, -1.4px) rotate(-6deg); transform-origin: 9px 14px; }
   #dock button:hover .lg-arrow { transform: translate(-.6px, -1.2px); }
   #dock button:hover .lg-film { transform: rotate(-5deg); transform-origin: 4px 5px; }
   #dock button:hover .lg-print { transform: rotate(7deg); transform-origin: 15px 3px; }

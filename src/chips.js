@@ -14,7 +14,7 @@ async function ask(name, ...args) {
 let say = () => {}, B;
 
 const pen = document.createElement('canvas').getContext('2d');
-const wide = (text, font) => { pen.font = font; return pen.measureText(text).width; };
+export const wide = (text, font) => { pen.font = font; return pen.measureText(text).width; };
 /** Makes a chiplet as wide as what is written on it. */
 function fit(it) {
   const name = wide(it.text, it.font === 'mono' ? '700 16px "JetBrains Mono"' : '700 17.5px "Courier Prime"'), note = wide(it.note || '', '15px Excalifont');

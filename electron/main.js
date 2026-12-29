@@ -257,6 +257,12 @@ const api = {
     if (fs.existsSync(ICONS)) fs.copyFileSync(ICONS, ICONS + '.bak');
     atomicWrite(ICONS, json); return true;
   },
+  saveCalendar: async (name, text) => {
+    if (typeof text !== 'string' || !text.startsWith('BEGIN:VCALENDAR') || text.length > 1e6) return null;
+    const to = TEST ? process.env.CORK_SAVE : (await dialog.showSaveDialog(win, { title: 'Save as a calendar file', defaultPath: path.join(app.getPath('home'), clean(name) + '.ics'), filters: [{ name: 'Calendar file', extensions: ['ics'] }] })).filePath;
+    if (!to) return null;
+    atomicWrite(to, text); return path.basename(to);
+  },
   external: (url) => { if (/^https:\/\//.test(url)) shell.openExternal(url); },
 };
 for (const [name, fn] of Object.entries(api)) ipcMain.handle('app:' + name, guard((e, ...a) => fn(...a)));
@@ -276,7 +282,7 @@ function showWindow() {
   else win.loadFile(path.join(__dirname, '../dist/index.html'));
   for (const [ev, on] of [['enter-full-screen', true], ['leave-full-screen', false]]) win.on(ev, () => win?.webContents.send('fullscreen', on));
   win.webContents.setWindowOpenHandler(({ url }) => {
-    if (/^https?:/.test(url)) shell.openExternal(url);
+    if (/^https?:/.test(url)) { if (TEST) noted('web', url); else shell.openExternal(url); }
     return { action: 'deny' };
   });
   const w = win;

@@ -23,6 +23,7 @@ import { initLooks } from './looks-ui.js';
 import { initDrawing } from './drawing.js';
 import { LOGOS } from './logos.mjs';
 import { initChips } from './chips.js';
+import { initCards } from './cards.js';
 import { MORE } from './langs.mjs';
 import { mode, setMode, onMode, freeze, isFrozen, esc } from './mode.js';
 import { openMenu, closeMenu } from './menu.js';
@@ -55,7 +56,7 @@ const DEF = {
 /* Newer kinds of paper live in their own files and register here. Everything is optional:
      format        highest version of the paper this app understands
      body(it)      HTML for the face of the paper          bar(it)       HTML for its own buttons
-     act(it, b)    one of those buttons was pressed         open(it)      double-click
+     act(it, b)    one of those buttons was pressed         open(it, e)   double-click
      height(it)    height when it is stored, not measured   drawn(el, it) after it has been put on the board
      sticksTo      stickies cling to it                     cls(it)       extra class names
      belongs(it)   true: travels with the paper it covers most, and that paper cannot be turned beneath it
@@ -121,6 +122,7 @@ function toast(msg) {
 const committers = []; // told before what is on the board becomes a step of undo
 let held = 0; // several changes that are one step of undo
 function batch(fn) { held++; try { return fn(); } finally { if (!--held) { commit(); drawYarn(); } } }
+function quietly(fn) { held++; try { return fn(); } finally { held--; } } // whoever calls this commits later on
 function commit() {
   if (held) return;
   S.yarns = withoutDead(S);
@@ -427,6 +429,7 @@ async function landFiles(files, pos) {
     const p = pos && [pos[0] + i * 36, pos[1] + i * 36]; i++;
     const link = await chips?.link(f), from = link ? { from: link.to } : {}; // from: where a chiplet of it would lead
     if (link?.dir) { chips.add(link, p); continue; }
+    if (await cards?.takeFile(f, p)) continue;
     if (await drawing?.takeFile(f, p)) continue; // a drawing made in Excalidraw, even when it is saved as a picture
     if (f.type.startsWith('image/')) await addPhoto(f, p, from);
     else if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) await pdfPicker(f, p, link);
@@ -546,23 +549,22 @@ function edit(it) {
     clearTimeout(typeT); endEdit = ta.onblur = editing = null; it.text = ta.value; refresh(it); buildBar(); commit();
   };
 }
-/** While a paper is written on, `node` holds its fields. `read` gets the paper once they lose the cursor; Escape leaves it as it was. */
+/** While a paper is written on, `node` holds its fields. `read` gets the paper once they lose the cursor, on Enter and on Escape. */
 function fill(it, node, html, read) {
   endEdit?.();
   node.innerHTML = html; node.classList.add('filling'); editing = it.id; bar.hidden = true;
-  const id = it.id, finish = (keep) => {
+  const id = it.id, done = endEdit = () => {
     if (editing !== id || endEdit !== done) return;
     endEdit = editing = null;
     const now = byId(id); // undo may have replaced it, or taken it away
-    if (now) { if (keep !== false) read(now, node); refresh(now); }
-    buildBar(); commit();
+    if (now) { read(now, node); if (byId(id)) refresh(now); }
+    buildBar(); commit(); drawYarn();
   };
-  const done = endEdit = () => finish();
   node.onfocusout = () => setTimeout(() => { if (!node.contains(document.activeElement)) done(); });
   node.onkeydown = (e) => {
     e.stopPropagation();
     if (e.isComposing) return;
-    if (e.key === 'Escape') finish(false);
+    if (e.key === 'Escape') done();
     else if (e.key === 'Enter' && !(e.target.matches('textarea') && !e.ctrlKey)) { e.preventDefault(); done(); }
   };
   const first = node.querySelector('[autofocus]') || node.querySelector('input,textarea'); first.focus(); first.select?.();
@@ -575,7 +577,7 @@ vp.addEventListener('dblclick', (e) => {
   const el = e.target.closest('.item');
   if (mode() !== 'board' || !el || e.target.closest('.pin,.tape,.handle,textarea,.filling')) return;
   const it = byId(el.dataset.id);
-  if (hooks(it)?.open) hooks(it).open(it); else edit(it);
+  if (hooks(it)?.open) hooks(it).open(it, e); else edit(it);
 });
 vp.addEventListener('click', (e) => {
   const a = e.target.closest('a'); if (!a) return;
@@ -914,8 +916,8 @@ addEventListener('resize', positionBar);
 const board = {
   S: () => S, V: () => V, size: () => [innerWidth, innerHeight], els, byId, itemH, uid,
   setView, commit, saveNow, putAsset: putAssetNow, onView: (fn) => { viewers.push(fn); },
-  modal, esc, onRest: (fn) => { resters.push(fn); }, renderItem, refresh, renderAll, select, addItem, raise, amend, rebase, drag, strange,
-  onCommit: (fn) => { committers.push(fn); }, onSelect: (fn) => { selectors.push(fn); }, onMenu: (fn) => { menus.push(fn); }, batch, tie, moveYarn, fill, fillLine, drawYarn, takeOff, pinPos, PINS, YARNS, openMenu,
+  modal, esc, onRest: (fn) => { resters.push(fn); }, renderItem, refresh, renderAll, select, addItem, buildBar, raise, amend, rebase, drag, strange,
+  onCommit: (fn) => { committers.push(fn); }, onSelect: (fn) => { selectors.push(fn); }, onMenu: (fn) => { menus.push(fn); }, batch, quietly, tie, moveYarn, edit, fill, fillLine, drawYarn, takeOff, pinPos, PINS, YARNS, openMenu,
   addMenu(id, entries) { barMenus[id] = entries; setBar(null); }, // a right-click on a button of the bar
   types: TYPES, // see the list of hooks where TYPES is made
   addButtons(after, buttons) { // [[id, label, iconHtml, onPick]] for the board's own bar
@@ -943,13 +945,14 @@ onMode((now, before) => {
 });
 
 /* ---------- diagrams, butter paper and looks ---------- */
-let looks = null, drawing = null, chips = null;
+let looks = null, drawing = null, chips = null, cards = null;
 function initFeatures() {
   looks = initLooks(board); board.onKey((e) => looks.onKey(e));
   if (vault) {
-    drawing = initDrawing(board); chips = initChips(board);
+    drawing = initDrawing(board); chips = initChips(board); cards = initCards(board);
     const start = (stock) => { const it = drawing.add(stock); saveNow(); drawing.open(it); };
     board.addButtons('code', [['diagram', 'Diagram', LOGOS.diagram, () => start('white')], ['butter', 'Butter paper', LOGOS.butter, () => drawing.roll()]]);
+    board.addButtons('card', [['task', 'To-do', LOGOS.task, () => cards.make('task')]]);
   }
 }
 

@@ -22,3 +22,66 @@
 input.line { width: 100%; padding: 0; border: 0; outline: 0; background: none; font: inherit; color: inherit; letter-spacing: inherit; text-align: inherit; user-select: text; box-shadow: 0 1.5px 0 #c9a36a; }
 input.line::placeholder { color: #a5927c; opacity: 1; font-weight: 400; }
 .filling:empty, .cnote.filling { display: block; }
+.filling textarea.line { display: block; width: 100%; min-height: 0; padding: 0; border: 0; outline: 0; resize: none; background: none; font: inherit; line-height: 1.35; color: inherit; user-select: text; box-shadow: 0 1.5px 0 #c9a36a; }
+.filling { cursor: default; }
+
+/* to-dos: a sticker */
+.task > .paper { background: #fff6e3; border: 5px solid #fff; border-radius: 21px; }
+.todo { display: flex; align-items: flex-start; gap: 16px; min-height: 64px; padding: 12px 22px 8px 13px; }
+.todo > div { flex: 1; min-width: 0; }
+.todo i { font-style: normal; }
+.todo .box { flex: none; width: 30px; height: 30px; margin-top: 5px; border: 2.1px solid #3a3028; border-radius: 9px; background: #fffdf6; cursor: pointer; transition: background .15s; }
+.todo .box svg { display: block; width: 26px; height: 26px; fill: none; stroke: #2b6b3c; stroke-width: 3.6; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+.todo .box:hover svg { opacity: .28; }
+.is-done .box { background: #a9d8a6; } .is-done .box svg { opacity: 1 !important; }
+.tname { display: block; font: 400 19px/1.24 var(--hand); color: #2b2622; min-height: 1.24em; }
+.tmeta { display: flex; align-items: center; gap: 10px; margin-top: 4px; font: 14.5px/21px var(--hand); color: #85786a; white-space: nowrap; }
+.state { min-width: 56px; padding: 0 8px; border: 1.4px solid #3a3028; border-radius: 11px; background: #fffdf6; color: #2b2622; font-size: 14px; line-height: 18px; text-align: center; cursor: pointer; }
+.is-doing .state { background: #ffdf8c; } .is-done .state { background: #a9d8a6; }
+.tday, .tmark { cursor: pointer; } .tday:hover { color: #2b2622; }
+.tday.late { color: #c23a2b; font-weight: 700; }
+.tmark svg { display: block; width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.tnotes { margin: -2px 20px 14px 59px; font: 15px/1.35 var(--hand); color: #6d5a48; } .tnotes textarea { field-sizing: content; }
+
+/* events and dates: the title card's family */
+:is(.event, .date) > .paper { background: #fdfbf3; border-radius: 10px; }
+.event > .paper { border-top: 6px solid var(--c); }
+:is(.event, .date) > .paper > .content { --deep: color-mix(in oklab, var(--c) 82%, #2b2622); padding: 0; min-height: 0; font: 400 16px/1.35 var(--serif); text-align: left; }
+:is(.event, .date) h2 { margin: 0; border: 0; padding: 0; font: 700 25px/1.2 var(--serif); }
+.ev { display: flex; gap: 22px; padding: 34px 26px 24px 24px; }
+.ev > div:last-child { flex: 1; min-width: 0; }
+.day { flex: none; width: 92px; padding-top: 2px; text-align: center; }
+.day b, .day i { display: block; font: 600 15px/1.3 var(--serif); color: var(--deep); } .day strong { display: block; font: 700 62px/1.02 var(--serif); }
+.ev h2 { margin-bottom: 11px; padding-right: 22px; }
+.ev p { display: flex; gap: 9px; margin: 0 0 6px; font-size: 16px; } .ev p span { min-width: 0; }
+.ev a { color: inherit; text-decoration: underline; text-decoration-color: var(--deep); text-underline-offset: 3px; cursor: pointer; }
+:is(.ev p, .evf label, .fold) svg { flex: none; width: 20px; height: 20px; margin-top: 1px; fill: none; stroke: var(--deep); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.nt { margin-top: 11px; font: 19px/1.3 var(--hand); color: #6d5a48; white-space: pre-wrap; }
+.fold { position: absolute; z-index: 2; right: 10px; top: 10px; width: 26px; height: 26px; border-radius: 50%; background: color-mix(in oklab, var(--c) 16%, #fdfbf3); display: grid; place-items: center; cursor: pointer; }
+.fold:hover { background: color-mix(in oklab, var(--c) 30%, #fdfbf3); } .fold svg { margin: 0; stroke-width: 2.4; }
+.sm { display: flex; align-items: center; gap: 16px; padding: 18px 46px 16px 18px; }
+.sm .day { width: 46px; padding: 0; } .sm .day strong { font-size: 36px; } .sm h2 { font-size: 21px; }
+.evf { padding: 22px 26px 24px; } .evf .evn { font: 700 25px/1.2 var(--serif); margin-bottom: 14px; padding: 2px 0 4px; }
+.evf label { display: flex; align-items: center; gap: 11px; margin-bottom: 9px; } .evf label input, .evf select { flex: 1; min-width: 0; padding: 2px 0; }
+.evf em { font-style: normal; color: #85786a; }
+.evf select { border: 0; outline: 0; background: none; font: inherit; color: inherit; box-shadow: 0 1.5px 0 #c9a36a; } .evf select option { font: 14px var(--sans); }
+.evf textarea.line { margin-top: 14px; padding: 2px 0; font: 19px/1.3 var(--hand); color: #6d5a48; }
+.dt { padding-bottom: 22px; text-align: center; }
+.mo { position: relative; padding: 33px 10px 11px; border-bottom: 2.5px solid #2b2622; background: var(--deep); color: #fff8ec; font: 700 22px/1 var(--serif); }
+.mo > i { position: absolute; top: 11px; left: 26%; width: 13px; height: 13px; margin-left: -6px; border-radius: 50%; background: #2b2622; } .mo > i + i { left: 74%; }
+.mo small { margin-left: 7px; font-size: 14px; opacity: .85; }
+.dt strong { display: block; margin-top: 6px; font: 700 calc(var(--w) * .46)/1.06 var(--serif); }
+.dt h2 { margin: 4px 16px 12px; font-size: 22px; }
+.cd { position: relative; display: inline-block; margin-top: 2px; padding: 7px 20px 8px; font: 19px/1.2 var(--hand); color: #b63d30; }
+.cd svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke: #d14b3d; stroke-width: 2; stroke-linecap: round; } .cd path { vector-effect: non-scaling-stroke; }
+.dtf .mo .line { width: 90%; text-align: center; box-shadow: 0 1.5px 0 rgba(255, 248, 236, .6); font-size: 20px; } .dtf .mo .line::placeholder { color: rgba(255, 248, 236, .6); }
+.dtf .dn { width: calc(100% - 36px); margin: 22px 18px 14px; font: 700 20px/1.3 var(--serif); text-align: center; } .dtf label { font-size: 15px; }
+
+/* the glass month sheet */
+.month { width: 268px; padding: 10px; font-weight: 400; }
+.month header { display: flex; align-items: center; justify-content: space-between; padding: 0 2px 6px; } .month header b { opacity: 1; font-weight: 600; } .month header button { width: 30px; height: 28px; border-radius: 9px; font-size: 18px; }
+.mdays { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; } .mdays i { font: 500 11px/20px var(--sans); opacity: .55; }
+.mdays button { height: 30px; border-radius: 10px; font-variant-numeric: tabular-nums; } .mdays .out { opacity: .4; } .mdays .now { box-shadow: inset 0 0 0 1.5px rgba(255, 240, 218, .45); }
+.month button:hover { background: rgba(255, 240, 218, .14); } .mdays .on, .mdays .on:hover { background: #f3ece2; color: #3a2c21; font-weight: 600; opacity: 1; }
+.month footer { display: flex; gap: 4px; margin-top: 7px; } .month footer button { flex: 1; padding: 6px 4px; border-radius: 10px; font-size: 12.5px; }
+.mtype { width: 100%; margin-bottom: 9px; padding: 7px 11px; border: 0; outline: 0; border-radius: 11px; background: rgba(255, 240, 218, .12); color: inherit; font: 13.5px var(--sans); user-select: text; } .mtype::placeholder { color: inherit; opacity: .55; } .mtype.bad { box-shadow: inset 0 0 0 1.5px #ff9a8c; }
