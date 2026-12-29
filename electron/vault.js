@@ -14,8 +14,8 @@ const read = (f) => { try { const j = fs.readFileSync(f, 'utf8'); return valid(j
 const stamp = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().replace(/[:T]/g, '-').slice(0, 19); };
 
 // Write to a temp file, flush it to disk, then swap it in: a crash can never leave a half-written file.
-function atomicWrite(file, data) {
-  const tmp = `${file}.${process.pid}.tmp`, fd = fs.openSync(tmp, 'w');
+function atomicWrite(file, data, mode = 0o666) {
+  const tmp = `${file}.${process.pid}.tmp`, fd = fs.openSync(tmp, 'w', mode);
   try { fs.writeFileSync(fd, data); fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
   for (let i = 0; ; i++) {
     try { fs.renameSync(tmp, file); return; }

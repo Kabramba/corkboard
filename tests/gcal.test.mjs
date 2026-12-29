@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { googleUrl, icsFile, readIcs } from '../src/gcal.mjs';
+import { googleUrl, icsFile } from '../src/gcal.mjs';
+import { readIcs } from '../src/ics.mjs';
 
 const ev = { id: 'k3f9x2ab', type: 'event', text: 'Night run & more', day: '2027-01-09', from: '20:00', to: '06:00', place: 'Lab 3', people: 'Priya, tom@example.org', link: 'https://x.org/a?b=1&c=2', note: 'Early!\nReally', repeat: '2weeks', remind: 60 };
 const q = (c, z) => new URL(googleUrl(c, z)).searchParams;
