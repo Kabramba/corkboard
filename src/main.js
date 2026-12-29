@@ -68,7 +68,9 @@ const DEF = {
      menu(it, e, target)  entries for the right-click menu        tap(it, node) a click that was not a drag
      press(e, it, el, target)  true: it has used this press        tied(it, y, end)  a new yarn has been tied to it, at y[end]  */
 const TYPES = {};
-const strange = (it) => !DEF[it.type] && !((it.format ?? 1) <= TYPES[it.type]?.format); // from a newer Corkboard
+const newer = (it) => !DEF[it.type] && !((it.format ?? 1) <= TYPES[it.type]?.format); // from a newer Corkboard
+const broken = new Set(); // papers that could not be drawn: kept as they are, and nothing is asked of them
+const strange = (it) => broken.has(it.id) || newer(it);
 const hooks = (it) => (strange(it) ? undefined : TYPES[it.type]); // a newer paper is left alone, whatever it calls itself
 
 let S = { items: [], yarns: [] };
@@ -222,8 +224,17 @@ function md(t) {
   h = h.replace(/<blockquote>\s*<p>\[!(\w+)\][+-]?[ \t]*([^\n<]*)/g, (m, k, title) =>
     `<blockquote class="callout callout-${k.toLowerCase()}"><p><span class="callout-title">${title || k}</span>`);
   h = h.replace(/<li>(\s*(?:<p>)?<input )/g, '<li class="task">$1');
-  return DOMPurify.sanitize(h);
+  return DOMPurify.sanitize(h, { FORBID_TAGS: ['style'] });
 }
+// The app's own page is a file, so an address without a beginning (//server/picture.png) would be looked for on another computer, and Windows
+// would introduce itself there with the owner's name and password. Pictures in notes come from the web or are part of the note.
+DOMPurify.addHook('uponSanitizeAttribute', (el, a) => {
+  if (a.attrName === 'style') { if (/url|image|src|\\|@/i.test(a.attrValue)) a.keepAttr = false; return; } // the formulas need styles, and none of these
+  if (/^(src|poster|background|(xlink:)?href)$/.test(a.attrName) && el.nodeName !== 'A' && !/^(https?:|data:|#)/i.test(a.attrValue.trim())) a.keepAttr = false;
+  if (a.attrName === 'srcset') a.keepAttr = false;
+});
+/** A colour from a board's file, or nothing: it could also be the address of a picture. */
+const colour = (c) => (typeof c === 'string' && /^#[0-9a-f]{3,8}$/i.test(c) ? c : '');
 function codeHtml(it) {
   const t = it.text;
   if (it.lang && hljs.getLanguage(it.lang)) return hljs.highlight(t, { language: it.lang }).value;
@@ -254,21 +265,27 @@ function place(el, it, sway = 0) {
   el.style.left = it.x + 'px'; el.style.top = it.y + 'px'; el.style.width = it.w + 'px';
   el.style.zIndex = it.z; el.style.transform = `rotate(${it.rot + sway}deg)`;
 }
+/** Draws one paper. One that cannot be drawn never keeps the rest of the board from opening. */
 function renderItem(it) {
+  broken.delete(it.id);
+  try { return drawItem(it); } catch (e) { console.error(`the paper ${it.id} can’t be shown:`, e); broken.add(it.id); return drawItem(it); }
+}
+function drawItem(it) {
   let el = els.get(it.id);
   if (!el) { el = document.createElement('div'); el.dataset.id = it.id; itemsEl.append(el); els.set(it.id, el); }
   const odd = strange(it), T = hooks(it);
   el.className = `item ${odd ? 'strange' : it.type}${T?.cls ? ' ' + T.cls(it) : ''}` + (sel === it.id ? ' selected' : '');
   place(el, it);
   el.style.setProperty('--w', it.w + 'px'); el.style.setProperty('--fs', (it.fs || 15) + 'px');
-  if (it.c) el.style.setProperty('--c', it.c);
+  if (colour(it.c)) el.style.setProperty('--c', it.c);
   let inner;
   if (T) inner = T.body(it);
+  else if (broken.has(it.id)) inner = '';
   else if (it.asset) inner = `<img draggable="false" src="${esc(assetSrc(it.asset))}" style="aspect-ratio:${1 / (+it.ar || 1)}">`;
   else if (odd) inner = '';
   else if (it.type === 'code') inner = it.text ? `<pre><code class="hljs">${codeHtml(it)}</code></pre>` : '<span class="empty">Double-click to paste code</span>';
   else inner = it.text.trim() ? md(it.text) : '<span class="empty">Double-click to write</span>';
-  el.innerHTML = `<div class="paper" style="clip-path:${clip(it)}"><div class="content md f-${esc(it.font || 'sans')}">${inner}${odd ? '<p class="newer">Made by a newer Corkboard</p>' : ''}</div></div>`
+  el.innerHTML = `<div class="paper" style="clip-path:${clip(it)}"><div class="content md f-${esc(it.font || 'sans')}">${inner}${odd ? `<p class="newer">${newer(it) ? 'Made by a newer Corkboard' : 'This paper is damaged and can’t be shown'}</p>` : ''}</div></div>`
     + it.f.map((f) => f.k === 'pin'
       ? `<div class="pin" data-f="${esc(f.id)}" style="left:${f.x * 100}%;top:${f.y * 100}%;--c:${PINS[f.c] || PINS[0]}"></div>`
       : `<div class="tape" data-f="${esc(f.id)}" style="left:${f.x * 100}%;top:${f.y * 100}%;--c:${TAPES[f.c] || TAPES[0]};--r:${+f.r || 0}deg;--l:${+f.l || 88}px"><i class="tend" data-end="-1"></i><i class="tend" data-end="1"></i></div>`).join('')
@@ -307,7 +324,7 @@ function drawYarn() {
     let t = threads.get(y); if (!t) threads.set(y, t = { g: document.createElementNS('http://www.w3.org/2000/svg', 'g') });
     if (yarnEl.children[i] !== t.g) yarnEl.insertBefore(t.g, yarnEl.children[i] || null);
     if (t.was === now) return;
-    t.was = now; t.g.dataset.y = y.id; t.g.setAttribute('class', on ? 'sel' : ''); t.g.style.setProperty('--c', y.c);
+    t.was = now; t.g.dataset.y = y.id; t.g.setAttribute('class', on ? 'sel' : ''); t.g.style.setProperty('--c', colour(y.c) || YARNS[0]);
     t.g.innerHTML = `<path class="yh" d="${d}"/><path class="ys" d="${d}"/><path class="yt" d="${d}"/>${on ? `<circle class="yk" cx="${mid[0]}" cy="${mid[1]}" r="${7 / V.s}" stroke-width="${2 / V.s}"/>` : ''}`;
   });
   for (const y of gone) { threads.get(y).g.remove(); threads.delete(y); }
@@ -431,12 +448,14 @@ async function landFiles(files, pos) {
     const link = await chips?.link(f), from = link ? { from: link.to } : {}; // from: where a chiplet of it would lead
     if (link?.dir) { chips.add(link, p); continue; }
     if (await cards?.takeFile(f, p)) continue;
-    if (await drawing?.takeFile(f, p)) continue; // a drawing made in Excalidraw, even when it is saved as a picture
+    if (await drawing?.takeFile(f, p, from)) continue; // a drawing made in Excalidraw, even when it is saved as a picture
     if (f.type.startsWith('image/')) await addPhoto(f, p, from);
     else if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) await pdfPicker(f, p, link);
     else if (link && !/\.(md|markdown|txt)$/i.test(f.name)) chips.add(link, p);
     else {
-      const t = (await f.text()).replace(/\s+$/, ''), ext = (f.name.match(/\.(\w+)$/) || [])[1]?.toLowerCase();
+      const t = (await f.text()).replace(/\s+$/, '');
+      if (t.includes('\0')) { toast(`Corkboard can’t show what is in ${f.name}, and has nothing to find it by. Save it to a folder first and drop it from there.`); continue; }
+      const ext = (f.name.match(/\.(\w+)$/) || [])[1]?.toLowerCase();
       if (!ext || ['md', 'markdown', 'txt'].includes(ext)) addItem('scrap', { text: t, font: ext === 'txt' ? 'plain' : 'sans', ...from }, p);
       else addItem('code', { text: t, lang: ext }, p);
     }
@@ -554,18 +573,18 @@ function edit(it) {
 function fill(it, node, html, read) {
   endEdit?.();
   node.innerHTML = html; node.classList.add('filling'); editing = it.id; bar.hidden = true;
-  const id = it.id, done = endEdit = () => {
+  const id = it.id, done = endEdit = (left) => { // left: with Escape
     if (editing !== id || endEdit !== done) return;
     endEdit = editing = null;
     const now = byId(id); // undo may have replaced it, or taken it away
-    if (now) { read(now, node); if (byId(id)) refresh(now); }
+    if (now) { read(now, node, left === true); if (byId(id)) refresh(now); }
     buildBar(); commit(); drawYarn();
   };
   node.onfocusout = () => setTimeout(() => { if (!node.contains(document.activeElement)) done(); });
   node.onkeydown = (e) => {
     e.stopPropagation();
     if (e.isComposing) return;
-    if (e.key === 'Escape') done();
+    if (e.key === 'Escape') done(true);
     else if (e.key === 'Enter' && !(e.target.matches('textarea') && !e.ctrlKey)) { e.preventDefault(); done(); }
   };
   const first = node.querySelector('[autofocus]') || node.querySelector('input,textarea'); first.focus(); first.select?.();
@@ -573,7 +592,7 @@ function fill(it, node, html, read) {
 }
 /** One line of writing on a paper, in place. */
 const fillLine = (it, node, { value = '', max = 200, hint = '' }, done) => fill(it, node,
-  `<input class="line" maxlength="${max}" value="${esc(value)}" placeholder="${esc(hint)}" spellcheck="false">`, (now) => done(now, node.firstElementChild.value.trim()));
+  `<input class="line" maxlength="${max}" value="${esc(value)}" placeholder="${esc(hint)}" spellcheck="false">`, (now, n, left) => done(now, node.firstElementChild.value.trim(), left));
 vp.addEventListener('dblclick', (e) => {
   const el = e.target.closest('.item');
   if (mode() !== 'board' || !el || e.target.closest('.pin,.tape,.handle,textarea,.filling')) return;
@@ -986,9 +1005,9 @@ function welcome() {
   select(null);
 }
 (async () => {
-  let b, a;
+  let b, a, called;
   if (vault) {
-    const r = await vault.load(); vaultUrl = r.url; vaultDir = r.dir;
+    const r = await vault.load(); vaultUrl = r.url; vaultDir = r.dir; called = r.called;
     if (r.note) toast(r.note);
     if (r.json) b = JSON.parse(r.json);
   } else [b, a] = await Promise.all([get('board'), get('assets')]).catch(() => []); // plain browser, no desktop shell
@@ -1002,8 +1021,8 @@ function welcome() {
   if ([v?.x, v?.y, v?.s].every(Number.isFinite) && v.s > 0) V = { ...v };
   const old = hasContent(b?.S);
   if (b?.S) S = normalize(b.S);
-  for (const it of S.items) hooks(it)?.mend?.(it);
-  const given = boardCard?.ensure(S, vaultDir); // before there is anything to undo
+  for (const it of S.items) try { hooks(it)?.mend?.(it); } catch (e) { console.warn('left as it was:', e); }
+  const given = boardCard?.ensure(S, vaultDir, called); // before there is anything to undo
   loaded = true; applyView(); renderAll();
   if (old) { hist.push(JSON.stringify(S)); if (given) toast('This board has a card with its name now, above everything else. Right-click it for the board’s settings.'); } else welcome();
   await drawing?.start();

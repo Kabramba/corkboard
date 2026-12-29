@@ -55,6 +55,11 @@ const shot = (a, n) => process.env.SHOTS && a.shot(path.join(process.env.SHOTS, 
     await drop(a, [txt], 900, 300); S = await a.S(); const s = of(S, 'scrap')[0]; ok('Markdown lands as today', s?.text.startsWith('# Notes') && s.from === '~/notes.md');
     await a.right(`[data-id="${s.id}"] .content`); await a.choose('Make it a chiplet'); S = await a.S(); ok('and can become a chiplet', !of(S, 'scrap').length && of(S, 'file').some((i) => i.to === '~/notes.md'));
     await shot(a, 'files');
+    const sketch = H.put('sketch.excalidraw', JSON.stringify({ type: 'excalidraw', version: 2, elements: [{ id: 'r', type: 'rectangle', x: 0, y: 0, width: 120, height: 80, angle: 0, strokeColor: '#1e1e1e', backgroundColor: 'transparent', fillStyle: 'solid', strokeWidth: 2, strokeStyle: 'solid', roughness: 1, opacity: 100, groupIds: [], frameId: null, roundness: null, seed: 1, version: 1, versionNonce: 1, isDeleted: false, boundElements: null, updated: 1, link: null, locked: false }], appState: {}, files: {} }));
+    await drop(a, [sketch], 900, 520); await sleep(2500); S = await a.S(); const w = of(S, 'drawing')[0]; ok('an Excalidraw drawing lands as a drawing', w?.from === '~/sketch.excalidraw', [w, S.items.map((i) => i.type + ' ' + i.text)]); await shot(a, 'sketch');
+    await a.right(`[data-id="${w.id}"] .paper`); await a.choose('Make it a chiplet'); S = await a.S(); ok('and can become a chiplet too', !of(S, 'drawing').length && of(S, 'file').some((i) => i.to === '~/sketch.excalidraw'));
+    const [csv, sh] = [H.put('data.csv', 'a,b'), H.put('clean.sh', 'echo 1')]; await drop(a, [csv], 620, 640); S = await a.S(); const v = of(S, 'file').find((i) => i.to === '~/data.csv'); await a.right(`[data-id="${v.id}"] .chip`); await a.choose('Open with'); await sleep(300); await a.choose('Another program'); await sleep(200); ok('for all files with that ending, and it says which', await a.menu('All .csv files')); await a.key('Escape');
+    await drop(a, [sh], 620, 760); S = await a.S(); const h = of(S, 'file').find((i) => i.to === '~/clean.sh'); await a.right(`[data-id="${h.id}"] .chip`); await a.choose('Open with'); await sleep(300); await a.choose('Another program'); await sleep(200); ok('for a script a program is only picked for that one', (await a.menu('Only this one')) && !(await a.menu('All .sh')));  await a.key('Escape');
   }, { home: H.h });
 
   await part('folders', {}, async (a) => {
@@ -79,7 +84,7 @@ const shot = (a, n) => process.env.SHOTS && a.shot(path.join(process.env.SHOTS, 
 }
 
 /* ---------- 4 and 5: to-dos, events, dates ---------- */
-const D = await import('../src/days.mjs'), T = D.today(), enter = (a) => a.key('Enter', { text: '\r' }), out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'cork-out-')), 'out.ics');
+const D = await import('../src/days.mjs'), T = D.today(), d0 = (n) => D.addDays(T, n), enter = (a) => a.key('Enter', { text: '\r' }), out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'cork-out-')), 'out.ics');
 await part('to-dos', { items: [base({ id: 'l', type: 'task', x: 700, y: 500, w: 230, text: 'Late one', state: 'doing', day: D.addDays(T, -3), f: [pin('p', 1, .95, .2)] })] }, async (a) => {
   await a.press('[data-add=task]'); await a.type('Book the lab'); await enter(a); let S = await a.S(), t = of(S, 'task')[1];
   ok('type, Enter, there it is', t?.text === 'Book the lab' && t.state === 'todo' && !t.day, of(S, 'task')); const q = `[data-id="${t.id}"]`;
@@ -169,6 +174,43 @@ await part('dates', {}, async (a) => {
   });
 }
 
+/* ---------- boards that are not in order ---------- */
+{
+  const at = (id, type, n, o) => base({ id, type, x: 60 + (n % 5) * 280, y: 60 + Math.floor(n / 5) * 230, w: 240, z: n + 1, f: [pin('p')], ...o });
+  const broken = [at('e1', 'event', 0, { text: 'No such end', day: d0(3), end: 'soon', c: '#1f9d57' }), at('f1', 'file', 1, { text: 'a.pdf', to: '~/a.pdf', note: 5 }), at('t1', 'task', 2, { text: { a: 1 }, state: 9, day: 12, note: [1] }), at('e2', 'event', 3, { text: 'Moon landing', day: '1969-07-20', from: 5, repeat: 'never', remind: 'x', c: 7 }),
+    at('d1', 'date', 4, { text: null, day: '2027-02-31', c: {} }), at('f2', 'folder', 5, { text: 'no way there' }), at('tl', 'timeline', 6, { w: 700, show: 3, f: [pin('own', 5)] }), at('s1', 'scrap', 9, { text: { b: 2 }, font: 'sans' })];
+  await part('damaged papers', { items: broken, yarns: [{ id: 'y', a: ['e1', 'p'], b: ['tl', 'e1'], c: '#1f9d57' }, { id: 'y2', a: ['t1', 'p'], b: ['tl', 't1'], c: '#1f9d57' }] }, async (a) => {
+    ok('the board opens, with every paper on it', (await a.js('return document.querySelectorAll(".item").length')) === broken.length + 2 && (await a.js('return document.querySelector("[data-id=keep]").innerText')) === 'here'); await shot(a, 'damaged');
+    ok('an event from 1969', (await a.js('return document.querySelector("[data-id=e2] .day").innerText')).replace(/\s+/g, ' ') === 'Sun 20 July 1969', await a.js('return document.querySelector("[data-id=e2]").innerText'));
+    ok('the good end of the damaged event is on the timeline', (await a.js('return [...document.querySelectorAll("[data-id=tl] .pin.point")].map((e) => e.dataset.f).join()')) === 'e1');
+    ok('what cannot be shown says so', (await a.js('return document.querySelector("[data-id=s1]").innerText')).includes('can’t be shown'));
+    await a.press('[data-id=keep]'); await a.press('#itembar [data-act=pin]'); let S = await a.S(); ok('and is still saved as it was', JSON.stringify(S.items.find((i) => i.id === 's1').text) === '{"b":2}' && S.yarns.length === 1, S.yarns);
+    await a.press('[data-id=s1] .content'); await a.press('#itembar [data-act=del]'); S = await a.S(); ok('and can be removed', !S.items.some((i) => i.id === 's1')); await a.key('z', { mods: 2 }); ok('and undo works', (await a.js('return document.querySelectorAll(".item").length')) === broken.length + 2);
+    a.logs.length = 0; // what could not be shown is written down there, rightly
+  });
+  const E = '//evil.invalid/share/', bad = `url(${E}c.png)`;
+  await part('a board that reaches out', { items: [at('e', 'event', 0, { text: 'x', day: d0(2), from: `<img id=pwn src="file:${E}a.png">`, to: '<b id=pwn2>1</b>', c: bad }), at('m', 'scrap', 1, { font: 'sans', text: `![x](${E}m.png)\n\n<img src="\\\\evil.invalid\\share\\n.png"><img srcset="${E}o.png 1x"><video poster="${E}p.png" src="${E}q.mp4"></video><p style="background:${bad}">p</p><p style="background:u\\72l(${E}r.png)">q</p>\n<table background="${E}t.png"><tr><td>1</td></tr></table>\n\n<style>body{background:${bad}}</style><svg><image href="${E}s.png" width="9" height="9"/></svg>` }),
+    at('s', 'sticky', 2, { text: 'x', c: bad }), at('c', 'card', 3, { text: 'x', c: bad }), at('g', 'scrap', 4, { font: 'sans', text: '![ok](data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=)\n\n$x^2$' })], yarns: [{ id: 'y', a: ['s', 'p'], b: ['c', 'p'], c: bad }] }, async (a) => {
+    await a.send('Network.enable'); await a.send('Page.enable'); await a.send('Page.reload'); await sleep(1500); const out = a.asked.filter((u) => /evil/.test(u)); ok('nothing on it reaches for another computer', a.asked.length > 3 && !out.length, out);
+    await a.js('const i = new Image(); i.src = "file:' + '//evil.invalid/share/z.png"; document.body.append(i)'); await sleep(300); ok('and the app itself would not let it', a.opened().some((l) => l[0] === 'refused' && l[1].endsWith('z.png')));
+    ok('text stays text', !(await a.js('return document.querySelector("#pwn, #pwn2")')) && (await a.js('return document.querySelectorAll("[data-id=g] img[src^=data]").length')) === 1 && (await a.js('return !!document.querySelector("[data-id=g] .katex")')));
+  });
+}
+
+/* ---------- days that end, and threads that are there already ---------- */
+await part('ends', { items: [base({ id: 'ev', type: 'event', x: 300, y: 80, w: 440, z: 2, text: 'Fair', day: d0(10), end: d0(12), c: '#1f9d57', f: [pin('p', 3, .5, .04)] }), base({ id: 'tl', type: 'timeline', x: 100, y: 480, w: 1100, show: 'today', f: [pin('own', 5, .024, .17)] }), base({ id: 'on', type: 'event', x: 900, y: 80, w: 300, z: 3, text: 'Going on', day: d0(-1), end: d0(2), small: true, c: '#2f7de1', f: [pin('p', 2, .5, .1)] })],
+  yarns: [{ id: 'a', a: ['ev', 'p'], b: ['tl', 'ev'], c: '#1f9d57' }, { id: 'b', a: ['on', 'p'], b: ['tl', 'on'], c: '#2f6fd1' }] }, async (a) => {
+  const ev = async () => { const i = (await a.S()).items.find((x) => x.id === 'ev'); return [i.day, i.end]; }, open = async () => { const h = await a.el('[data-id=ev] .day strong'); await a.click(h.cx, h.cy, 2); await sleep(150); }, into = async (name, text) => { await a.press(`.evf [name=${name}]`); await a.key('a', { mods: 2 }); await a.type(text); }, said = () => a.js('const t = document.querySelector("#toast"), s = t?.textContent || ""; t?.remove(); return s');
+  ok('what is still going on is not “earlier”', await a.js('return document.querySelectorAll("[data-id=tl] .pin.point").length === 2 && !document.querySelector(".tbefore")'));
+  await a.right('[data-id=tl] .pin.point[data-f=ev]'); await a.choose('Change the day'); await a.type(D.long(d0(20), '')); await enter(a); ok('another day keeps the length', (await ev()).join() === [d0(20), d0(22)].join(), await ev()); ok('and the card says until when, without a year', (await a.js('return document.querySelector("[data-id=ev] p").innerText')).trim() === 'until ' + D.long(d0(22), d0(22)));
+  await open(); await shot(a, 'ends'); await into('end', '8 jna'); await enter(a); ok('an end that cannot be read is said, and the old one stays', (await ev())[1] === d0(22) && (await said()).includes('8 jna'));
+  await open(); await into('day', D.long(d0(15), '')); await enter(a); ok('another first day in the form keeps the length too', (await ev()).join() === [d0(15), d0(17)].join(), await ev());
+  const y = +T.slice(0, 4) + 1; await open(); await into('day', `28 december ${y}`); await into('end', '2 jan'); await enter(a); ok('over New Year', (await ev()).join() === `${y}-12-28,${y + 1}-01-02`, await ev());
+  await open(); await into('end', `1 december ${y}`); await enter(a); ok('an end before the beginning is said', (await ev())[1] === `${y + 1}-01-02` && (await said()).includes('before'), await ev());
+  await open(); await into('end', ''); await enter(a); ok('and it can be taken away', (await ev())[1] === undefined);
+  await a.press('[data-add=yarn]'); const f = await a.el('[data-id=ev] .pin'), t = await a.el('[data-id=tl] .pin.point[data-f=ev]'); await a.dragTo([f.cx, f.cy], [t.cx, t.cy]); ok('a card tied to its own point again gets no second thread', (await a.S()).yarns.length === 2, (await a.S()).yarns);
+});
+
 /* ---------- 8: the board card ---------- */
 {
   const H = home(), B0 = path.join(H.h, 'board'), cfg = () => JSON.parse(fs.readFileSync(path.join(H.h, 'ud', 'config.json'), 'utf8')), read = (d) => JSON.parse(fs.readFileSync(path.join(H.h, d, 'board.json'), 'utf8')).S, brd = (S) => S.items.find((i) => i.type === 'board');
@@ -178,7 +220,7 @@ await part('dates', {}, async (a) => {
     await sleep(500); let S = read('board'), c = brd(S);
     await a.press('[data-id=ph]'); await a.press('#itembar [data-act=pin]'); await sleep(500); S = read('board'); c = brd(S); ok('named after the board', c?.text === 'board' && c.named === 'board' && c.y + 200 < 420, c);
     await a.key('z', { mods: 2 }); await a.key('z', { mods: 2 }); await a.key('z', { mods: 2 }); ok('undo does not take it away', (await title(a)) === 'board');
-    await a.right('.item.board'); await sleep(250); ok('the settings of the board', (await a.menu('Change the name')) && (await a.menu('Picture behind it')) && (await a.menu('Felt'))); await shot(a, 'board-menu');
+    await a.right('.item.board'); await a.until('document.querySelector(".glassmenu")'); ok('the settings of the board', (await a.menu('Change the name')) && (await a.menu('Picture behind it')) && (await a.menu('Felt'))); await shot(a, 'board-menu');
     await a.choose('Felt'); await sleep(600); ok('felt', (await a.js('return getComputedStyle(document.querySelector("#viewport")).backgroundColor')) === 'rgb(146, 171, 82)' && brd(read('board')).back === 'felt'); await shot(a, 'felt-board');
     await a.key('z', { mods: 2 }); await sleep(300); ok('undo brings the cork back', (await a.js('return getComputedStyle(document.querySelector("#viewport")).backgroundColor')) === 'rgb(185, 138, 90)'); await a.key('y', { mods: 2 }); await sleep(300);
     await a.press('.item.board h1'); await a.key('Delete'); await a.key('d', { mods: 2 }); S = await a.js('return document.querySelectorAll(".item.board").length'); ok('it cannot be thrown away or copied', S === 1);
@@ -192,10 +234,27 @@ await part('dates', {}, async (a) => {
     c = brd(read('What Why how')); ok('a picture behind it, pale', !!c.pic && fs.existsSync(path.join(H.h, 'What Why how', 'assets', c.pic + '.jpg')) && (await a.js('return getComputedStyle(document.querySelector(".bcard img")).opacity')) === '0.3', c); await shot(a, 'board-pic');
     fs.mkdirSync(path.join(H.h, 'Taken')); await a.press('#chip'); await a.press('.brow.cur [data-b=rename]'); await a.key('a', { mods: 2 }); await a.type('Taken'); await enter(a); await sleep(700); ok('from the list of boards, and a name that is taken gets a number', (await title(a)) === 'Taken' && fs.existsSync(path.join(H.h, 'Taken 2', 'board.json')) && !fs.readdirSync(path.join(H.h, 'Taken')).length, fs.readdirSync(H.h));
   }, { home: H.h, env: { CORK_VAULT: '' }, before: () => boards([B0]) });
-  fs.renameSync(path.join(H.h, 'Taken 2'), path.join(H.h, 'Renamed outside')); boards([path.join(H.h, 'Renamed outside')]);
+  if (fs.existsSync(path.join(H.h, 'Taken 2'))) fs.renameSync(path.join(H.h, 'Taken 2'), path.join(H.h, 'Renamed outside')); boards([path.join(H.h, 'Renamed outside')]);
   if (!only || 'board card again'.includes(only)) {
     console.log('\nboard card again'); const a = await app(null, null, { home: H.h, w: 1500, h: 940, env: { CORK_VAULT: '' } }); await sleep(400);
     ok('a folder renamed somewhere else gives the board its name', (await title(a)) === 'Renamed outside'); ok('the background is still there', (await a.js('return getComputedStyle(document.querySelector("#viewport")).backgroundColor')) === 'rgb(146, 171, 82)'); await a.stop();
+  }
+  {
+    const N = home(), dir = (n) => path.join(N.h, n), conf = () => JSON.parse(fs.readFileSync(path.join(N.h, 'ud', 'config.json'), 'utf8')), S = (n) => JSON.parse(fs.readFileSync(path.join(dir(n), 'board.json'), 'utf8')).S;
+    const only1 = () => { fs.mkdirSync(path.join(N.h, 'ud'), { recursive: true }); fs.writeFileSync(path.join(N.h, 'ud', 'config.json'), JSON.stringify({ win: { width: 1500, height: 940 }, boards: [dir('board')], current: dir('board'), settings: { root: N.h } })); };
+    await part('names of boards', {}, async (a) => {
+      const write = async (text, end = () => enter(a)) => { const h = await a.el('.item.board h1'); await a.click(h.cx, h.cy, 2); await a.key('a', { mods: 2 }); await a.type(text); await end(); await sleep(600); };
+      await write('Oops', () => a.key('Escape')); ok('Escape leaves the name as it was', (await title(a)) === 'board' && fs.existsSync(dir('board')));
+      if (process.platform !== 'win32') { fs.chmodSync(N.h, 0o555); await write('Thesis'); ok('a folder that may not be renamed', (await title(a)) === 'Thesis' && fs.existsSync(dir('board'))); fs.chmodSync(N.h, 0o755); await write('Thesis'); ok('gets its name when asked again', fs.existsSync(dir('Thesis')) && !fs.existsSync(dir('board'))); } else await write('Thesis');
+      const h = await a.el('.item.board h1'); await a.click(h.cx, h.cy, 2); await a.key('a', { mods: 2 }); await a.type('Second thoughts'); fs.mkdirSync(dir('Other'), { recursive: true });
+      await a.js('window.desk.call("new", "What? Why: how")').catch(() => {}); await sleep(1800); ok('a name that was being typed is kept when the board is left', fs.existsSync(dir('Second thoughts')) && S('Second thoughts').items.find((i) => i.type === 'board').text === 'Second thoughts', fs.readdirSync(N.h));
+      await a.until('window.__ready === true'); ok('a new board is called what was typed', (await title(a)) === 'What? Why: how' && conf().current.endsWith('What Why how'), [await title(a), conf().current]);
+    }, { home: N.h, env: { CORK_VAULT: '' }, before: only1 });
+    fs.rmSync(N.h, { recursive: true, force: true });
+    await part('a card from a newer Corkboard', { items: [base({ id: 'nb', type: 'board', format: 9, x: 100, y: 60, w: 700, text: 'Later', named: 'board' })] }, async (a) => {
+      await a.press('#chip'); await a.press('.brow.cur [data-b=rename]'); await a.key('a', { mods: 2 }); await a.type('Renamed'); await enter(a); await sleep(1500); ok('the board can still be renamed', fs.existsSync(dir('Renamed')), fs.existsSync(N.h) && fs.readdirSync(N.h));
+    }, { home: N.h, env: { CORK_VAULT: '' }, before: only1 });
+    fs.rmSync(N.h, { recursive: true, force: true });
   }
   await part('two board cards', { items: [base({ id: 'b1', type: 'board', x: 100, y: 100, w: 700, text: 'One', named: 'board' }), base({ id: 'b2', type: 'board', x: 100, y: 400, w: 700, text: 'Two', named: 'board' })] }, async (a) => {
     ok('only one stays, the other becomes a title card', (await a.js('return document.querySelectorAll(".item.board").length + " " + document.querySelector("[data-id=b2]").className')).startsWith('1 item card') && (await title(a)) === 'One');

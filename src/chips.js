@@ -1,5 +1,5 @@
 // File and folder chiplets: they say that something exists, take pins and threads, and open it on a double-click.
-import { kindOf, title } from './kinds.mjs';
+import { kindOf, extOf, title } from './kinds.mjs';
 import { chipIcon, folderIcon } from './chip-icons.mjs';
 import { esc } from './mode.js';
 
@@ -44,10 +44,11 @@ async function open(it, asProject = !!it.project) {
 }
 async function programs(it, heading = 'Open with') {
   const project = !!it.project, list = (await ask('programs', project)) || [], now = await ask('programFor', it.to, project);
-  const kind = project ? 'All projects' : `All files like this (${kindOf(it.to).tag || 'no ending'})`;
-  const pick = (id, name) => [{ title: name }, { label: 'Only this one', act: () => use(id, false) }, { label: kind, act: () => use(id, true) }];
+  const ext = extOf(it.to), kind = project ? 'All projects' : ext ? `All .${ext} files` : `All files called ${title(it.to)}`;
+  // A program picked by hand could be one that runs scripts, so for scripts it is only ever used for the one it was picked for.
+  const pick = (id, name, own) => [{ title: name }, { label: 'Only this one', act: () => use(id, false) }, ...(own && !project && kindOf(it.to).runs ? [] : [{ label: kind, act: () => use(id, true) }])];
   const use = async (id, all) => { const n = await ask('setProgram', it.to, id, all, project); if (n === undefined || n === null) return; await open(it); tell(it.id); };
-  return [{ title: heading }, ...list.map((p) => ({ label: p.name, on: p.name === now, sub: () => pick(p.id, p.name) })), null, { label: 'Another program…', sub: () => pick('other', 'Another program') },
+  return [{ title: heading }, ...list.map((p) => ({ label: p.name, on: p.name === now, sub: () => pick(p.id, p.name, p.own) })), null, { label: 'Another program…', sub: () => pick('other', 'Another program', true) },
     ...(project ? [] : [{ label: 'What the computer uses', on: !now, sub: () => pick(null, 'What the computer uses') }])];
 }
 /** Says in the hint under the pointer where a chiplet leads and what opens it. */
@@ -79,9 +80,10 @@ async function reel(it) {
 async function toChip(it) {
   const { id, from } = it, link = { to: from, name: title(from) }, now = B.byId(id); if (!now) return;
   B.batch(() => { const c = add(link, [now.x + now.w / 2, now.y + 40]); B.moveYarn(now, c); B.takeOff(now.id); });
+  say('Only a chiplet now. Ctrl+Z brings the paper back, with what you wrote on it.');
 }
 async function find(it) {
-  const others = B.S().items.filter((o) => isChip(o) && state.get(o.to) === 'gone').map((o) => o.to), moved = (await ask('find', it.to, others)) || {};
+  const others = B.S().items.filter((o) => isChip(o) && state.get(o.to) === 'gone').map((o) => o.to), moved = (await ask('find', it.to, others, it.type === 'folder')) || {};
   let n = 0;
   for (const o of B.S().items) if (isChip(o) && moved[o.to]) { if (o.text === title(o.to)) o.text = title(moved[o.to]); o.to = moved[o.to]; state.set(o.to, 'ok'); fit(o); B.renderItem(o); n++; }
   if (n) { B.drawYarn(); B.commit(); if (n > 1) say(`Found ${n} that had moved together.`); }
@@ -100,6 +102,11 @@ function menu(it) {
   ];
 }
 const type = {
+  mend(it) { // what was read from a file may be anything
+    if (typeof it.to !== 'string') it.to = '';
+    if (typeof it.text !== 'string' || !it.text) it.text = title(it.to) || 'File';
+    if ('note' in it && typeof it.note !== 'string') { if (Number.isFinite(it.note)) it.note = String(it.note); else delete it.note; }
+  },
   format: 1, tilt: 3, menu, open: (it) => open(it),
   body: (it) => `<div class="chip">${it.type === 'folder' ? folderIcon(it.project) : chipIcon(kindOf(it.to || it.text))}<div><b class="cname f-${it.font === 'mono' ? 'mono' : 'plain'}">${esc(it.text)}</b><span class="cnote">${esc((it.note || '').slice(0, NOTE_MAX))}</span></div>${it.copy ? '<i class="ccopy">copy</i>' : ''}</div>`,
   bar: (it) => ['plain', 'mono'].map((f) => `<button data-act="cfont" data-v="${f}" class="f-${f}${(it.font === 'mono') === (f === 'mono') ? ' on' : ''}">${f === 'mono' ? 'Mono' : 'Plain'}</button>`).join('') + '<i class="sep"></i><button data-act="cnote">Note</button><i class="sep"></i>',

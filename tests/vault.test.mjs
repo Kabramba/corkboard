@@ -88,3 +88,8 @@ test('saveNow tells saved and unchanged from refused', () => {
   assert.equal(v.saveNow(board(1)), true);
   assert.throws(() => v.saveNow(board(2)), 'a missing folder is reported');
 });
+test('a board that is emptied is kept as it was, whatever the card with its name does', () => {
+  const dir = tmp(), v = openVault(dir), card = { id: 'b', type: 'board', x: 0, y: 0, w: 9 }, board = (...items) => JSON.stringify({ S: { items: [card, ...items], yarns: [] }, V: null });
+  v.load(); v.save(board({ id: 'a', type: 'sticky', x: 0, y: 0, w: 9, text: 'mine' })); v.save(board({ id: 'a', type: 'sticky', x: 0, y: 0, w: 9, text: 'mine, longer' })); v.save(board());
+  const kept = fs.readdirSync(path.join(dir, 'backups')).map((f) => fs.readFileSync(path.join(dir, 'backups', f), 'utf8')); assert.ok(kept.some((j) => j.includes('mine, longer'))); fs.rmSync(dir, { recursive: true, force: true });
+});

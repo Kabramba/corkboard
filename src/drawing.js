@@ -199,13 +199,13 @@ export function initDrawing(board) {
   }
 
   /* ---------- drawings from elsewhere, and copies for elsewhere ---------- */
-  async function place(list, pos) { // one sheet for each drawing, side by side
+  async function place(list, pos, more = {}) { // one sheet for each drawing, side by side
     let n = 0;
     for (const d of list) {
       const b = d.bounds || [0, 0, 200, 140], pad = 24, rect = [Math.floor(b[0] - pad), Math.floor(b[1] - pad), Math.ceil(b[2] - b[0] + 2 * pad), Math.ceil(b[3] - b[1] + 2 * pad)];
       const k = Math.min(1, 900 / rect[2], 900 / rect[3]), src = await call('put', 'excalidraw', enc.encode(JSON.stringify(await lighten(d.scene, d.files))));
       const c = pos || board.toWorld(board.size()[0] / 2, board.size()[1] / 2 - 40);
-      mend(add('white', { size: [rect[2] * k, rect[3] * k], props: { src, rect, stale: true } }, [c[0] + n * 60, c[1] + n * 40])); n++;
+      mend(add('white', { size: [rect[2] * k, rect[3] * k], props: { src, rect, stale: true, ...more } }, [c[0] + n * 60, c[1] + n * 40])); n++;
     }
     restill();
     return n > 0;
@@ -220,7 +220,7 @@ export function initDrawing(board) {
     }
     return lost;
   }
-  async function takeFile(file, pos) {
+  async function takeFile(file, pos, from) {
     if (/\.excalidrawlib$/i.test(file.name)) {
       try {
         const items = (await roomLib()).readLibrary(await file.text()), name = file.name.replace(/\.excalidrawlib$/i, ''), have = await icons();
@@ -239,7 +239,7 @@ export function initDrawing(board) {
       const list = await (await studioLib()).importFile(file);
       for (const d of list) d.files = inline(d.files);
       const raw = await file.text().then(JSON.parse).catch(() => null), lost = raw ? await findPictures(list, raw) : 0;
-      const put = await place(list.length > 1 ? await choose(file.name, list) : list, pos);
+      const put = await place(list.length > 1 ? await choose(file.name, list) : list, pos, from);
       if (lost) board.toast('Some pictures in this drawing are kept elsewhere and could not be found.');
       return put || list.length > 1;
     } catch (e) {

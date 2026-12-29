@@ -148,7 +148,8 @@ const guard = (fn) => (...a) => {
 const renamed = new Map(); // where the open board was before it got another name: what is still on its way there belongs here
 const here = (dir) => dir === vault.dir || renamed.get(dir) === vault.dir;
 const saveTo = (dir, json) => (here(dir) ? vault.save(json) : false);
-ipcMain.handle('vault:load', guard(() => vault.load()));
+const called = new Map(); // new boards → what was typed for them, which a folder cannot always be called
+ipcMain.handle('vault:load', guard(() => ({ ...vault.load(), called: called.get(vault.dir) })));
 ipcMain.on('vault:save', guard((e, dir, json) => saveTo(dir, json)));
 ipcMain.on('vault:saveSync', (e, dir, json) => { guard(() => saveTo(dir, json))(); e.returnValue = true; });
 ipcMain.handle('vault:saveNow', (e, dir, json) => { // the page decides what to say when this fails
@@ -201,7 +202,7 @@ let exportPath = null, awake = null;
 const picturesDir = () => { for (const k of ['pictures', 'documents', 'home']) try { return app.getPath(k); } catch { /* the next one */ } return os.homedir(); };
 const api = {
   state,
-  new: async (name) => { await moveOn(() => { const dir = freshDir(cfg.settings.root, name); fs.mkdirSync(dir, { recursive: true }); switchTo(dir); }); return state(); },
+  new: async (name) => { await moveOn(() => { const dir = freshDir(cfg.settings.root, name); fs.mkdirSync(dir, { recursive: true }); called.set(dir, name.trim().slice(0, 80)); switchTo(dir); }); return state(); },
   open: async () => {
     const r = await dialog.showOpenDialog(win, { title: 'Open a board folder', defaultPath: cfg.settings.root, properties: ['openDirectory', 'createDirectory'] });
     if (!r.canceled && r.filePaths[0] && r.filePaths[0] !== vault.dir) await moveOn(() => switchTo(r.filePaths[0]));
@@ -305,6 +306,13 @@ function showWindow() {
   const w = win;
   // This window only ever shows the board. A form or an image map in someone else's note would otherwise take it, and everything it can reach, to a web page.
   w.webContents.on('will-navigate', (e) => { if (e.url !== w.webContents.getURL()) e.preventDefault(); });
+  // Nor does it fetch files from another computer: Windows would introduce itself there with the owner's name and password.
+  w.webContents.session.webRequest.onBeforeRequest({ urls: ['file://*/*'] }, (d, answer) => {
+    const host = URL.canParse(d.url) ? new URL(d.url).host : '', own = [__dirname, vault?.dir].map((p) => (p ? pathToFileURL(p).host : '')); // the board, or Corkboard itself, may live on a network drive
+    const cancel = host !== '' && !own.includes(host);
+    if (cancel && TEST) noted('refused', d.url);
+    answer({ cancel });
+  });
   let safe = false, asking = false;
   w.webContents.on('did-start-navigation', (e) => { if (e.isMainFrame && !e.isSameDocument) pageReady = false; });
   w.webContents.on('render-process-gone', (e, d) => { // the page died: open the board again from disk, but never in a loop

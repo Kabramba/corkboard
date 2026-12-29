@@ -1,5 +1,5 @@
 // To-dos, events and dates: papers with a day on them. Each one is itself; a timeline only shows them.
-import { today, long, by, short, countdown, nextTime, parseDay, parseTime, monthOf, weekday, isDay } from './days.mjs';
+import { today, num, addDays, long, by, short, countdown, nextTime, parseDay, parseTime, monthOf, weekday, isDay } from './days.mjs';
 import { googleUrl, icsFile, readIcs, REPEAT, REMIND } from './gcal.mjs';
 import { dayField, pickDay, closeMonth } from './month.js';
 import { wide } from './chips.js';
@@ -12,6 +12,10 @@ const TINTS = [3, 2, 0, 1, 5]; // the board's pin colours, for events and dates
 export const stateOf = (it) => (Object.hasOwn(STATES, it.state) ? it.state : 'todo');
 /** The day a card stands on: of something that repeats, the next one. */
 export const dayOf = (it, t = now) => (!isDay(it.day) ? null : it.type === 'event' ? nextTime(it, t) : it.day);
+/** The last day of an event that takes several, or nothing. */
+export const lastOf = (it, t = now) => (it.type === 'event' && isDay(it.day) && it.end > it.day ? addDays(dayOf(it, t), num(it.end) - num(it.day)) : undefined);
+/** Another first day. What takes several days keeps its length. */
+export function shift(it, day) { if (it.end && isDay(it.day)) it.end = addDays(it.end, num(day) - num(it.day)); it.day = day; }
 /** The pin that goes with a card, as a number of the board's pin colours. */
 export const pinOf = (it) => (it.type === 'task' ? STATES[stateOf(it)][1] : Math.max(0, B.PINS.indexOf(it.c)));
 
@@ -34,13 +38,24 @@ function recolour(it, fn) {
   for (const y of B.S().yarns) if (y.c === B.YARNS[THREAD[was]] && (y.a?.[1] === it.id || y.b?.[1] === it.id) && (y.a[0] === it.id || y.b[0] === it.id)) y.c = B.YARNS[THREAD[now]];
 }
 export const setState = (id, s) => change(id, (it) => recolour(it, (i) => { i.state = s; }));
-export const setDay = (id, day) => change(id, (it) => { if (!day) delete it.day; else { if (it.end) { const n = isDay(it.end) && it.end > day ? it.end : null; if (n) it.end = n; else delete it.end; } it.day = day; } if (it.type === 'task') it.w = Math.max(it.w, Math.round(lineOf(it))); });
+export const setDay = (id, day) => change(id, (it) => { if (!day) delete it.day; else shift(it, day); if (it.type === 'task') it.w = Math.max(it.w, Math.round(lineOf(it))); });
 const rectOf = (it, part) => (B.els.get(it.id).querySelector(part) || B.els.get(it.id)).getBoundingClientRect();
 /** Asks for the day of a card, beside the card. Resolves to the day, or to nothing when it was not given. */
 export async function askDay(it, part = '.tday', none) { const { id } = it, d = await pickDay(rectOf(it, part), it.day, { none }); if (d !== undefined) setDay(id, d); return d; }
 const put = (it, k, v) => { if (v) it[k] = v; else delete it[k]; };
 /** A new one is only kept once something was written on it. */
 const drop = (it) => B.takeOff(it.id);
+
+/** What was read from a file may be anything. What a card cannot be drawn with is put right or left out, the rest stays as it was. */
+const mend = (it) => {
+  if (typeof it.text !== 'string') it.text = Number.isFinite(it.text) ? String(it.text) : '';
+  for (const k of ['note', 'place', 'people', 'link', 'repeat']) if (k in it && typeof it[k] !== 'string') delete it[k];
+  for (const k of ['from', 'to']) if (k in it && !/^([01]\d|2[0-3]):[0-5]\d$/.test(it[k])) delete it[k];
+  if ('day' in it && !isDay(it.day)) delete it.day;
+  if (it.type !== 'task') it.day ||= now;
+  if ('end' in it && !(isDay(it.end) && it.end > it.day)) delete it.end;
+  if ('big' in it && !(it.big > 0)) delete it.big;
+};
 
 /* ---------- to-dos ---------- */
 const lineOf = (it) => 172 + (dayOf(it) ? wide(byWords(dayOf(it)), '700 14.5px Excalifont') : 0) + (it.note ? 27 : 0); // what stands under the words
@@ -54,7 +69,7 @@ function writeNote(it) {
   B.fill(it, box, `<textarea class="line" name="note" placeholder="Notes" maxlength="20000" spellcheck="false">${esc(it.note || '')}</textarea>`, (i, n) => { put(i, 'note', n.querySelector('textarea').value.trim()); i.w = Math.max(i.w, Math.round(lineOf(i))); });
 }
 const task = {
-  format: 1, tilt: 3, def: { w: 230, state: 'todo' },
+  mend, format: 1, tilt: 3, def: { w: 230, state: 'todo' },
   body(it) {
     const s = stateOf(it), day = dayOf(it);
     return `<div class="todo is-${s}"><i class="box" data-do="box">${line('M7 16L13 22L24 8', '0 0 30 30')}</i><div><b class="tname">${esc(it.text)}</b><div class="tmeta"><i class="state" data-do="state">${STATES[s][0].toLowerCase()}</i>${
@@ -89,12 +104,11 @@ function recall(it, on) {
   if (on) { it.big = it.w; it.small = true; it.w = Math.round(Math.min(it.w, Math.max(200, 82 + FOLDED + wide(it.text, '700 21px Lora')))); } else { it.w = it.big > 0 ? it.big : 440; delete it.big; delete it.small; }
 }
 function timeWords(it) {
-  const until = it.end > it.day ? long(nextEnd(it), now) : '';
+  const last = lastOf(it), until = last ? long(last, dayOf(it)) : ''; // the year only when it is another one
   if (!it.from) return until && `until ${until}`;
   if (!it.to) return it.from + (until && ` until ${until}`);
   return `${it.from} to ${it.to}${until ? ` on ${until}` : it.to <= it.from ? ' the next day' : ''}`;
 }
-const nextEnd = (it) => { const d = dayOf(it), n = (Date.parse(it.end) - Date.parse(it.day)) / 86400000; return new Date(Date.parse(d) + n * 86400000).toISOString().slice(0, 10); };
 const safeLink = (v) => (/^https?:\/\/\S+$/i.test(v || '') ? v : '');
 const linkWords = (v) => { try { const u = new URL(v); return u.host.replace(/^www\./, '') + (u.pathname.length > 1 ? u.pathname : ''); } catch { return v; } };
 const row = (icon, html) => (html ? `<p>${line(I[icon])}<span>${html}</span></p>` : '');
@@ -111,29 +125,33 @@ function writeEvent(it, fresh) {
     ${lab('place', field(it, 'place', 'Where?'))}${lab('people', field(it, 'people', 'With whom?'))}${lab('link', field(it, 'link', 'A link'))}
     ${lab('bell', select('remind', 'No reminder', REMIND, it.remind))}${lab('again', select('repeat', 'Once', REPEAT, it.repeat))}
     <textarea class="line" name="note" placeholder="Notes" maxlength="20000" spellcheck="false">${esc(it.note || '')}</textarea></div>`, (i, n) => {
-    const v = values(n), day = readDay(i, v('day')), end = parseDay(v('end')), from = parseTime(v('from')), to = parseTime(v('to'));
+    const v = values(n), day = readDay(i, v('day')), from = parseTime(v('from')), to = parseTime(v('to'));
     if (fresh && !v('text') && !['place', 'people', 'link', 'note', 'from'].some(v)) return drop(i);
-    i.text = v('text') || i.text || 'Event'; i.day = day;
+    i.text = v('text') || i.text || 'Event'; shift(i, day);
+    if (v('end') !== n.querySelector('[name=end]').was) { // read from the first day on: “2 jan” after 28 December is next year's
+      const end = parseDay(v('end'), day);
+      if (!v('end') || end === day) delete i.end; else if (end > day) i.end = end; else B.toast(end ? `${long(end, day)} is before the first day, so the last one stays as it was.` : `“${v('end')}” is not a day Corkboard can read, so the last one stays as it was.`);
+    }
     if (v('from') && !from) B.toast(`“${v('from')}” is not a time Corkboard can read. Write it like 20:00.`);
-    put(i, 'end', end > day && end); put(i, 'from', from || (v('from') && i.from)); put(i, 'to', i.from && (to || (v('to') && i.to)));
+    put(i, 'from', from || (v('from') && i.from)); put(i, 'to', i.from && (to || (v('to') && i.to)));
     for (const k of ['place', 'people', 'note', 'repeat']) put(i, k, v(k));
     const link = v('link'); put(i, 'link', !link || /^[a-z]+:/i.test(link) || !/^[\w-]+(\.[\w-]+)+/.test(link) ? link : 'https://' + link);
     if (v('remind') === '') delete i.remind; else i.remind = +v('remind');
     if (folded) fold(i, true);
   });
-  for (const k of ['day', 'end']) dayField(node.querySelector(`[name=${k}]`), it[k]);
+  for (const k of ['day', 'end']) { const f = node.querySelector(`[name=${k}]`); dayField(f, it[k]); f.was = f.value; }
   grow(node.querySelector('textarea'));
 }
 function grow(ta) { const fit = () => { ta.style.height = '0'; ta.style.height = Math.max(ta.scrollHeight, 30) + 'px'; B.drawYarn(); }; fit(); ta.addEventListener('input', fit); }
 const tints = (it) => TINTS.map((n) => `<button class="swatch${it.c === B.PINS[n] ? ' on' : ''}" data-act="tint" data-v="${n}" style="--c:${B.PINS[n]}" title="Colour"></button>`).join('') + '<i class="sep"></i>';
 const tint = (it, b) => { if (b.dataset.act !== 'tint') return false; change(it.id, (i) => recolour(i, (j) => { j.c = B.PINS[b.dataset.v]; })); return true; };
 const event = {
-  format: 1, tilt: 3, def: { w: 440 }, bar: tints, act: tint,
+  mend, format: 1, tilt: 3, def: { w: 440 }, bar: tints, act: tint,
   body(it) {
     const day = dayOf(it) || now, n = +day.slice(8), btn = `<i class="fold" data-do="fold" title="${it.small ? 'Show everything' : 'Minimise'}">${line(it.small ? 'M7 12h10M12 7v10' : 'M7 12h10')}</i>`;
     if (it.small) return `${btn}<div class="sm"><div class="day"><strong>${n}</strong><i>${monthOf(day).slice(0, 3)}</i></div><h2>${esc(it.text)}</h2></div>`;
     const link = safeLink(it.link), year = day.slice(0, 4) === now.slice(0, 4) || by(day, now) === long(day, day) ? '' : ' ' + day.slice(0, 4);
-    return `${btn}<div class="ev"><div class="day"><b>${weekday(day).slice(0, 3)}</b><strong>${n}</strong><i>${monthOf(day)}${year}</i></div><div><h2>${esc(it.text)}</h2>${row('time', timeWords(it))}${row('place', esc(it.place || ''))}${row('people', esc(it.people || ''))}${
+    return `${btn}<div class="ev"><div class="day"><b>${weekday(day).slice(0, 3)}</b><strong>${n}</strong><i>${monthOf(day)}${year}</i></div><div><h2>${esc(it.text)}</h2>${row('time', esc(timeWords(it)))}${row('place', esc(it.place || ''))}${row('people', esc(it.people || ''))}${
       row('link', link ? `<a href="${esc(link)}">${esc(linkWords(link))}</a>` : esc(it.link || ''))}${row('bell', REMIND[it.remind] || '')}${row('again', REPEAT[it.repeat] || '')}${it.note ? `<div class="nt">${esc(it.note)}</div>` : ''}</div></div>`;
   },
   tap(it, node) { if (node.closest?.('[data-do=fold]')) change(it.id, (i) => fold(i, !i.small)); },
@@ -153,7 +171,7 @@ function writeDate(it, fresh) {
   if (fresh) day.addEventListener('picked', () => node.querySelector('[name=text]').focus());
 }
 const date = {
-  format: 1, tilt: 3, def: { w: 226 }, bar: tints, act: tint, open: (it) => writeDate(it),
+  mend, format: 1, tilt: 3, def: { w: 226 }, bar: tints, act: tint, open: (it) => writeDate(it),
   body(it) {
     const day = dayOf(it) || now, year = day.slice(0, 4) === now.slice(0, 4) || Math.abs(Date.parse(day) - Date.parse(now)) < 183 * 864e5 ? '' : `<small>${day.slice(0, 4)}</small>`;
     return `<div class="dt"><div class="mo"><i></i><i></i>${monthOf(day)}${year}</div><strong>${+day.slice(8)}</strong>${it.text ? `<h2>${esc(it.text)}</h2>` : ''}${it.count === false ? '' : `<div class="cd">${countdown(day, now)}${RING}</div>`}</div>`;

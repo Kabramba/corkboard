@@ -64,7 +64,8 @@ function openVault(DIR) {
     if (json === lastJson || !valid(json)) return false;
     atomicWrite(BOARD, json);
     atomicWrite(BAK, json); // a second, separately written copy of the same state
-    const emptied = lastJson && !JSON.parse(json).S.items.length && JSON.parse(lastJson).S.items.length;
+    const papers = (j) => JSON.parse(j).S.items.filter((i) => i?.type !== 'board').length; // the board's own card is always there
+    const emptied = lastJson && !papers(json) && papers(lastJson);
     if (emptied) snapshot(lastJson); // never let "everything deleted" be the only copy
     lastJson = json;
     if (Date.now() - lastSnap > SNAP_EVERY) snapshot(json);

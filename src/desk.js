@@ -80,8 +80,9 @@ export async function initDesk(opts) {
     if (act === 'new') { const name = await ask('Name the new board', '', 'Create'); if (name) { flush(); apply(await desk.call('new', name)); } return; }
     if (act === 'rename') {
       const name = await ask('Rename board', APP.boards.find((b) => b.path === dir).name, 'Rename');
-      if (name && dir === APP.current && retitle) retitle(name); // the open board keeps its place, and its card changes along
-      else if (name) { flush(); apply(await desk.call('rename', dir, name)); }
+      if (!name) return;
+      // The open board keeps its place, and its card changes along.
+      if (dir !== APP.current || !retitle || (await retitle(name)) === false) { flush(); apply(await desk.call('rename', dir, name)); }
       return;
     }
     if (act === 'forget') {

@@ -3,7 +3,7 @@
 import { layout, dayAt, roomFor } from './line.mjs';
 import { today, num, addDays, long, short } from './days.mjs';
 import { membersOf, withoutDead } from './model.mjs';
-import { DATED, STATES, THREAD, dayOf, pinOf, stateOf, setState, setDay, askDay, make } from './cards.js';
+import { DATED, STATES, THREAD, dayOf, lastOf, shift, pinOf, stateOf, setState, setDay, askDay, make } from './cards.js';
 import { wide } from './chips.js';
 import { esc } from './mode.js';
 
@@ -27,7 +27,7 @@ function pointsOf(tl) {
   for (const id of membersOf(B.S().yarns, tl.id)) {
     const c = B.byId(id), day = isDated(c) && dayOf(c); if (!day) continue;
     const name = c.text || (c.type === 'date' ? '' : 'Event'), box = c.type === 'task', state = box ? stateOf(c) : '';
-    out.push({ id, day, name, box, state, pin: pinOf(c), up: above(tl, c), wide: Math.ceil(Math.max(name && wide(name, '17px Excalifont'), wide(short(day), '14px Excalifont'))) + 2 });
+    out.push({ id, day, last: lastOf(c), name, box, state, pin: pinOf(c), up: above(tl, c), wide: Math.ceil(Math.max(name && wide(name, '17px Excalifont'), wide(short(day), '14px Excalifont'))) + 2 });
   }
   return out;
 }
@@ -151,16 +151,14 @@ function press(e, tl, el, target) {
   });
   return true;
 }
-/** Another first day; an event of several days keeps its length. */
-function shift(c, day) { if (c.end) c.end = addDays(c.end, num(day) - num(c.day)); c.day = day; }
-
 const timeline = {
   format: 1, tilt: 0, def: { w: 900, show: 'all' }, body: face, drawn: pins, press,
   tied(tl, y, end) { // a card's own pin on the timeline's own pin: the card takes its place
-    const from = y[end === 'a' ? 'b' : 'a'], card = B.byId(from[0]);
+    const from = y[end === 'a' ? 'b' : 'a'], card = B.byId(from[0]), S = B.S();
+    if (card && y[end][1] === card.id && S.yarns.some((o) => o !== y && isTie(o, tl.id, card.id))) { S.yarns = S.yarns.filter((o) => o !== y); return; } // its own point: it is tied to that already
     if (!isDated(card) || !card.f.some((f) => f.id === from[1]) || !tl.f.some((f) => f.id === y[end][1])) return;
     if (dayOf(card)) return join(tl, card, y);
-    B.S().yarns = B.S().yarns.filter((o) => o !== y); putOn(tl.id, card.id);
+    S.yarns = S.yarns.filter((o) => o !== y); putOn(tl.id, card.id);
   },
   open(tl, e) { const id = e?.target.closest('[data-point]')?.dataset.point; if (id) visit(id); },
   resize(e, tl) {
