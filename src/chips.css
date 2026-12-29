@@ -105,3 +105,20 @@ body.timing, body.timing * { cursor: ew-resize !important; }
 .bcard { position: relative; display: grid; place-items: center; height: calc(var(--w) * .263); overflow: hidden; }
 .bcard img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .3; }
 .bcard h1 { position: relative; width: 92%; margin: 0; padding: 0; border: 0; font: 700 1em/1.25 var(--serif); letter-spacing: -.02em; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* what is in Google Calendar */
+.gmark { cursor: pointer; } .gmark svg { display: block; width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.event .gmark { position: absolute; right: 14px; bottom: 11px; color: var(--deep); } .gmark:hover { color: #2b2622; }
+.sm small { display: block; margin-top: 3px; font: 14px/1.2 var(--hand); color: #b63d30; }
+.gmark.off, .ev a.off { color: #85786a; opacity: .75; text-decoration-style: dashed; } .gmark.off svg { stroke-dasharray: 3 3.4; }
+.gpick { right: 16px; top: 60px; max-width: calc(100vw - 32px); max-height: calc(100vh - 170px); display: flex; flex-direction: column; padding: 11px 9px 8px; overflow: hidden; }
+.gpick .mtype { flex: none; margin: 0 2px 6px; width: calc(100% - 4px); }
+.glist { overflow-y: auto; min-height: 60px; scrollbar-width: thin; scrollbar-color: rgba(255, 240, 218, .28) transparent; } .glist p { margin: 18px 12px; opacity: .7; }
+.glist h5 { margin: 9px 12px 3px; }
+.glist button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 6px 12px; border-radius: 12px; text-align: left; outline: none; } .glist button:hover { background: rgba(255, 240, 218, .09); }
+.glist button > i { flex: none; width: 32px; text-align: center; font: 500 11px/1.2 var(--sans); opacity: .85; } .glist button > i b { display: block; font: 700 21px/1.1 var(--serif); opacity: 1; }
+.glist button > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .glist small { display: block; overflow: hidden; text-overflow: ellipsis; } .glist small:empty { display: none; }
+.glist em { font-style: normal; opacity: .8; }
+.gpick footer { flex: none; display: flex; align-items: center; gap: 8px; margin-top: 6px; padding: 7px 4px 0 12px; border-top: 1px solid rgba(255, 240, 218, .13); } .gpick footer small { flex: 1; } .gpick footer button { padding: 6px 10px; border-radius: 10px; font-size: 12.5px; } .gpick footer button:hover { background: rgba(255, 240, 218, .14); }
+.cals ol { margin: 12px 0 10px; padding-left: 20px; font-size: 14px; line-height: 1.5; } .cals li { margin-bottom: 4px; } .cals ol a { color: var(--accent); cursor: pointer; text-decoration: underline; }
+.cals .calin { margin-bottom: 8px; } .calsay { min-height: 1.4em; margin: 2px 0; font-size: 13.5px; } .calsay.bad { color: #b63d30; } .cals .warn { background: #c9493b; color: #fff; } .cals .opt { cursor: default; }

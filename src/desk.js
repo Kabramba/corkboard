@@ -5,7 +5,7 @@ const desk = window.desk;
 const $ = (s) => document.querySelector(s);
 
 export let settings = { wheelZoom: false };
-let APP = null, flush = () => {}, toast = () => {}, retitle = null, chip, panel, modal;
+let APP = null, flush = () => {}, toast = () => {}, retitle = null, calendars = null, chip, panel, modal;
 
 export const showState = (st) => apply(st);
 function apply(st) {
@@ -48,12 +48,14 @@ function openSettings() {
     ${opt('autostart', 'Start when I log in', 'Opens Corkboard automatically (straight to the tray, if the option above is on).')}
     ${opt('wheelZoom', 'Scroll wheel zooms', 'Off: scrolling moves the board and Ctrl + scroll zooms.')}
     ${opt('lowMemory', 'Use less memory', 'Draws the board without the graphics card. Roughly 120 MB lighter, but dragging and zooming can feel less smooth. Takes effect after a restart.')}
+    <div class="opt"><span><b>Calendars</b><small>Put events from Google Calendar on a board. Corkboard only reads them.</small></span><button data-cal>Calendars…</button></div>
     <div class="opt"><span><b>New boards are created in</b><small id="rootp">${esc(settings.root)}</small></span><button data-root>Change…</button></div>
     <p class="about">Corkboard ${esc(APP.version)} · <a data-ext>Website and source code</a> · <a data-lic>Licences</a></p>
     </div><footer><button data-restart hidden>Restart now</button><button class="go" data-x>Done</button></footer></div>`;
   modal.hidden = false;
   modal.querySelector('[data-x]').onclick = () => { modal.hidden = true; modal.innerHTML = ''; };
   modal.querySelector('[data-root]').onclick = async () => { apply(await desk.call('chooseRoot')); const r = $('#rootp'); if (r) r.textContent = settings.root; };
+  modal.querySelector('[data-cal]').onclick = () => calendars?.();
   modal.querySelector('[data-ext]').onclick = () => desk.call('external', APP.repo);
   modal.querySelector('[data-lic]').onclick = () => { modal.querySelector('.body').innerHTML = '<iframe class="licences" src="./licences.txt" title="Licences"></iframe>'; };
   modal.querySelector('.body').onchange = async (e) => { const k = e.target.dataset.k; if (!k) return;
@@ -65,7 +67,7 @@ function openSettings() {
 
 export async function initDesk(opts) {
   if (!desk) return;
-  ({ flush, toast, rename: retitle } = opts); modal = $('#modal');
+  ({ flush, toast, rename: retitle, calendars } = opts); modal = $('#modal');
   document.body.insertAdjacentHTML('beforeend', '<button id="chip" title="Switch board"></button><div id="boards" hidden></div>');
   chip = $('#chip'); panel = $('#boards');
   chip.onclick = () => showPanel(panel.hidden);

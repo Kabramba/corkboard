@@ -261,5 +261,67 @@ await part('ends', { items: [base({ id: 'ev', type: 'event', x: 300, y: 80, w: 4
   });
 }
 
+/* ---------- 7: events from Google Calendar ---------- */
+{
+  const { createServer } = await import('node:http'), flat = (d) => d.replace(/-/g, ''), d = d0;
+  let events = [], status = 200, asked = 0, cookies = 0;
+  const vevent = (uid, day, text, more = []) => ['BEGIN:VEVENT', `UID:${uid}@google.com`, `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g, '')}`, ...(more.some((l) => l.startsWith('DTSTART')) ? [] : [`DTSTART;VALUE=DATE:${flat(day)}`]), `SUMMARY:${text}`, ...more, 'END:VEVENT'];
+  const site = createServer((q, r) => {
+    asked++; if (q.headers.cookie) cookies++;
+    if (q.url.startsWith('/away')) { r.writeHead(302, { location: 'http://example.invalid/x.ics' }); return r.end(); }
+    if (q.url.startsWith('/page')) { r.writeHead(200, { 'content-type': 'text/html' }); return r.end('<!doctype html><title>Sign in</title>'); }
+    r.writeHead(status, { 'content-type': 'text/calendar', 'set-cookie': 'NID=1; path=/' }); r.end(['BEGIN:VCALENDAR', 'VERSION:2.0', 'X-WR-CALNAME:me@example.org', ...events.flat(), 'END:VCALENDAR', ''].join('\r\n'));
+  }).listen(0, '127.0.0.1'); await new Promise((r) => site.once('listening', r));
+  const U = `http://127.0.0.1:${site.address().port}`, SECRET = `${U}/private-abc/basic.ics`, H = home();
+  const T1 = `${flat(d(9))}T200000`, T2 = `${flat(d(9))}T213000`;
+  events = [vevent('run', '', 'Repeat the night run', [`DTSTART:${T1}`, `DTEND:${T2}`, 'LOCATION:Lab 3', 'ATTENDEE;CN=Priya R:mailto:p@example.org', 'DESCRIPTION:from Google']), vevent('fair', d(20), 'Science fair', [`DTEND;VALUE=DATE:${flat(d(23))}`]), vevent('old', d(-30), 'Long ago'), vevent('grp', d(-70), 'Group meeting', ['RRULE:FREQ=WEEKLY']), vevent('bad', d(12), 'A <img src=x onerror=alert(1)> name'), ...Array.from({ length: 30 }, (_, i) => vevent('m' + i, d(40 + i * 9), 'Later ' + i))];
+  const picks = (a) => a.js('return [...document.querySelectorAll(".glist button")].map((b) => b.querySelector("span").firstChild.textContent)'), take = async (a, text) => { const i = (await picks(a)).findIndex((t) => t.startsWith(text)); await a.press(`.glist button[data-n="${i}"]`); await sleep(250); };
+  const fill = async (a, address, called = '') => { await a.press('[name=address]'); await a.key('a', { mods: 2 }); await a.type(address); await a.press('[name=called]'); await a.key('a', { mods: 2 }); await a.type(called); await a.press('.cals .go'); await a.until('!/Looking/.test(document.querySelector(".calsay")?.textContent || "")'); await sleep(150); return a.js('return document.querySelector(".calsay")?.textContent'); };
+  const files = () => { const out = []; const walk = (p) => { for (const f of fs.readdirSync(p, { withFileTypes: true })) { const q = path.join(p, f.name); if (f.isDirectory()) walk(q); else if (f.isFile() && f.size !== 0) out.push([q, fs.readFileSync(q, 'latin1')]); } }; walk(H.h); return out; };
+  const g = (S, text) => S.items.find((i) => i.text.startsWith(text));
+  await part('google calendar', { items: [base({ id: 'mine1234', type: 'event', x: 60, y: 560, w: 440, z: 3, text: 'Sent from here', day: d(5), people: 'Tom', c: '#1f9d57', f: [pin('p', 3)] }), base({ id: 'task5678', type: 'task', x: 60, y: 780, w: 230, z: 4, text: 'Book', state: 'doing', day: d(6), f: [pin('p', 1, .9, .2)] }), base({ id: 'tl', type: 'timeline', x: 60, y: 330, w: 900, show: 'all', f: [pin('own', 5, .024, .17)] })] }, async (a) => {
+    await sleep(600); ok('nothing goes online before an address was pasted', asked === 0);
+    await a.right('[data-add=card]'); await a.choose('From Google Calendar'); ok('without a calendar it says how to set one up', await a.js('return document.querySelector(".cals")?.innerText.includes("Secret address in iCal format")')); await shot(a, 'cal-setup');
+    ok('a wrong address is explained', /Secret address/.test(await fill(a, 'https://calendar.google.com/calendar/u/0/r')) && /begins with https/.test(await fill(a, 'http://example.org/a.ics')) && /no calendar/i.test(await fill(a, `${U}/page`)) && /reached/.test(await fill(a, `${U}/away`))); await shot(a, 'cal-wrong');
+    status = 404; ok('and one that no longer counts', /doesn’t know/.test(await fill(a, SECRET))); status = 200;
+    await fill(a, SECRET, 'Uni'); await a.until('document.querySelectorAll(".glist button").length > 5'); const l = await picks(a);
+    ok('what is coming up, a series once, nothing that is over', l[0] === 'Group meeting' && l.includes('Repeat the night run') && l.includes('Science fair') && !l.includes('Long ago') && l.filter((t) => t === 'Group meeting').length === 1, l); await shot(a, 'cal-list');
+    ok('names are only text', !(await a.js('return document.querySelector(".glist img")')) && l.some((t) => t.includes('<img')));
+    await a.press('.gpick input'); await a.type('long'); ok('looking for something finds what is over too', (await picks(a)).join() === 'Long ago', await picks(a)); await a.key('a', { mods: 2 }); await a.type('fair'); await enter(a); await sleep(250); let S = await a.S(); const f = g(S, 'Science fair');
+    ok('Enter takes the first', f?.type === 'event' && f.day === d(20) && f.end === d(22) && f.small && f.gcal.uid === 'fair@google.com' && f.gcal.name === 'Uni', f);
+    await a.press('.gpick input'); await a.key('a', { mods: 2 }); await a.key('Backspace'); await take(a, 'Repeat the night'); await take(a, 'Group'); S = await a.S(); const r = g(S, 'Repeat'), m = g(S, 'Group'); ok('each one that is clicked is a card, and the list stays', r?.from === '20:00' && r.to === '21:30' && r.place === 'Lab 3' && r.people === 'Priya R' && !r.note && m?.day === d(0) && m.repeat === 'week' && (await a.js('return document.querySelectorAll(".glist .on").length')) === 3, [r, m]); await shot(a, 'cal-picked');
+    const rects = await a.js('return [...document.querySelectorAll(".item.event")].map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; })'); ok('no card lands on another', rects.every((p, i) => rects.every((q, j) => i === j || p[0] >= q[2] || p[2] <= q[0] || p[1] >= q[3] || p[3] <= q[1])), rects);
+    await take(a, 'Repeat the night'); S = await a.S(); ok('a second click makes no second card', S.items.filter((i) => i.text.startsWith('Repeat')).length === 1); await a.key('Escape'); ok('Escape closes it', !(await a.js('return document.querySelector(".gpick")')));
+    await a.right('[data-id=tl] .paper'); await a.choose('From Google Calendar'); await sleep(200); await take(a, 'A <img'); S = await a.S(); const b = g(S, 'A <img'); ok('from a timeline it is tied to it', S.yarns.some((y) => y.a[0] === b.id && y.b[0] === 'tl' && y.b[1] === b.id), S.yarns); await a.key('Escape'); await shot(a, 'cal-timeline');
+
+    // what comes from the calendar is the calendar's
+    const q = `[data-id="${r.id}"]`; await a.press(q + ' .fold'); await sleep(200); await shot(a, 'cal-card'); ok('the card says where it is', (await a.js(`return document.querySelector('${q}').innerText`)).includes('In Google Calendar'));
+    await a.press(q + ' a[data-do=gcal]'); await sleep(250); const [y, mo, da] = d(9).split('-').map(Number); ok('and opens that day', a.opened().at(-1)?.[1] === `https://calendar.google.com/calendar/r/day/${y}/${mo}/${da}`, a.opened());
+    const h = await a.el(q + ' h2'); await a.click(h.cx, h.cy, 2); await sleep(200); ok('a double-click writes notes of your own, nothing else', await a.js('return document.querySelectorAll(".filling textarea").length === 1 && !document.querySelector(".evf")')); await a.type('Bring the logger'); await a.key('Escape'); S = await a.S(); ok('they are kept', g(S, 'Repeat').note === 'Bring the logger');
+    const p = await a.el(`[data-id=tl] .pin.point[data-f="${b.id}"]`); await a.dragTo([p.cx, p.cy], [p.cx - 120, p.cy]); S = await a.S(); ok('its point does not move', g(S, 'A <img').day === d(12) && (await a.js('return document.querySelector("#toast").textContent')).includes('Change it there'));
+
+    // changes over there, and what was sent from here
+    events = [vevent('run', '', 'Night run, moved', [`DTSTART:${flat(d(10))}T190000`, `DTEND:${flat(d(10))}T200000`]), vevent('grp', d(-70), 'Group meeting', ['RRULE:FREQ=WEEKLY']), vevent('sent', d(7), 'Sent and renamed', ['DESCRIPTION:With Tom\\n\\nCorkboard mine1234']), vevent('tsk', d(8), 'Book the lab', ['DESCRIPTION:Corkboard task5678']), vevent('bad', d(13), 'A <img src=x onerror=alert(1)> name')];
+    const settings = async () => { await a.press('#chip'); await a.press('[data-b=settings]'); await a.press('[data-cal]'); await sleep(300); };
+    await a.js('const t = Date.now; Date.now = () => t() + 6 * 60e3; window.dispatchEvent(new Event("focus")); Date.now = t'); await sleep(900); S = await a.S(); const r2 = S.items.find((i) => i.id === r.id);
+    ok('a change over there arrives', r2.text === 'Night run, moved' && r2.day === d(10) && r2.from === '19:00' && !r2.place && r2.note === 'Bring the logger', r2);
+    ok('gone over there: marked, not removed', S.items.find((i) => i.id === f.id).gcal.gone === true && (await a.js(`return !!document.querySelector('[data-id="${f.id}"] .gmark.off')`)));
+    const s = S.items.find((i) => i.id === 'mine1234'), t = S.items.find((i) => i.id === 'task5678'); ok('what was sent from here is known again', s.gcal?.uid === 'sent@google.com' && s.text === 'Sent and renamed' && s.day === d(7) && s.people === 'Tom' && t.gcal?.uid === 'tsk@google.com' && t.text === 'Book the lab' && t.state === 'doing' && S.items.length === 9, [s, t, S.items.length]); await shot(a, 'cal-followed');
+    ok('the point went along', S.items.find((i) => i.id === b.id).day === d(13) && (await a.js(`return document.querySelector('[data-id=tl] .tl-name[data-point="${b.id}"] i').textContent`)) === D.short(d(13)));
+    for (let i = 0; i < 3; i++) await a.key('z', { mods: 2 }); S = await a.S(); ok('undo takes back what was done here, not what Google said', !S.items.some((i) => i.id === r.id && i.text !== 'Night run, moved') && S.items.find((i) => i.id === 'mine1234').text === 'Sent and renamed'); for (let i = 0; i < 3; i++) await a.key('y', { mods: 2 });
+    await a.right(`[data-id="${f.id}"] h2`); await a.choose('Make it my own'); S = await a.S(); ok('one can be let go of', S.items.find((i) => i.id === f.id).gcal === null); const fh = await a.el(`[data-id="${f.id}"] h2`); await a.click(fh.cx, fh.cy, 2); await sleep(200); ok('and is filled in like any other', await a.js('return !!document.querySelector(".evf")')); await a.key('Escape');
+    await a.wheel(700, 700, 260); await sleep(400); await a.press('[data-id=task5678] .box'); S = await a.S(); ok('a to-do is still ticked here', S.items.find((i) => i.id === 'task5678').state === 'done'); await a.press('[data-id=task5678] .tname'); await a.key('d', { mods: 2 }); S = await a.S(); ok('a copy is not in the calendar', S.items.filter((i) => i.type === 'task').length === 2 && S.items.filter((i) => i.type === 'task' && i.gcal).length === 1);
+    await settings(); ok('the calendar is in the settings', await a.js('return document.querySelector(".callist b").textContent === "Uni"')); await shot(a, 'cal-settings'); await a.press('.cals [data-x]');
+  }, { home: H.h });
+  if (!only || 'google calendar'.includes(only)) {
+    const found = files().filter(([f, t]) => (t.includes('private-abc') || t.includes(Buffer.from('private-abc').toString('hex'))) && !/ud[\\/](Local|Session|blob|GPU|Shared)/.test(f)); ok('the address is in no board, log or list', !found.length, found.map(([f]) => f)); ok('no cookie was ever sent', cookies === 0 && asked > 3);
+    console.log('\ngoogle calendar again'); status = 500; const a = await app(null, null, { home: H.h, w: 1500, h: 940 }); await sleep(900); ok('without the internet the board stays as it was', a.saved().S.items.some((i) => i.text === 'Night run, moved' && !i.gcal.gone));
+    const wait = async (t) => { for (let i = 0; i < 40 && !(await a.js(`return [...document.querySelectorAll('.glassmenu button')].some((b) => b.textContent.includes(${JSON.stringify(t)}))`)); i++) await sleep(50); }; const c = await a.el('[data-add=card]'); for (const type of ['mousePressed', 'mouseReleased']) await a.send('Input.dispatchMouseEvent', { type, x: c.cx, y: c.cy, button: 'right', buttons: type === 'mousePressed' ? 2 : 0, clickCount: 1 }); await wait('From Google'); await a.js('[...document.querySelectorAll(".glassmenu button")].find((b) => b.textContent.includes("From Google")).click()'); await sleep(400);
+    ok('and the list shows how it was, and says so', (await picks(a)).includes('Night run, moved') && (await a.js('return document.querySelector(".gpick footer").innerText')).includes('how it was before'), await a.js('return document.querySelector(".gpick")?.innerText')); if (process.env.SHOTS) await a.shot(path.join(process.env.SHOTS, 'cal-offline.png'));
+    ok('no errors on the page', !a.logs.length, a.logs.slice(0, 3)); await a.stop();
+  }
+  site.close(); fs.rmSync(H.h, { recursive: true, force: true });
+}
+
 console.log(`\n${n - bad} of ${n} ok`);
 process.exit(bad ? 1 : 0);

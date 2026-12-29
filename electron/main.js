@@ -1,4 +1,4 @@
-const { app, BrowserWindow, shell, ipcMain, dialog, Menu, Tray, powerSaveBlocker } = require('electron');
+const { app, BrowserWindow, shell, ipcMain, dialog, Menu, Tray, powerSaveBlocker, session, safeStorage } = require('electron');
 const { spawn } = require('child_process');
 const fs = require('fs');
 const os = require('os');
@@ -7,6 +7,7 @@ const { pathToFileURL } = require('url');
 const { openVault, atomicWrite } = require('./vault');
 const { openDrawings } = require('./drawings');
 const { openLinks, findPrograms } = require('./links');
+const { openCalendars } = require('./calendars');
 
 if (process.env.CORK_USERDATA) app.setPath('userData', process.env.CORK_USERDATA);
 // One copy only: two of them writing the same board would fight each other.
@@ -14,6 +15,7 @@ if (!app.requestSingleInstanceLock()) { app.quit(); return; }
 if (process.platform === 'win32') app.setAppUserModelId('io.github.kabramba.corkboard'); // taskbar grouping and pinning
 
 const TEST = !!process.env.CORK_TEST; // automated runs keep the window off-screen
+if (TEST) app.commandLine.appendSwitch('password-store', 'basic'); // and their hands off the owner's keyring
 const LEAVE_MS = 3000; // how long a board may take to save before it is asked about
 const REPO = 'https://github.com/Kabramba/corkboard';
 const ICON = path.join(__dirname, 'icon.png');
@@ -195,6 +197,27 @@ ipcMain.handle('links:add', (e, paths) => links.add(paths));
 ipcMain.handle('links:pick', async (e, what) => {
   const r = TEST ? { filePaths: [process.env.CORK_PICK].filter(Boolean) } : await dialog.showOpenDialog(win, { title: what === 'folder' ? 'Which folder?' : 'Which files?', defaultPath: os.homedir(), properties: what === 'folder' ? ['openDirectory'] : ['openFile', 'multiSelections'] });
   return links.add(r.filePaths || []);
+});
+
+/* ---------- calendars ---------- */
+// The only thing Corkboard goes online for, and only once the owner has pasted an address. It has a place of its own on the net: no cookies,
+// nothing kept, https all the way, also where an address leads on to another one.
+let net = null;
+function online() {
+  if (net) return net;
+  net = session.fromPartition('calendars', { cache: false }); net.setUserAgent('Corkboard');
+  net.webRequest.onBeforeRequest((d, answer) => { const u = new URL(d.url); answer({ cancel: u.protocol !== 'https:' && !(TEST && u.hostname === '127.0.0.1') }); });
+  net.setPermissionRequestHandler((w, what, answer) => answer(false));
+  return net;
+}
+let calendars = null; // opened when it is first asked for: most boards never do
+const openCals = () => (calendars ||= openCalendars({
+  dir: path.join(app.getPath('userData'), 'calendars'), fetch: (url, o) => online().fetch(url, { ...o, credentials: 'omit', cache: 'no-store', headers: { accept: 'text/calendar' } }),
+  box: { on: () => safeStorage.isEncryptionAvailable(), seal: (t) => safeStorage.encryptString(t), open: (b) => safeStorage.decryptString(b) },
+}));
+ipcMain.handle('calendars:do', async (e, name, ...a) => {
+  if (!['list', 'add', 'forget', 'read'].includes(name)) return { error: 'No such thing to do.' };
+  try { return { value: await openCals()[name](...a) }; } catch (err) { return { error: err.said ? err.message : 'That didn’t work.' }; } // never more than that: it could name the address
 });
 
 let exportPath = null, awake = null;

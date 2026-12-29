@@ -25,6 +25,7 @@ import { initChips } from './chips.js';
 import { initCards } from './cards.js';
 import { initTimeline } from './timeline.js';
 import { initBoardCard } from './boardcard.js';
+import { initGoogle } from './google.js';
 import { BACKS, tile } from './backs.js';
 import { MORE } from './langs.mjs';
 import { mode, setMode, onMode, freeze, isFrozen, esc } from './mode.js';
@@ -875,7 +876,7 @@ vp.addEventListener('pointerdown', (e) => {
 });
 const menus = []; // features with something to offer on papers that are not theirs
 async function offer(it, e, target, x = e.clientX, y = e.clientY) {
-  const list = [...((await hooks(it)?.menu?.(it, e, target)) || []), ...menus.flatMap((fn) => fn(it) || [])];
+  const list = [...((await hooks(it)?.menu?.(it, e, target)) || []), ...menus.flatMap((fn) => fn(it, target) || [])];
   if (list.length && byId(it.id) === it && mode() === 'board') { select(it.id); openMenu(x, y, list); }
 }
 vp.addEventListener('contextmenu', (e) => {
@@ -982,12 +983,12 @@ onMode((now, before) => {
 });
 
 /* ---------- diagrams, butter paper and looks ---------- */
-let looks = null, drawing = null, chips = null, cards = null, boardCard = null;
+let looks = null, drawing = null, chips = null, cards = null, boardCard = null, google = null;
 function initFeatures() {
   looks = initLooks(board); board.onKey((e) => looks.onKey(e));
   if (vault) {
     boardCard = initBoardCard(board);
-    drawing = initDrawing(board); chips = initChips(board); cards = initCards(board); const line = initTimeline(board);
+    drawing = initDrawing(board); chips = initChips(board); cards = initCards(board); const line = initTimeline(board); google = initGoogle(board, cards, line);
     const start = (stock) => { const it = drawing.add(stock); saveNow(); drawing.open(it); };
     board.addButtons('code', [['diagram', 'Diagram', LOGOS.diagram, () => start('white')], ['butter', 'Butter paper', LOGOS.butter, () => drawing.roll()]]);
     board.addButtons('card', [['task', 'To-do', LOGOS.task, () => cards.make('task')], ['timeline', 'Timeline', LOGOS.timeline, () => line.add()]]);
@@ -1013,7 +1014,7 @@ function welcome() {
   } else [b, a] = await Promise.all([get('board'), get('assets')]).catch(() => []); // plain browser, no desktop shell
   // Papers are measured in these before any of them is on the page.
   const faces = ['17px Excalifont', '700 82px Lora', '700 17.5px "Courier Prime"', '700 16px "JetBrains Mono"'].map((f) => document.fonts.load(f).catch(() => {}));
-  await Promise.all([document.fonts.ready, ...faces, initDesk({ flush, toast, rename: (name) => boardCard?.rename(name) })]);
+  await Promise.all([document.fonts.ready, ...faces, initDesk({ flush, toast, rename: (name) => boardCard?.rename(name), calendars: () => google?.setUp() })]);
   if (settings.lowMemory) document.body.classList.add('plain'); // desk.js adds it too when there is no graphics card
   assets = a || {};
   initFeatures();
@@ -1026,7 +1027,7 @@ function welcome() {
   loaded = true; applyView(); renderAll();
   if (old) { hist.push(JSON.stringify(S)); if (given) toast('This board has a card with its name now, above everything else. Right-click it for the board’s settings.'); } else welcome();
   await drawing?.start();
-  chips?.start();
+  chips?.start(); google?.start();
   window.desk?.onLeave?.(leaveBoard); window.desk?.onStay?.(() => freeze(false)); window.desk?.ready?.();
   // The first movement would otherwise pay for unpacking every picture at once.
   setTimeout(() => { for (const im of itemsEl.querySelectorAll('img')) im.decode().catch(() => {}); moving(); }, 900);

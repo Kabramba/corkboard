@@ -21,5 +21,6 @@ contextBridge.exposeInMainWorld('desk', {
     pick: (what) => ipcRenderer.invoke('links:pick', what),
     call: (name, ...args) => ipcRenderer.invoke('links:do', name, ...args),
   },
+  calendars: (name, ...args) => ipcRenderer.invoke('calendars:do', name, ...args), // { value } or { error }; an address goes in and never comes out
   onUi: (fn) => ipcRenderer.on('ui', (e, what) => fn(what)),
 });

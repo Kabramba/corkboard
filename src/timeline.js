@@ -3,7 +3,7 @@
 import { layout, dayAt, roomFor } from './line.mjs';
 import { today, num, addDays, long, short } from './days.mjs';
 import { membersOf, withoutDead } from './model.mjs';
-import { DATED, STATES, THREAD, dayOf, lastOf, shift, pinOf, stateOf, setState, setDay, askDay, make } from './cards.js';
+import { DATED, STATES, THREAD, dayOf, lastOf, shift, theirs, isLinked, pinOf, stateOf, setState, setDay, askDay, make } from './cards.js';
 import { wide } from './chips.js';
 import { esc } from './mode.js';
 
@@ -139,6 +139,7 @@ function press(e, tl, el, target) {
   let moved = false;
   B.drag(e, (ev) => {
     if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 4) return;
+    if (isLinked(card)) { if (!moved) theirs(card); moved = true; return; }
     moved = true; held = tl.id; document.body.classList.add('timing');
     const c = B.byId(id); if (!c) return;
     const x = Math.max(34, Math.min(tl.w - 34, p.x + along(tl, el, ev) - x0)), by = num(dayAt(l, x)) - num(dayAt(l, p.x)), day = addDays(day0, by);
@@ -170,7 +171,7 @@ const timeline = {
   act(tl, b) { if (b.dataset.act !== 'show') return false; tl.show = b.dataset.v; B.refresh(tl); B.buildBar(); B.commit(); return true; },
   menu(tl, e, target) {
     const el = B.els.get(tl.id), id = target.closest?.('[data-point]')?.dataset.point, card = B.byId(id);
-    if (card) return [{ title: card.text || long(dayOf(card)) }, { label: 'Show its card', act: () => visit(id) }, { label: 'Change the day', act: () => askDay(card, undefined, false) }, { label: 'Take it off the timeline', act: () => takeOff(tl, id) },
+    if (card) return [{ title: card.text || long(dayOf(card)) }, { label: 'Show its card', act: () => visit(id) }, ...(isLinked(card) ? [] : [{ label: 'Change the day', act: () => askDay(card, undefined, false) }]), { label: 'Take it off the timeline', act: () => takeOff(tl, id) },
       ...(card.type === 'task' ? [null, ...Object.entries(STATES).map(([s, [name]]) => ({ label: name, on: stateOf(card) === s, act: () => setState(id, s) }))] : [])];
     const x = Number.isFinite(e.clientX) ? along(tl, el, e) : tl.w / 2, day = dayAt(drawn.get(tl.id).l, x), again = () => B.byId(tl.id);
     return [{ title: long(day) }, ...[['event', 'New event'], ['task', 'New to-do'], ['date', 'New date card']].map(([t, label]) => ({ label, act: () => fresh(again(), t, x) })), null,
@@ -187,5 +188,13 @@ export function initTimeline(board) {
     const all = lines(), on = all.filter((tl) => has(tl, it.id)), far = (tl) => Math.hypot(tl.x + tl.w / 2 - it.x - it.w / 2, tl.y - it.y), near = all.filter((tl) => !on.includes(tl)).sort((a, b) => far(a) - far(b))[0];
     return [...(near || on.length ? [null] : []), ...(near ? [{ label: on.length ? 'Put on another timeline' : 'Put on the timeline', act: () => putOn(near.id, it.id) }] : []), ...(on.length ? [{ label: 'Take off the timeline', act: () => { const t = B.byId(on[0].id); if (t) takeOff(t, it.id); } }] : [])];
   });
-  return { add: () => B.addItem('timeline', { f: [{ id: B.uid(), k: 'pin', x: .024, y: .17, c: 5 }] }) };
+  return {
+    visit,
+    /** Puts something that was made elsewhere beside a timeline and ties it to it: make(position, low) answers with the card. */
+    beside(id, day, size, make) {
+      const tl = B.byId(id); if (!isLine(tl)) return make(null, false);
+      const l = drawn.get(id).l, x = l.x0 + Math.max(0, Math.min(1, (num(day) - l.lo) / (l.hi - l.lo || 1))) * (l.x1 - l.x0), at = spot(tl, x, ...size), it = make(at, at[1] < tl.y); join(B.byId(id), it); return it;
+    },
+    add: () => B.addItem('timeline', { f: [{ id: B.uid(), k: 'pin', x: .024, y: .17, c: 5 }] }),
+  };
 }
