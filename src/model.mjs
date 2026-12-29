@@ -8,7 +8,7 @@ const newId = () => Math.random().toString(36).slice(2, 10);
 export function normalize(S) {
   if (!isObj(S)) S = {};
   S.items = Array.isArray(S.items) ? S.items.filter(isObj) : [];
-  if (!Array.isArray(S.yarns)) S.yarns = [];
+  S.yarns = Array.isArray(S.yarns) ? S.yarns.filter(isObj) : [];
   const seen = new Set();
   let top = 1;
   for (const it of S.items) {

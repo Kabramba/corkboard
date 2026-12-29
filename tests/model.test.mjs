@@ -72,3 +72,4 @@ test('nothing is dropped while the card is there, nor from papers this version d
   const newer = { items: [{ ...line, format: 2 }], yarns: [y('n', ['note', 'p'], ['l', 'c'])] };
   assert.equal(withoutDead(newer), newer.yarns);
 });
+test('threads that are no threads are left out', () => { assert.deepEqual(normalize({ items: [], yarns: [null, 3, 'x', { id: 'a', a: ['x', 'p'], b: ['y', 'p'] }] }).yarns.map((y) => y.id), ['a']); });

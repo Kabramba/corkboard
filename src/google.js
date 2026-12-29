@@ -23,10 +23,11 @@ async function ask(name, ...args) {
 function look() {
   return looking ||= (async () => {
     const { value: got } = await ask('read'); looked = Date.now(); if (!got) return;
-    const day = today(), zone = Intl.DateTimeFormat().resolvedOptions().timeZone, next = [];
+    const d = new Date(), day = today(d), time = d.toTimeString().slice(0, 5), zone = Intl.DateTimeFormat().resolvedOptions().timeZone, next = [];
     for (const { id, name, fresh, why, text, mark } of got) {
-      const key = `${mark} ${day} ${zone}`, was = parsed.get(id), c = { id, name, fresh, why, events: was?.events || [] };
-      if (was?.key !== key && text) try { c.events = (await readAll(text, day)).events; parsed.set(id, { key, events: c.events }); } catch { c.fresh = false; c.why = 'It can’t be read.'; }
+      const key = `${mark} ${day} ${time.slice(0, 2)} ${zone}`, // a night that is over makes room for the next one within the hour
+        was = parsed.get(id), c = { id, name, fresh, why, events: was?.events || [] };
+      if (was?.key !== key && text) try { c.events = (await readAll(text, day, time)).events; parsed.set(id, { key, events: c.events }); } catch { c.fresh = false; c.why = 'It can’t be read.'; }
       next.push(c);
     }
     cals = next.filter((c) => known.some((k) => k.id === c.id)); follow(); drawPicker();
@@ -39,9 +40,9 @@ function follow() {
   const list = changes(B.S().items.filter((i) => !B.strange(i)), cals, today()); if (!list.length) return;
   if (busy()) { later = setTimeout(follow, 1500); return; } // nothing moves under the owner's hand
   const by = new Map(list.map((c) => [c.id, c]));
-  B.amend((i) => by.has(i.id), (i) => { const c = by.get(i.id); patch(i, c); if ('text' in c.set || 'day' in c.set || 'gcal' in c.set) cards.fit(i); });
+  B.amend((i) => by.has(i.id), (i) => { const c = by.get(i.id); patch(i, c); cards.fit(i, c.set); });
   for (const { id } of list) B.renderItem(B.byId(id));
-  B.commit(); B.drawYarn(); B.buildBar();
+  line.redraw(); B.drawYarn(); B.buildBar(); // no commit: that could make a step of undo, and take redo away
 }
 
 /* ---------- choosing ---------- */
@@ -55,14 +56,18 @@ function offers(words) {
 }
 function drawPicker() {
   if (!picker) return;
+  const { list } = picker, had = document.activeElement, on = list.contains(had) && picker.shown[had.dataset.n]?.[0].uid, top = list.scrollTop, set = picker.foot.contains(had);
   const { next, over } = offers(picker.input.value), items = B.S().items, now = today(); let month = '';
   picker.shown = [...next, ...over].slice(0, MOST);
-  picker.list.innerHTML = picker.shown.map(([e, c], n) => {
-    const title = e.last < now ? 'Earlier' : e.day < now ? 'Now' : `${monthOf(e.day)}${e.day.slice(0, 4) === now.slice(0, 4) ? '' : ' ' + e.day.slice(0, 4)}`, head = title === month ? '' : `<h5>${title}</h5>`, on = onBoard(items, e); month = title;
-    return `${head}<button data-n="${n}"${on ? ' class="on" title="On the board. Click to see it."' : ''}><i><b>${+e.day.slice(8)}</b>${title === 'Earlier' ? monthOf(e.day).slice(0, 3) : weekday(e.day).slice(0, 3)}</i><span>${esc(e.text)}<small>${esc(about(e, c))}</small></span>${on ? '<em>✓</em>' : ''}</button>`;
+  list.innerHTML = picker.shown.map(([e, c], n) => {
+    const title = e.last < now ? 'Earlier' : e.day < now ? 'Now' : `${monthOf(e.day)}${e.day.slice(0, 4) === now.slice(0, 4) ? '' : ' ' + e.day.slice(0, 4)}`, head = title === month ? '' : `<h5>${title}</h5>`, there = onBoard(items, e); month = title;
+    return `${head}<button data-n="${n}"${there ? ' class="on" title="On the board. Click to see it."' : ''}><i><b>${+e.day.slice(8)}</b>${title === 'Earlier' ? monthOf(e.day).slice(0, 3) : weekday(e.day).slice(0, 3)}</i><span>${esc(e.text)}<small>${esc(about(e, c))}</small></span>${there ? '<em>✓</em>' : ''}</button>`;
   }).join('') || `<p>${looking ? 'Looking…' : picker.input.value.trim() ? 'Nothing found.' : 'Nothing is coming up.'}</p>`;
   const wrong = cals.filter((c) => !c.fresh);
   picker.foot.innerHTML = (wrong.length ? `<small>${wrong.map((c) => `${esc(c.name)}: ${esc(c.why || '')} ${c.events.length ? 'This is how it was before.' : ''}`).join('<br>')}</small>` : `<small>${looking ? 'Looking…' : 'Click to put one on the board'}</small>`) + '<button data-set>Calendars…</button>';
+  // Whoever was in the list stays in it: without a place for the keys they would go to the board.
+  list.scrollTop = top;
+  if (on !== false) (list.querySelector(`[data-n="${picker.shown.findIndex(([e]) => e.uid === on)}"]`) || picker.input).focus({ preventScroll: true }); else if (set) picker.foot.querySelector('button').focus();
 }
 /** A free place for a small card, where the owner is looking and the list does not cover it. */
 function free(w, h = 100) {
@@ -87,7 +92,7 @@ function openPicker(timeline = null) {
   box.innerHTML = '<input class="mtype" placeholder="Find an event" spellcheck="false" aria-label="Find an event"><div class="glist"></div><footer></footer>'; document.body.append(box);
   picker = { box, line: timeline, input: box.querySelector('input'), list: box.querySelector('.glist'), foot: box.querySelector('footer'), shown: [] };
   picker.input.oninput = drawPicker;
-  box.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; if ('set' in b.dataset) { closePicker(); setUp(timeline); } else { const n = b.dataset.n; pick(picker.shown[n]); picker?.list.querySelector(`[data-n="${n}"]`)?.focus({ preventScroll: true }); } };
+  box.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; if ('set' in b.dataset) { closePicker(); setUp(timeline); } else { b.focus({ preventScroll: true }); pick(picker.shown[b.dataset.n]); } };
   box.oncontextmenu = (e) => e.preventDefault();
   box.onkeydown = (e) => {
     e.stopPropagation(); if (e.isComposing) return;

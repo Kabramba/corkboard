@@ -123,3 +123,6 @@
 - [x] Tests, then `changes(items, calendars, now)` and `patch` in `src/follow.mjs`
 - [x] The list, the set-up, the mark on the cards; driven in the real app against a calendar of its own
 - [x] Tried: Google's public holiday calendar over the internet, and a real keyring, both away from the owner's
+- [x] Review by a second fresh reviewer, over this and over the fixes of the first review: nothing critical, 7 important and 5 minor findings, all fixed with a check for each important one. Among them: a series whose last known day had passed was not marked when it was called off, a night shift always showed yesterday, a damaged thread could still stop a board from opening.
+- Checks afterwards: 227 unit tests; in the real app 45, 197, 53, 17 and 36. All pass.
+- Not tried: a private address of the owner's own (how fast changes arrive, how Google writes "this and following events"), Windows.

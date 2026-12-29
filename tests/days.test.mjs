@@ -34,3 +34,4 @@ test('days before 1970, when computers began to count', () => {
 });
 test('other ways to type a day', () => { const p = (s, t = T) => parseDay(s, t); assert.equal(p('9.1.27'), '2027-01-09'); assert.equal(p('9 jan 27'), '2027-01-09'); assert.equal(p('fri 9 jan'), '2027-01-09'); assert.equal(p('Saturday, 9 January 2027'), '2027-01-09'); });
 test('an end is read from the first day on', () => { assert.equal(parseDay('2 jan', '2027-12-28'), '2028-01-02'); assert.equal(parseDay('2 jan', '2026-12-28'), '2027-01-02'); });
+test('something of several days that repeats is still on until its last one', () => { const c = { day: '2027-01-01', end: '2027-01-03', repeat: 'week' }; assert.equal(nextTime(c, '2027-01-02'), '2027-01-01'); assert.equal(nextTime(c, '2027-01-04'), '2027-01-08'); assert.equal(nextTime(c, '2027-01-10'), '2027-01-08'); assert.equal(nextTime({ day: '2026-12-30', end: '2027-01-02', repeat: 'year' }, '2028-01-01'), '2027-12-30'); });

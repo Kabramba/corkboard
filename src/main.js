@@ -269,11 +269,21 @@ function place(el, it, sway = 0) {
 /** Draws one paper. One that cannot be drawn never keeps the rest of the board from opening. */
 function renderItem(it) {
   broken.delete(it.id);
-  try { return drawItem(it); } catch (e) { console.error(`the paper ${it.id} can’t be shown:`, e); broken.add(it.id); return drawItem(it); }
+  try { return drawItem(it); } catch (e) { console.error('a paper can’t be shown:', e); broken.add(it.id); return drawDamaged(it); }
 }
-function drawItem(it) {
+function sheet(it) {
   let el = els.get(it.id);
   if (!el) { el = document.createElement('div'); el.dataset.id = it.id; itemsEl.append(el); els.set(it.id, el); }
+  return el;
+}
+/** Stands in for a paper that cannot be drawn. Takes nothing from it but its place, which normalize has seen to. */
+function drawDamaged(it) {
+  const el = sheet(it); el.className = 'item strange' + (sel === it.id ? ' selected' : ''); place(el, it); el.pins = null;
+  el.innerHTML = '<div class="paper"><div class="content md f-sans"><p class="newer">This paper is damaged and can’t be shown</p></div></div>';
+  return el;
+}
+function drawItem(it) {
+  const el = sheet(it);
   const odd = strange(it), T = hooks(it);
   el.className = `item ${odd ? 'strange' : it.type}${T?.cls ? ' ' + T.cls(it) : ''}` + (sel === it.id ? ' selected' : '');
   place(el, it);
@@ -281,12 +291,11 @@ function drawItem(it) {
   if (colour(it.c)) el.style.setProperty('--c', it.c);
   let inner;
   if (T) inner = T.body(it);
-  else if (broken.has(it.id)) inner = '';
   else if (it.asset) inner = `<img draggable="false" src="${esc(assetSrc(it.asset))}" style="aspect-ratio:${1 / (+it.ar || 1)}">`;
   else if (odd) inner = '';
   else if (it.type === 'code') inner = it.text ? `<pre><code class="hljs">${codeHtml(it)}</code></pre>` : '<span class="empty">Double-click to paste code</span>';
   else inner = it.text.trim() ? md(it.text) : '<span class="empty">Double-click to write</span>';
-  el.innerHTML = `<div class="paper" style="clip-path:${clip(it)}"><div class="content md f-${esc(it.font || 'sans')}">${inner}${odd ? `<p class="newer">${newer(it) ? 'Made by a newer Corkboard' : 'This paper is damaged and can’t be shown'}</p>` : ''}</div></div>`
+  el.innerHTML = `<div class="paper" style="clip-path:${clip(it)}"><div class="content md f-${esc(it.font || 'sans')}">${inner}${odd ? '<p class="newer">Made by a newer Corkboard</p>' : ''}</div></div>`
     + it.f.map((f) => f.k === 'pin'
       ? `<div class="pin" data-f="${esc(f.id)}" style="left:${f.x * 100}%;top:${f.y * 100}%;--c:${PINS[f.c] || PINS[0]}"></div>`
       : `<div class="tape" data-f="${esc(f.id)}" style="left:${f.x * 100}%;top:${f.y * 100}%;--c:${TAPES[f.c] || TAPES[0]};--r:${+f.r || 0}deg;--l:${+f.l || 88}px"><i class="tend" data-end="-1"></i><i class="tend" data-end="1"></i></div>`).join('')
@@ -318,14 +327,14 @@ const threads = new Map(); // yarn → { g, was }: when one paper moves, only it
 const pulled = document.createElementNS('http://www.w3.org/2000/svg', 'g'); // the thread that is being tied
 function drawYarn() {
   const at = []; // all looking comes before all drawing, or the browser would have to lay out the board for every thread
-  for (const y of S.yarns) { const a = pinPos(y.a), b = pinPos(y.b); if (a && b) at.push([y, yarnGeo(a, b, y.sl)]); } // the others have nothing to be tied to right now, and are still part of the board
+  for (const y of S.yarns) { const a = pinPos(y.a), b = pinPos(y.b); if (a && b) at.push([y, yarnGeo(a, b, Number.isFinite(y.sl) ? y.sl : undefined)]); } // the others have nothing to be tied to right now, and are still part of the board
   const gone = new Set(threads.keys());
   at.forEach(([y, { d, mid }], i) => {
-    const on = selYarn === y.id, now = `${d} ${y.c} ${on && V.s}`; gone.delete(y);
+    const on = selYarn === y.id, c = colour(y.c) || YARNS[0], now = `${d} ${c} ${on && V.s}`; gone.delete(y);
     let t = threads.get(y); if (!t) threads.set(y, t = { g: document.createElementNS('http://www.w3.org/2000/svg', 'g') });
     if (yarnEl.children[i] !== t.g) yarnEl.insertBefore(t.g, yarnEl.children[i] || null);
     if (t.was === now) return;
-    t.was = now; t.g.dataset.y = y.id; t.g.setAttribute('class', on ? 'sel' : ''); t.g.style.setProperty('--c', colour(y.c) || YARNS[0]);
+    t.was = now; if (typeof y.id !== 'string') y.id = uid(); t.g.dataset.y = y.id; t.g.setAttribute('class', on ? 'sel' : ''); t.g.style.setProperty('--c', c);
     t.g.innerHTML = `<path class="yh" d="${d}"/><path class="ys" d="${d}"/><path class="yt" d="${d}"/>${on ? `<circle class="yk" cx="${mid[0]}" cy="${mid[1]}" r="${7 / V.s}" stroke-width="${2 / V.s}"/>` : ''}`;
   });
   for (const y of gone) { threads.get(y).g.remove(); threads.delete(y); }

@@ -41,3 +41,4 @@ test('a lock that no longer opens asks for the address again', async () => {
   const s = setup(); await s.cals.add(SECRET, 'x'); const t = setup({ dir: s.dir, box: { ...seal, open: () => { throw new Error('no key'); } } }), [r] = await t.cals.read(); assert.deepEqual([r.fresh, r.text, t.asked.length], [false, '', 0]); assert.match(r.why, /again/);
 });
 test('a damaged list is no reason not to start', () => { const s = setup(); fs.writeFileSync(path.join(s.dir, 'calendars.json'), '{{{'); assert.deepEqual(setup({ dir: s.dir }).cals.list(), []); });
+test('a calendar that is taken away and added again is the same one', async () => { const s = setup(), a = await s.cals.add(SECRET, 'x'); s.cals.forget(a.id); assert.equal((await s.cals.add(SECRET, 'y')).id, a.id); const o = setup(), b = await o.cals.add(SECRET, 'x'); assert.notEqual(b.id, a.id); }); // on another computer it is another one: nobody can guess an address from a board

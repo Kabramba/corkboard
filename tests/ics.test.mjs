@@ -52,3 +52,19 @@ test('ten thousand events and old series are read in good time', () => {
   const many = Array.from({ length: 9900 }, (_, i) => [`UID:m${i}`, `DTSTART;${B}:20${String(10 + (i % 18)).padStart(2, '0')}0${1 + (i % 9)}${10 + (i % 18)}T100000`, `DTEND;${B}:20${String(10 + (i % 18)).padStart(2, '0')}0${1 + (i % 9)}${10 + (i % 18)}T110000`, `SUMMARY:Number ${i}`]), old = Array.from({ length: 100 }, (_, i) => [`UID:o${i}`, `DTSTART;${B}:20100101T0${i % 10}0000`, 'RRULE:FREQ=DAILY', 'SUMMARY:old']);
   const t = Date.now(), l = read('2027-01-01', ...many, ...old); assert.equal(l.length, 10000); assert.ok(Date.now() - t < 15000, `${Date.now() - t} ms`); console.log(`# ten thousand: ${Date.now() - t} ms`);
 });
+const readAt = (day, time, ...e) => readCalendar(cal(...e), day, time).events;
+test('a night that ended this morning is over, one that is still going on is not', () => {
+  const s = ['UID:n', 'DTSTART:20270104T220000', 'DTEND:20270105T060000', 'RRULE:FREQ=DAILY', 'SUMMARY:Night']; assert.equal(readAt('2027-01-06', '14:00', s)[0].day, '2027-01-06'); assert.equal(readAt('2027-01-06', '03:00', s)[0].day, '2027-01-05');
+  const m = ['UID:m', 'DTSTART:20270104T100000', 'DTEND:20270104T110000', 'RRULE:FREQ=WEEKLY', 'SUMMARY:Morning']; assert.equal(readAt('2027-01-11', '15:00', m)[0].day, '2027-01-11'); // what was on today stays today's
+});
+test('one time that is put off does not hide the next ordinary one', () => {
+  const s = ['UID:s', 'DTSTART:20270101T100000Z', 'RRULE:FREQ=DAILY', 'SUMMARY:x'], moved = ['UID:s', 'RECURRENCE-ID:20270105T100000Z', 'DTSTART:20270109T100000Z', 'SUMMARY:moved']; assert.deepEqual(read('2027-01-05', s, moved).map((e) => [e.day, e.text]), [[read('2027-01-06', s)[0].day, 'x']]); assert.equal(read('2027-01-05', s, moved)[0].day, '2027-01-06');
+});
+test('tags are found wherever Google leaves them', () => {
+  const long = 'x'.repeat(5000); for (const note of ['<ul><li>Bring the logger</li></ul>Corkboard mine1234', '<p>logger</p><p>Corkboard&nbsp\\;mine1234</p>', `${long}\\nCorkboard mine1234`, 'Corkboard <b>mine1234</b>']) assert.deepEqual(read('2027-01-01', ['UID:g', 'DTSTART;VALUE=DATE:20270105', 'SUMMARY:x', `DESCRIPTION:${note}`])[0].tags, ['mine1234'], note.slice(-60));
+});
+test('finer rules are not called something simpler', () => { for (const [r, w] of [['FREQ=MONTHLY;BYMONTHDAY=1,15', 'other'], ['FREQ=MONTHLY;BYMONTHDAY=5', 'month'], ['FREQ=MONTHLY;BYDAY=TU', 'other'], ['FREQ=YEARLY;BYMONTH=1', 'year'], ['FREQ=YEARLY;BYMONTH=1,7', 'other'], ['FREQ=MONTHLY;BYMONTHDAY=-1', 'other'], ['FREQ=WEEKLY;BYDAY=TU;WKST=SU', 'week']]) assert.equal(read('2027-01-01', ['UID:a', 'DTSTART;VALUE=DATE:20270105', `RRULE:${r}`, 'SUMMARY:x'])[0].repeat, w, r); });
+test('a series that cannot be counted out can be left at its first day', () => {
+  const told = [], l = readCalendar(cal(['UID:bad', 'DTSTART;VALUE=DATE:20270105', 'RRULE:FREQ=DAILY;BYMONTH=2;BYMONTHDAY=30', 'SUMMARY:never'], ['UID:ok', 'DTSTART;VALUE=DATE:20270106', 'RRULE:FREQ=WEEKLY', 'SUMMARY:good']), '2027-01-01', '', { skip: ['bad'], tell: (u) => told.push(u) }).events; assert.deepEqual(l.map((e) => [e.text, e.day]), [['never', '2027-01-05'], ['good', '2027-01-06']]); assert.deepEqual(told, ['ok', '']);
+});
+test('an unknown time zone is said', () => { const [e] = read('2027-01-01', ['UID:a', 'DTSTART;TZID=Nowhere/Land:20270105T100000', 'SUMMARY:x', 'DESCRIPTION:hi']); assert.match(e.warn, /Nowhere\/Land/); assert.equal(e.note, 'hi'); });

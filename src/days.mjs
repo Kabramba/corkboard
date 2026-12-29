@@ -26,8 +26,10 @@ export function countdown(day, now = today()) {
   return !n ? 'today' : `${a} day${a > 1 ? 's' : ''} ${n > 0 ? 'left' : 'ago'}`;
 }
 
-/** The next time of something that repeats, counted from today; the day itself when it does not. A 31st skips the months without one. */
-export function nextTime({ day, repeat }, now = today()) {
+/** The next time of something that repeats, counted from today; the day itself when it does not. What takes several days is still on until the last
+ *  of them. A 31st skips the months without one. */
+export function nextTime({ day, end, repeat }, now = today()) {
+  if (repeat && end > day) now = addDays(now, num(day) - num(end));
   if (!repeat || day >= now) return day;
   const step = { day: 1, week: 7, '2weeks': 14 }[repeat];
   if (step) return addDays(day, Math.ceil((num(now) - num(day)) / step) * step);

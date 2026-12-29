@@ -57,11 +57,12 @@ function when(t, prop) {
   const d = t.toJSDate(); return { day: today(d), time: `${two(d.getHours())}:${two(d.getMinutes())}` };
 }
 const cancelled = (c) => /^cancelled$/i.test(c.getFirstPropertyValue('status') || '');
-const plain = (html) => html.replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+const plain = (html) => html.replace(/<br\s*\/?>|<\/(?:p|div|li|ul|ol|h\d|tr|table)>/gi, '\n').replace(/<[^>]+>/g, '').replace(/\n{3,}/g, '\n\n').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
 function rule(c) { // only what a card can say; anything finer is left to the calendar it came from
   const r = c.getFirstPropertyValue('rrule'); if (!r?.freq) return c.hasProperty('rdate') ? 'other' : '';
-  const by = r.parts?.BYDAY || [], simple = !r.count && !r.until && !r.parts?.BYSETPOS && by.length < 2 && !/\d/.test(by[0] || '');
-  return (simple && { DAILY1: by.length ? '' : 'day', WEEKLY1: 'week', WEEKLY2: '2weeks', MONTHLY1: 'month', YEARLY1: 'year' }[r.freq + r.interval]) || 'other';
+  const start = c.getFirstPropertyValue('dtstart'), says = { WEEKLY: { BYDAY: /^[A-Z]{2}$/ }, MONTHLY: { BYMONTHDAY: `${start.day}` }, YEARLY: { BYMONTHDAY: `${start.day}`, BYMONTH: `${start.month}` } }[r.freq] || {}; // what only repeats the day it starts on
+  const simple = !r.count && !r.until && Object.entries(r.parts || {}).every(([k, v]) => v.length === 1 && says[k] && (says[k].test?.(v[0]) ?? says[k] === String(v[0])));
+  return (simple && { DAILY1: 'day', WEEKLY1: 'week', WEEKLY2: '2weeks', MONTHLY1: 'month', YEARLY1: 'year' }[r.freq + r.interval]) || 'other';
 }
 function describe(c, start, end, mine = '') {
   const prop = c.getFirstProperty('dtstart'), a = when(start, prop), get = (k) => { const v = c.getFirstPropertyValue(k); return v == null ? '' : String(v).trim(); }; if (!a) return null;
@@ -76,7 +77,7 @@ function describe(c, start, end, mine = '') {
   if (people.length) e.people = people.join(', ').slice(0, 500);
   if (web) e.link = web;
   const note = plain(get('description')).trim(); if (note) e.note = note.slice(0, 4000);
-  if (a.lost) e.note = [e.note, `The time is as in “${a.lost}”, which Corkboard doesn’t know.`].filter(Boolean).join('\n\n');
+  if (a.lost) e.warn = `The time is as in “${a.lost}”, which Corkboard doesn’t know.`;
   return e;
 }
 const event = (c, changed = []) => new ICAL.Event(c, { exceptions: changed, strictExceptions: true });
@@ -88,39 +89,49 @@ export function readIcs(text) {
     try {
       if (!base || cancelled(base)) return [];
       const e = single(base), again = rule(base); if (e && again && again !== 'other') e.repeat = again;
-      return e ? [e] : [];
+      if (!e) return [];
+      const { warn, ...card } = e; if (warn) card.note = [card.note, warn].filter(Boolean).join('\n\n');
+      return [card];
     } catch { return []; }
   });
 }
 
 /* ---------- a whole calendar ---------- */
 const last = (e) => e.end || (e.to && e.to <= e.from ? addDays(e.day, 1) : e.day), at = (e) => e.day + (e.from || '');
-/** Of a series the next time from a day on, with whatever was changed about that one time; the last one when it is over. */
-function nextOf(base, changed, from, mine) {
-  const ev = event(base, changed), moved = changed.filter((c) => !cancelled(c)).map((c) => single(c, mine)).filter(Boolean);
-  let best = null, past = null, t, n = 0, skipped = null;
-  const early = num(from) - Math.ceil(Math.max(0, ev.duration?.toSeconds?.() || 0) / 86400) - 2, times = ev.iterator();
-  const tell = (time) => { const d = ev.getOccurrenceDetails(time); return cancelled(d.item.component) ? null : describe(d.item.component, d.startDate, d.endDate, mine); };
-  while (!best && n++ < MOST && (t = times.next())) {
+/** Whether something is on or still to come. What began today stays today's; what began before that is over when it ends. */
+const ahead = (e, day, time) => { const l = last(e); return l > day || (l === day && (e.day === day || !e.to || !time || e.to > time)); };
+const later = (a, b) => (!a || (b && at(b) > at(a)) ? b : a), sooner = (a, b) => (!a || (b && at(b) < at(a)) ? b : a);
+/** The Corkboard cards an event was made from: their tag is in its notes, in whatever way Google has written those. */
+const tagsOf = (c) => [...String(c.getFirstPropertyValue('description') || '').replace(/<[^>]+>|&nbsp;/g, ' ').matchAll(/\bCorkboard\s+([a-z0-9]{4,12})\b/g)].map((m) => m[1]);
+
+/** Of a series the next time from a moment on, with whatever was changed about that one time; the last one when it is over. */
+function nextOf(base, changed, day, time, mine) {
+  const ev = event(base, changed), length = Math.ceil(Math.max(0, ev.duration?.toSeconds?.() || 0) / 86400), early = num(day) - length - 2, times = ev.iterator();
+  const by = new Set(changed.map((c) => c.getFirstPropertyValue('recurrence-id')?.toString())); // looked at by themselves: they can be on any other day
+  const tell = (t) => { const d = ev.getOccurrenceDetails(t); return cancelled(d.item.component) ? null : describe(d.item.component, d.startDate, d.endDate, mine); };
+  let next = null, past = null, skipped = null, t, n = 0;
+  while (!next && n++ < MOST && (t = times.next())) {
     if (Date.UTC(t.year, t.month - 1, t.day) / 864e5 < early) { skipped = t.clone(); continue; } // years of old times are not worth a closer look
-    const e = tell(t.clone()); if (!e) continue;
-    if (last(e) >= from) best = e; else past = e;
+    if (by.has(t.toString()) || by.has(t.convertToZone(ICAL.Timezone.utcTimezone).toString())) continue;
+    const e = tell(t.clone()); if (e && ahead(e, day, time)) next = e; else past = later(past, e);
   }
-  for (const e of moved) if (last(e) >= from && (!best || at(e) < at(best))) best = e; // one that was put off to another day
-  return best || past || (skipped && tell(skipped)) || single(base, mine);
+  for (const c of changed) if (!cancelled(c)) { const e = single(c, mine); if (e && ahead(e, day, time)) next = sooner(next, e); else past = later(past, e); }
+  return next || past || (skipped && tell(skipped)) || single(base, mine);
 }
-/** Everything in a calendar, once each: what a card can say, with `uid`, the `tags` of the Corkboard cards it was made from, and of a series the next time from a day on. */
-export function readCalendar(text, from = today()) {
+/** Everything in a calendar, once each: what a card can say, with `uid`, the `tags` of the Corkboard cards it was made from, `last` for its last
+ *  day, and of a series the next time from a moment on. `tell` hears of each series before it is counted out and '' after it, because some rules never end;
+ *  those in `skip` are left at their first day. */
+export function readCalendar(text, day = today(), time = '', { skip = [], tell = () => {} } = {}) {
   if (!/^\s*(\uFEFF)?BEGIN:VCALENDAR/i.test(text)) throw new Error('no calendar');
   const { name, all } = open(text), events = [];
   for (const { uid, base, changed } of all) try {
     if (base && cancelled(base)) continue;
     let e, again = '';
-    if (!base) { const own = changed.filter((c) => !cancelled(c)).map((c) => single(c, name)).filter(Boolean).sort((a, b) => (at(a) < at(b) ? -1 : 1)); e = own.find((x) => last(x) >= from) || own.at(-1); } // invited to single times of someone's series
-    else if ((again = rule(base))) try { e = nextOf(base, changed, from, name); } catch { e = single(base, name); } else e = single(base, name);
+    if (!base) { const own = changed.filter((c) => !cancelled(c)).map((c) => single(c, name)); e = own.filter((x) => x && ahead(x, day, time)).reduce(sooner, null) || own.reduce(later, null); } // invited to single times of someone's series
+    else if ((again = rule(base)) && !skip.includes(uid)) { tell(uid); try { e = nextOf(base, changed, day, time, name); } catch { e = single(base, name); } tell(''); } else e = single(base, name);
     if (!e) continue;
     if (again) e.repeat = again;
-    const tags = [...(e.note || '').matchAll(/\bCorkboard ([a-z0-9]{4,12})\b/g)].map((m) => m[1]);
+    const tags = [...new Set([base, ...changed].filter(Boolean).flatMap(tagsOf))];
     events.push({ uid, ...(tags.length ? { tags } : {}), ...e, last: last(e) });
   } catch { /* this one is not readable, the others are */ }
   return { name, events: events.sort((a, b) => (at(a) < at(b) ? -1 : at(a) > at(b) ? 1 : 0)) };

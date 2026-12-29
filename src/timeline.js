@@ -189,7 +189,7 @@ export function initTimeline(board) {
     return [...(near || on.length ? [null] : []), ...(near ? [{ label: on.length ? 'Put on another timeline' : 'Put on the timeline', act: () => putOn(near.id, it.id) }] : []), ...(on.length ? [{ label: 'Take off the timeline', act: () => { const t = B.byId(on[0].id); if (t) takeOff(t, it.id); } }] : [])];
   });
   return {
-    visit,
+    visit, redraw,
     /** Puts something that was made elsewhere beside a timeline and ties it to it: make(position, low) answers with the card. */
     beside(id, day, size, covered, make) {
       const tl = B.byId(id); if (!isLine(tl)) return make(null, false);

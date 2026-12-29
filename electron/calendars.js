@@ -2,7 +2,7 @@
 // this computer, never in a board, never handed to the page again, never in a message.
 const fs = require('fs');
 const path = require('path');
-const { createHash } = require('crypto');
+const { createHash, createHmac, randomBytes } = require('crypto');
 const { atomicWrite } = require('./vault');
 
 const say = (text) => Object.assign(new Error(text), { said: true });
@@ -25,10 +25,10 @@ function openCalendars({ dir, fetch, box, wait = 20000, most = 10e6 }) {
   // x: locked with the computer's key; p: this computer has nothing to lock with, so only the rights of the file protect it
   const lock = async (t) => ((await box.on()) ? 'x' + (await box.seal(t)).toString('base64') : 'p' + Buffer.from(t).toString('base64'));
   const unlock = async (t) => { const b = Buffer.from(t.slice(1), 'base64'); return t[0] === 'x' ? box.open(b) : b.toString(); };
-  let all = [];
-  try { const l = JSON.parse(fs.readFileSync(LIST, 'utf8')); if (Array.isArray(l)) all = l.filter((c) => /^[a-z0-9]+$/.test(c?.id) && typeof c.address === 'string' && typeof c.name === 'string'); } catch { /* none yet */ }
+  let all = [], key = randomBytes(16).toString('hex'); // the key makes the same calendar the same number again on this computer, and nowhere else
+  try { const l = JSON.parse(fs.readFileSync(LIST, 'utf8')); if (typeof l.key === 'string' && l.key) key = l.key; if (Array.isArray(l.calendars)) all = l.calendars.filter((c) => /^[a-z0-9]+$/.test(c?.id) && typeof c.address === 'string' && typeof c.name === 'string'); } catch { /* none yet */ }
   const write = (file, text) => { fs.mkdirSync(dir, { recursive: true }); atomicWrite(file, text, 0o600); };
-  const keep = () => write(LIST, JSON.stringify(all, null, 1));
+  const keep = () => write(LIST, JSON.stringify({ key, calendars: all }, null, 1));
 
   /** What is at an address now. */
   async function get(address) {
@@ -53,7 +53,7 @@ function openCalendars({ dir, fetch, box, wait = 20000, most = 10e6 }) {
     const address = addressOf(pasted), addresses = await Promise.all(all.map((c) => unlock(c.address).catch(() => ''))), known = all[addresses.indexOf(address)];
     if (known) throw say(`This calendar is already here. It is called “${known.name}”.`);
     const text = await get(address), own = /^X-WR-CALNAME(?:;[^:]*)?:(.+)$/im.exec(text)?.[1].replace(/\\(.)/g, '$1').trim() || '';
-    const c = { id: Math.random().toString(36).slice(2, 10), name: String(name || '').trim().slice(0, 60) || (own && !own.includes('@') ? own.slice(0, 60) : 'My calendar'), address: await lock(address) }; // an email address has no business in a board
+    const c = { id: createHmac('sha256', key).update(address).digest('hex').slice(0, 12), name: String(name || '').trim().slice(0, 60) || (own && !own.includes('@') ? own.slice(0, 60) : 'My calendar'), address: await lock(address) }; // an email address has no business in a board
     write(fileOf(c.id), await lock(text)); all.push(c); keep(); return { id: c.id, name: c.name };
   }
   function forget(id) { const c = all.find((x) => x.id === id); if (!c) return; all = all.filter((x) => x !== c); keep(); fs.rmSync(fileOf(id), { force: true }); }

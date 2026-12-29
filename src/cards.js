@@ -205,7 +205,7 @@ const date = {
 };
 
 /* ---------- out to a calendar ---------- */
-const calendar = (it) => (isLinked(it) ? [null, { label: 'Open in Google Calendar', act: () => openDay(it) }, { label: 'Make it my own card', act: () => change(it.id, (i) => { i.gcal = null; if (i.repeat === 'other') delete i.repeat; }) }] : !isDay(it.day) ? [] : [null, { label: 'Add to Google Calendar', act: () => { sent.at = Date.now(); window.open(googleUrl(it), '_blank', 'noopener'); } },
+const calendar = (it) => (isLinked(it) ? [null, { label: 'Open in Google Calendar', act: () => openDay(it) }, { label: 'Make it my own card', act: () => change(it.id, (i) => { i.gcal = null; if (i.repeat === 'other') delete i.repeat; }) }] : !isDay(it.day) ? [] : [null, { label: 'Add to Google Calendar', act: () => { sent.at = Date.now(); if (it.gcal === null) B.amend((i) => i.id === it.id, (i) => { if (i.gcal === null) delete i.gcal; }); window.open(googleUrl(it), '_blank', 'noopener'); } },
   { label: 'Save as a calendar file', act: async () => { const n = await window.desk.call('saveCalendar', it.text, icsFile([it])); if (typeof n === 'string') B.toast(`Saved as ${n}.`); } }]);
 
 /* ---------- new ones ---------- */
@@ -240,9 +240,9 @@ export function initCards(board) {
   return {
     make, more,
     /** After the calendar has changed what is written on a card: as wide as it has to be. */
-    fit(it) { if (it.type === 'task') fitTask(it); else if (it.small) { delete it.small; it.w = it.big > 0 ? it.big : 440; recall(it, true); } },
+    fit(it, changed) { if (it.type === 'task') fitTask(it); else if (it.small && 'text' in changed) { delete it.small; it.w = it.big > 0 ? it.big : 440; recall(it, true); } },
     /** An event of the calendar, small, on the board. `low`: its pin is at the lower edge, for a thread that leaves downwards. */
-    pick: (e, gcal, pos, c, low) => { const { uid, tags, last, note, ...rest } = e; return B.quietly(() => { const it = B.addItem('event', { ...rest, c: B.PINS[c], gcal, f: [{ id: B.uid(), k: 'pin', x: .5, y: low ? .92 : .06, c }] }, pos); recall(it, true); it.x = pos[0] - it.w / 2; B.renderItem(it); return it; }); },
+    pick: (e, gcal, pos, c, low) => { const { uid, tags, last, note, warn, ...rest } = e; return B.quietly(() => { const it = B.addItem('event', { ...rest, ...(warn ? { note: warn } : {}), c: B.PINS[c], gcal, f: [{ id: B.uid(), k: 'pin', x: .5, y: low ? .92 : .06, c }] }, pos); recall(it, true); it.x = pos[0] - it.w / 2; B.renderItem(it); return it; }); },
     /** A calendar file becomes event cards, unless it is a whole calendar. */
     async takeFile(file, pos) {
       if (!/\.(ics|vcs)$/i.test(file.name) || file.size > 5e6) return false;
