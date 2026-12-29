@@ -29,7 +29,7 @@ const home = (o = {}) => { // a home folder with things in it
 };
 const drop = async (a, files, x, y) => { const data = { items: [], files, dragOperationsMask: 1 }; for (const type of ['dragEnter', 'dragOver', 'drop']) await a.send('Input.dispatchDragEvent', { type, x, y, data }); await sleep(500); };
 const of = (S, type) => S.items.filter((i) => i.type === type);
-const shot = (a, n) => process.env.SHOTS && a.shot(path.join(process.env.SHOTS, n + '.png'));
+const shot = async (a, n) => process.env.SHOTS && (await sleep(500), 1) && a.shot(path.join(process.env.SHOTS, n + '.png'));
 
 /* ---------- 3: files and folders ---------- */
 {

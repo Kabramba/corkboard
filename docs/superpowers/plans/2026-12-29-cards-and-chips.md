@@ -41,10 +41,10 @@
 - New hooks on a type: `menu(it, at)` entries; `press(e, it, el)` true when it used the press; `tied(it, yarn, other)`; `fixed: true` cannot be removed or copied
 - `board.onCommit(fn)` before every snapshot; `board.addMenu(buttonId, entries)` right-click on a bar button; `board.editLine(it, node, { value, max, hint, done })`; `board.remove(id)`
 
-- [ ] Tests: `membersOf` ignores a photo's yarn to a point, counts a double once, works in both directions; `withoutDead` drops a note's yarn when the membership is cut, when the card is gone and keeps yarns to papers of an unknown kind
-- [ ] Implement; run `npm run test:unit`
-- [ ] In the app: right-click on paper with a menu, arrows, Enter, Escape, click outside; undo while it is open
-- [ ] Commit
+- [x] Tests: `membersOf` ignores a photo's yarn to a point, counts a double once, works in both directions; `withoutDead` drops a note's yarn when the membership is cut, when the card is gone and keeps yarns to papers of an unknown kind
+- [x] Implement; run `npm run test:unit`
+- [x] In the app: right-click on paper with a menu, arrows, Enter, Escape, click outside; undo while it is open
+- [x] Commit
 
 ### Task 2: File and folder chiplets
 
@@ -56,11 +56,11 @@
 - `openLinks({ home, dataDir, boardDir, ask, shell, spawn, platform })` → `{ add(paths), check(tos), open(to, how), reveal(to), programs(), setProgram(to, scope, id), keep(to), find(to), code(to) }`
 - `desk.links.dropped(files)`, `.pick(kind)`, `.call(name, …)` in the preload
 
-- [ ] Tests for `kindOf`: `a.DOCX`, `fit.m`, `x.tar.gz`, `Makefile`, `noext`, `.gitignore`, `virus.pdf.exe` (a program), 5-letter ending on the tag cut to 4
-- [ ] Tests for links: `~` in and out; `files/../../x` refused; a program is revealed, not opened; a script goes to an editor or is revealed; a symbolic link to a program counts as one; unknown links ask and are not touched before; a link that hangs does not hold up `check`; `Exec=` lines with quotes, `%F` and none
-- [ ] Implement; the look as in `art/chiplets-look.mjs`
-- [ ] In the app: drop a docx, a folder, a project, a code file; name in Plain and Mono; note stops at 40; extract into a code reel, tied; a moved file turns pale and can be found again
-- [ ] Commit
+- [x] Tests for `kindOf`: `a.DOCX`, `fit.m`, `x.tar.gz`, `Makefile`, `noext`, `.gitignore`, `virus.pdf.exe` (a program), 5-letter ending on the tag cut to 4
+- [x] Tests for links: `~` in and out; `files/../../x` refused; a program is revealed, not opened; a script goes to an editor or is revealed; a symbolic link to a program counts as one; unknown links ask and are not touched before; a link that hangs does not hold up `check`; `Exec=` lines with quotes, `%F` and none
+- [x] Implement; the look as in `art/chiplets-look.mjs`
+- [x] In the app: drop a docx, a folder, a project, a code file; name in Plain and Mono; note stops at 40; extract into a code reel, tied; a moved file turns pale and can be found again
+- [x] Commit
 
 ### Task 3: To-dos, event cards, date cards
 
@@ -72,11 +72,11 @@
 - `pinOf(card): index`, `dayOf(card, today): day | undefined`, `DATED = ['task', 'event', 'date']`
 - `googleUrl(card): string`, `icsFile(cards): string`
 
-- [ ] Tests for days: 29 February, end of the year, summer time change, a repeat on the 31st, two weeks, a repeat that has not begun
-- [ ] Tests for Google: all-day end is the day after, past midnight ends the next day, `&`, newlines, a tag in the notes; `.ics` folds lines at 75 bytes and escapes `,;\`
-- [ ] Implement; the look as in `art/cards-look.mjs`
-- [ ] In the app: type a to-do and Enter; states; overdue is red; right-click menu on Title card; event form; minimise keeps pins; countdown
-- [ ] Commit
+- [x] Tests for days: 29 February, end of the year, summer time change, a repeat on the 31st, two weeks, a repeat that has not begun
+- [x] Tests for Google: all-day end is the day after, past midnight ends the next day, `&`, newlines, a tag in the notes; `.ics` folds lines at 75 bytes and escapes `,;\`
+- [x] Implement; the look as in `art/cards-look.mjs`
+- [x] In the app: type a to-do and Enter; states; overdue is red; right-click menu on Title card; event form; minimise keeps pins; countdown
+- [x] Commit
 
 ### Task 4: The timeline
 
@@ -85,24 +85,32 @@
 **Interfaces, produces:**
 - `layout({ points: [{ id, day, name, box, side }], w, today, show }): { h, y, x0, x1, now, points: [{ id, x, row, up, name }], before, after }`; `dayAt(layout, x): day`
 
-- [ ] Tests: order by day; one point sits in the middle; same day side by side; names never overlap within a row and never leave the paper; ten years; 30 on a day; `dayAt` is the inverse; nothing on it
-- [ ] Implement: tie to its own pin moves the thread to the point; undated asks; cut, unpin, remove; drag a point; tick a box; pin above or below the box on the card's side; new cards from the right-click
-- [ ] In the app: all of the above, with undo after each
-- [ ] Commit
+- [x] Tests: order by day; one point sits in the middle; same day side by side; names never overlap within a row and never leave the paper; ten years; 30 on a day; `dayAt` is the inverse; nothing on it
+- [x] Implement: tie to its own pin moves the thread to the point; undated asks; cut, unpin, remove; drag a point; tick a box; pin above or below the box on the card's side; new cards from the right-click
+- [x] In the app: all of the above, with undo after each
+- [x] Commit
 
 ### Task 5: The board card and backgrounds
 
 **Files:** Create `src/boardcard.js`, `src/backs.js`; modify `src/main.js`, `src/desk.js`, `electron/main.js`, `src/chips.css`
 
-- [ ] `api.retitle(dir, name)` renames the folder without a reload and answers with the new place; the page saves first and takes over the new folder
-- [ ] One card on every board: new ones start with it, older ones get it in the free space above, not as a step of undo; not removable, not copyable; a second one becomes a title card
-- [ ] Right-click: name, picture (30%), background; the felt is made of fibres, seamless at the edges of its tile
-- [ ] In the app: rename from the card and from the list; a title with `?` and `:`; folder renamed outside; undo afterwards; background kept after a restart
-- [ ] Commit
+- [x] `api.retitle(dir, name)` renames the folder without a reload and answers with the new place; the page saves first and takes over the new folder
+- [x] One card on every board: new ones start with it, older ones get it in the free space above, not as a step of undo; not removable, not copyable; a second one becomes a title card
+- [x] Right-click: name, picture (30%), background; the felt is made of fibres, seamless at the edges of its tile
+- [x] In the app: rename from the card and from the list; a title with `?` and `:`; folder renamed outside; undo afterwards; background kept after a restart
+- [x] Commit
 
 ### Task 6: Whole
 
-- [ ] Speed with 300 chiplets and 5 timelines of 40 points, against 2.0
-- [ ] A 2.0 board opened and saved; a new board opened in 2.0
-- [ ] All checks; README and hints; version 2.1.0-beta.1
-- [ ] Review by a fresh reviewer over the whole difference; fix; commit; push to `feat/v2`
+- [x] Speed with 300 chiplets and 5 timelines of 40 points, against 2.0
+- [x] A 2.0 board opened and saved; a new board opened in 2.0
+- [x] All checks; README and hints; version 2.1.0-beta.1
+- [x] Review by a fresh reviewer over the whole difference; fix; commit; push to `feat/v2`
+
+## Results (29 December 2026)
+
+- Checks: 182 unit tests; in the real app 45 (whole walk), 53 (2.0), 155 (cards and chips), 17 (looks), 36 (trouble). All pass.
+- Speed, same 60-paper board: as smooth as 2.0, and it opens as fast. On a very full board (300 chiplets, 5 timelines of 40 tied cards) dragging a timeline went from 47% missed frames to none, a point from 64% to 3%, a tied to-do from 59% to 18% (one hitch at the very start). Only the threads that move are drawn again.
+- A new board opened and changed in 2.0 came back unharmed, threads and points included.
+- Review by a fresh reviewer: 2 critical, 9 important and 13 minor findings. All of them are fixed, each serious one with a check that failed before. The fixes themselves had no second reviewer.
+- Not tried: Windows, a real Google sign-in on the filled-in page, files pasted from the file manager, pen and touch.

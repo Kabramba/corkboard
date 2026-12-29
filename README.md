@@ -18,6 +18,8 @@ It is free, open source, works offline, and keeps your boards as plain folders o
   <img src="docs/looks.jpg" alt="Setting up looks: numbered frames on the board and a list with Play" width="49%">
 </p>
 
+<p align="center"><img src="docs/cards.jpg" alt="The board card, an event, a date with its countdown, a timeline with to-dos tied to it, and chiplets of files and a project" width="100%"></p>
+
 ## Install
 
 **Debian, Ubuntu, Mint, Pop!_OS** (64-bit Intel/AMD):
