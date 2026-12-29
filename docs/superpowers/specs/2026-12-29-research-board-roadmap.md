@@ -10,14 +10,18 @@ The place where the ideas and thoughts of a project are laid out while someone i
 
 ## One rule for the look
 
-**Paper is for what you write and draw. Glass is for things that do something**: open, tick, count down. Chiplets are made of the smoked glass that the bar and the buttons are made of, with round bubbly shapes. They take pins and threads and travel like papers do.
+**Glass is the app. Paper is the board.** Smoked glass is only for menus, the bar and buttons. Everything that lies on the cork is paper, drawn by hand the way Excalidraw draws: pencil lines, hatching, the hand font. Chiplets are therefore things one would find on a real corkboard: a slip of paper for a file, a kraft folder for a project, an index card for a task, a page torn off a calendar for a deadline, a taped-up strip for a timeline, graph paper for a graph. They take pins, tape and threads like every other paper.
+
+![The chiplets, drawn on a throwaway board](2026-12-29-chiplets-look.jpg)
+
+(Drawn by `art/chiplets-look.mjs`. A first version with glass chiplets was turned down by the owner.)
 
 ## The steps
 
 1. **Files and projects.** A small chiplet that says "this exists", tied with threads, opened with a double-click in the program the owner uses. No preview of what is inside. Word, PowerPoint, Excel, MATLAB, CAD, archives, anything. A project folder opens in the file manager, or in a code editor when that is chosen.
 2. **Time.** Tasks (a job with a state and a day), deadlines (a countdown) and a timeline. They know each other: tie a task or a deadline to a timeline and it stands there on its day.
 3. **The map in the threads.** Everything tied together, directly or through something else, is one group. Groups are worked out from the threads whenever they are needed and never stored, so they cannot be out of date. For the owner: pick a paper and see what hangs together with it; jump from group to group. For Claude: a way through a board that is full to the brim. Includes keeping crammed boards smooth.
-4. **Graphs.** Charts from a table or a CSV file, drawn by Corkboard itself, in its own look and on every computer. For those who have Python: a figure made by a Matplotlib script, made again with one click. One clear way in for both, which the connector uses too.
+4. **Graphs.** Charts from a table or a CSV file, drawn by Corkboard itself, by hand like everything else on the board, and on every computer. For those who have Python: a figure made by a Matplotlib script, made again with one click. One clear way in for both, which the connector uses too.
 5. **The Claude connector** (`2026-12-28-connector-design.md`). Last, so that Claude can use all of the above from the first day.
 
 ## Found while looking
