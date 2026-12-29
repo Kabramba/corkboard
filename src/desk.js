@@ -1,9 +1,8 @@
 // Desktop-only chrome: the board switcher and the settings sheet.
-import { mode } from './mode.js';
+import { mode, esc } from './mode.js';
 
 const desk = window.desk;
 const $ = (s) => document.querySelector(s);
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 export let settings = { wheelZoom: false };
 let APP = null, flush = () => {}, toast = () => {}, chip, panel, modal;

@@ -16,3 +16,5 @@ export function setMode(next) {
 /** While the app waits to leave a board nothing may change, or it would miss the save. */
 export function freeze(on) { frozen = on; document.body.inert = on; }
 export const isFrozen = () => frozen;
+/** Text that goes into the page as text. */
+export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

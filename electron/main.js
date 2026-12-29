@@ -1,9 +1,11 @@
 const { app, BrowserWindow, shell, ipcMain, dialog, Menu, Tray, powerSaveBlocker } = require('electron');
+const { spawn } = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { openVault, atomicWrite } = require('./vault');
 const { openDrawings } = require('./drawings');
+const { openLinks, findPrograms } = require('./links');
 
 if (process.env.CORK_USERDATA) app.setPath('userData', process.env.CORK_USERDATA);
 // One copy only: two of them writing the same board would fight each other.
@@ -155,6 +157,41 @@ ipcMain.handle('vault:draw', async (e, dir, what, ...a) => {
   try { return { value: await drawings[what](...a) }; } catch (err) { return { error: err.message }; }
 });
 ipcMain.handle('vault:asset', guard((e, dir, id, data) => (dir === vault.dir ? vault.asset(id, data) : false)));
+
+/* ---------- links to files and projects ---------- */
+const noted = (...a) => fs.appendFileSync(path.join(app.getPath('userData'), 'opened.log'), JSON.stringify(a) + '\n'); // automated runs open nothing for real
+function startProgram(cmd, args) {
+  if (TEST) return noted('start', cmd, ...args);
+  const env = { ...process.env }; for (const k of Object.keys(env)) if (/^(ELECTRON_|CHROME_DESKTOP$|CORK_)/.test(k)) delete env[k]; // an editor made with Electron must not take them for its own
+  return new Promise((res, rej) => {
+    const c = spawn(cmd, args, { detached: true, stdio: 'ignore', cwd: os.homedir(), env });
+    c.once('error', (e) => rej(new Error(e.code === 'ENOENT' ? `"${path.basename(cmd)}" is not on this computer any more.` : e.message))); c.once('spawn', () => { c.unref(); res(); });
+  });
+}
+async function chooseFile(what, dir) {
+  if (TEST) return process.env.CORK_PICK || null;
+  const r = await dialog.showOpenDialog(win, { title: { file: 'Where is this file now?', folder: 'Where is this folder now?', program: 'Which program?' }[what],
+    defaultPath: what === 'program' ? (process.platform === 'win32' ? process.env.ProgramFiles : '/usr/bin') : dir && fs.existsSync(dir) ? dir : os.homedir(),
+    filters: what === 'program' && process.platform === 'win32' ? [{ name: 'Programs', extensions: ['exe'] }] : [], properties: [what === 'folder' ? 'openDirectory' : 'openFile'] });
+  return r.canceled ? null : r.filePaths[0] || null;
+}
+const links = openLinks({
+  home: os.homedir(), file: path.join(app.getPath('userData'), 'links.json'), save: (f, d) => { fs.mkdirSync(path.dirname(f), { recursive: true }); atomicWrite(f, d); },
+  board: () => vault.dir, programs: () => findPrograms(os.homedir()), start: startProgram, choose: chooseFile,
+  shell: TEST ? { openPath: async (p) => { noted('open', p); return ''; }, showItemInFolder: (p) => noted('show', p) } : shell,
+  ask: async (p) => TEST ? process.env.CORK_AGREE === '1' : (await dialog.showMessageBox(win, { type: 'question', title: 'Corkboard', message: 'Open this link?',
+    detail: `It was not made on this computer. It leads to:\n\n${p}`, buttons: ['Cancel', 'Open'], defaultId: 0, cancelId: 0, noLink: true })).response === 1,
+});
+const LINK = ['check', 'open', 'reveal', 'setProgram', 'keep', 'find', 'code', 'programs', 'programFor'];
+ipcMain.handle('links:do', async (e, name, ...a) => {
+  if (!LINK.includes(name)) return { error: 'No such thing to do.' };
+  try { return { value: await links[name](...a) }; } catch (err) { return { error: err.message }; }
+});
+ipcMain.handle('links:add', (e, paths) => links.add(paths));
+ipcMain.handle('links:pick', async (e, what) => {
+  const r = TEST ? { filePaths: [process.env.CORK_PICK].filter(Boolean) } : await dialog.showOpenDialog(win, { title: what === 'folder' ? 'Which folder?' : 'Which files?', defaultPath: os.homedir(), properties: what === 'folder' ? ['openDirectory'] : ['openFile', 'multiSelections'] });
+  return links.add(r.filePaths || []);
+});
 
 let exportPath = null, awake = null;
 // Asking for a folder that was moved, or that Windows has lost track of, throws. Saving a copy has to work all the same.

@@ -1,0 +1,24 @@
+/* Chiplets and cards: paper, somewhere between Excalidraw and the real thing. The looks were chosen by the owner, see docs/superpowers/specs/2026-12-29-cards-and-chips-design.md */
+:is(.file, .folder, .task, .timeline) > .paper > .content { padding: 0; min-height: 0; font: 400 15px/1.25 var(--hand); text-align: left; }
+.chip { position: relative; display: flex; align-items: center; gap: 13px; height: 74px; padding: 0 20px 0 14px; }
+.chip > div { min-width: 0; flex: 1; }
+.ci { flex: none; } .ci text { font: 700 11.5px var(--mono); letter-spacing: -.02em; }
+.cname, .cnote { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cname { font-size: 17.5px; line-height: 1.3; } .cname.f-mono { font-size: 16px; }
+.cnote { font: 15px/1.35 var(--hand); color: #7d7164; }
+.cnote:empty { display: none; }
+.ccopy { position: absolute; right: 13px; bottom: 7px; font: 11.5px var(--hand); color: #a5927c; }
+
+/* files: between cut paper and sticker */
+.file > .paper { background: #fdf7e8; border: 2.5px solid #fff; border-radius: 19px; }
+.file .chip { margin: -2.5px; }
+/* folders: cut paper */
+.folder > .paper { background: #fbf7ec; border-radius: 18px; box-shadow: inset 0 1px 0 #fff, inset 0 -2px 0 rgba(120, 85, 45, .2); }
+:is(.file, .folder).gone > .paper { opacity: .62; }
+:is(.file, .folder).gone .cname { text-decoration: line-through; text-decoration-color: #c9493b; }
+:is(.file, .folder, .task, .timeline).selected::before { border-radius: 24px; }
+
+/* writing on a paper */
+input.line { width: 100%; padding: 0; border: 0; outline: 0; background: none; font: inherit; color: inherit; letter-spacing: inherit; text-align: inherit; user-select: text; box-shadow: 0 1.5px 0 #c9a36a; }
+input.line::placeholder { color: #a5927c; opacity: 1; font-weight: 400; }
+.filling:empty, .cnote.filling { display: block; }

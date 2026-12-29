@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalize, hasContent, withoutYarn } from '../src/model.mjs';
+import { normalize, hasContent, withoutYarn, membersOf, withoutDead } from '../src/model.mjs';
 
 const copy = (v) => JSON.parse(JSON.stringify(v));
 const old = () => ({
@@ -46,4 +46,29 @@ test('yarn leaves with its paper or its pin, and nothing else does', () => {
   assert.deepEqual(withoutYarn(y, 'a').map((v) => v.id), [3, 4]);
   assert.deepEqual(withoutYarn(y, 'a', 'p').map((v) => v.id), [2, 3, 4]);
   assert.deepEqual(withoutYarn(y, 'zz').map((v) => v.id), [1, 2, 3, 4]);
+});
+
+/* ---------- who is on a timeline ---------- */
+const y = (id, a, b) => ({ id, a, b });
+test('a card is on a timeline when its own thread ends at its point', () => {
+  const yarns = [y('1', ['card', 'p'], ['line', 'card']), y('2', ['line', 'todo'], ['todo', 'q']), y('3', ['photo', 'p'], ['line', 'card']), y('4', ['photo', 'p'], ['line', 'own'])];
+  assert.deepEqual(membersOf(yarns, 'line'), ['card', 'todo']); // either way round, and never the photo
+  assert.deepEqual(membersOf(yarns, 'other'), []);
+});
+test('a card tied twice is on the timeline once', () => {
+  assert.deepEqual(membersOf([y('1', ['c', 'p'], ['l', 'c']), y('2', ['l', 'c'], ['c', 'q'])], 'l'), ['c']);
+});
+test('broken yarn does not trip it up', () => {
+  assert.deepEqual(membersOf([{ id: 'x' }, { id: 'z', a: null, b: ['l', 'c'] }, y('1', ['c', 'p'], ['l', 'c'])], 'l'), ['c']);
+});
+const line = { id: 'l', type: 'timeline', f: [{ id: 'own', k: 'pin' }] };
+test('threads to a point go when its card is no longer tied to the timeline', () => {
+  const cut = { items: [line, { id: 'c', type: 'event', f: [] }], yarns: [y('n', ['note', 'p'], ['l', 'c']), y('o', ['note', 'p'], ['l', 'own'])] };
+  assert.deepEqual(withoutDead(cut).map((q) => q.id), ['o']);
+});
+test('nothing is dropped while the card is there, nor from papers this version does not know', () => {
+  const S = { items: [line, { id: 'c', type: 'event', f: [] }], yarns: [y('m', ['c', 'p'], ['l', 'c']), y('n', ['note', 'p'], ['l', 'c'])] };
+  assert.equal(withoutDead(S), S.yarns); // the very same list: nothing to save
+  const newer = { items: [{ ...line, format: 2 }], yarns: [y('n', ['note', 'p'], ['l', 'c'])] };
+  assert.equal(withoutDead(newer), newer.yarns);
 });
