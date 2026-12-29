@@ -176,7 +176,12 @@ function openLinks(setup) {
     const b = await fs.promises.readFile(abs); if (b.includes(0)) return { error: 'This file does not hold text.' };
     return { text: b.toString('utf8').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').replace(/\s+$/, ''), lang };
   }
-  return { add, check, open, reveal, setProgram, keep, find, code, trust, setup,
+  /** A board folder has another name now: copies in it stay known. */
+  function moved(from, to) {
+    const at = (p) => (p.startsWith(from + path.sep) ? to + p.slice(from.length) : p), all = [...known].map(at); known.clear(); for (const p of all) known.add(p);
+    mine.open = Object.fromEntries(Object.entries(mine.open).map(([p, id]) => [at(p), id])); keepMine();
+  }
+  return { moved, add, check, open, reveal, setProgram, keep, find, code, trust, setup,
     programs: (project) => programs().filter((p) => p.ide || !project).map(({ id, name }) => ({ id, name })), programFor: (to, project) => chosen(full(to), project)?.name || '' };
 }
 module.exports = { openLinks, findPrograms, execArgs, desktopEntry, near };

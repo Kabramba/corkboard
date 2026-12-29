@@ -28,13 +28,19 @@ npm start
 | `src/studio.js` | Butter paper drawn on where it lies, and what both editors share. With `room.js` the only files that touch Excalidraw and React; loaded when first needed |
 | `src/icons.mjs` | The built-in icon packs |
 | `src/logos.mjs` | The drawn logos in the bottom bar |
+| `src/chips.js`, `src/kinds.mjs`, `src/chip-icons.mjs` | File and folder chiplets, every kind of file, and the drawn icons |
+| `src/cards.js`, `src/month.js`, `src/days.mjs`, `src/gcal.mjs` | To-dos, events and dates; the month sheet; counting days; out to and in from calendars |
+| `src/timeline.js`, `src/line.mjs` | The timeline, and where everything goes on it. Who is on it is read from the threads (`membersOf` in `src/model.mjs`) |
+| `src/boardcard.js`, `src/backs.js` | The board card with the board's settings, and the backgrounds |
+| `src/menu.js` | The one right-click menu |
 | `src/looks-ui.js`, `src/looks.mjs` | Presenting: setting up looks, showing them, and the glide between them |
 | `electron/vault.js` | Saving a board to its folder, backups and self-repair |
 | `electron/drawings.js` | Drawing files (never overwritten) and the drafts that survive a crash |
+| `electron/links.js` | The only place that opens files, folders and projects. Links that were not made on this computer are asked about first |
 | `electron/preload.js` | The small, fixed bridge between the two |
 | `tests/` | Unit tests (`node --test`) |
 | `scripts/e2e.cjs` | End-to-end test that drives the real app |
-| `scripts/check-*.mjs` | Real mouse and keyboard checks: drawing (`v2`), presenting (`looks`), crashes, smoothness, memory |
+| `scripts/check-*.mjs` | Real mouse and keyboard checks: drawing (`v2`), chiplets, cards and timelines (`cards`), presenting (`looks`), crashes, smoothness, memory |
 | `scripts/shots.cjs`, `art/` | Sources for the icon, banner and README screenshot |
 
 ## Making a change

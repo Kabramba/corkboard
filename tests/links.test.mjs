@@ -80,6 +80,10 @@ test('a copy lives in the board folder under a name of its own', async () => {
   assert.equal(await d.links.keep('~/uni/a.docx'), 'files/a.docx'); assert.equal(await d.links.keep('~/uni/a.docx'), 'files/a 2.docx'); assert.equal(fs.readFileSync(path.join(d.board, 'files', 'a.docx'), 'utf8'), 'one');
   assert.equal(await d.links.open('files/a.docx'), 'ok'); d.end();
 });
+test('a board that is renamed keeps its copies', async () => {
+  let dir; const d = desk({ over: { board: () => dir } }); dir = d.board; await d.links.add([d.put('a.docx')]); const c = await d.links.keep('~/a.docx'); const to = path.join(path.dirname(dir), 'New name'); fs.renameSync(dir, to); d.links.moved(dir, to); dir = to;
+  assert.deepEqual(await d.links.check([c]), { [c]: 'ok' }); assert.equal(await d.links.open(c), 'ok'); d.end();
+});
 test('code is read for a reel, other files are not', async () => {
   const d = desk(); await d.links.add([d.put('fit.m', 'x = 1;\n'), d.put('a.docx'), d.put('big.py', 'x'.repeat(2e6)), d.put('bin.c', Buffer.from([1, 0, 2, 0]))]);
   assert.deepEqual(await d.links.code('~/fit.m'), { text: 'x = 1;', lang: 'matlab' }); for (const n of ['a.docx', 'big.py', 'bin.c']) assert.ok((await d.links.code('~/' + n)).error, n); d.end();

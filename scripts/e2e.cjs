@@ -146,7 +146,7 @@ app.whenReady().then(async () => {
     await reloaded(() => js(`window.desk.call("switch", ${JSON.stringify(first)});`));
     fs.writeFileSync(path.join(third, 'board.json'), JSON.stringify(S3));
     await reloaded(() => js(`window.desk.call("switch", ${JSON.stringify(third)});`));
-    check('a board with looks but no papers opens as it is', (await js('return document.querySelectorAll(".item").length')) === 0);
+    check('a board with looks but no papers opens as it is', (await js('return document.querySelectorAll(".item:not(.board)").length')) === 0);
     const { dialog } = require('electron'), realBox = dialog.showMessageBox; let asked = 0, answer = 0;
     dialog.showMessageBox = async () => { asked++; return { response: answer }; };
     await js(`const d = new DataTransfer(); d.setData('text/plain', 'cannot be saved'); window.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true }));`);

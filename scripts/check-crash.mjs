@@ -15,7 +15,7 @@ await a.press('[data-add=diagram]'); await a.until('document.querySelector(".dra
 await a.press('[data-add=done]'); await a.until('!document.querySelector("#studio")'); await sleep(400);
 let have = 0; // shapes known to be drawn, all rounds
 for (let n = 1; n <= ROUNDS; n++) {
-  const it = a.saved().S.items[0];
+  const it = a.papers()[0];
   if (!(await a.until(`document.querySelector('[data-id="${it.id}"] .content')`, 15000))) { fail(n, 'the sheet is not on the board'); break; }
   await a.js(`document.querySelector('[data-id="${it.id}"] .content').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))`);
   if (!(await a.until('document.querySelector(".drawing-now")', 9000))) { fail(n, 'the sheet did not open'); break; }
@@ -27,7 +27,7 @@ for (let n = 1; n <= ROUNDS; n++) {
   } catch { /* killed below either way */ }
   const killed = Date.now(); await a.stop('SIGKILL');
   a = await app(null, null, { home }); await sleep(500);
-  const now = a.saved().S.items.filter((i) => i.type === 'drawing');
+  const now = a.papers().filter((i) => i.type === 'drawing');
   if (now.length !== 1) fail(n, `${now.length} sheets after the restart`);
   let count = 0; try { count = now[0].src ? sceneOf(now[0]).elements.length : 0; } catch (e) { fail(n, e.message); }
   const must = have + at.filter((t) => killed - t > LOST_MAX).length, most = have + at.length;

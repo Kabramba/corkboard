@@ -45,10 +45,11 @@ export async function app(S, V, { env = {}, args = [], bin = EL, dir = process.e
   const quit = () => { if (WIN) send('Browser.close'); else child.kill('SIGTERM'); }; // both mean Quit; on Windows every kill is a hard one
   const stop = async (sig) => { if (sig) child.kill(sig); else quit(); for (let i = 0; i < 40 && child.exitCode === null && child.signalCode === null; i++) await sleep(100); if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL'); try { ws.close(); } catch {} if (WIN) await sleep(1000); }; // its helpers let go of the folder a moment later
   const saved = () => JSON.parse(fs.readFileSync(vault + '/board.json', 'utf8'));
+  const papers = () => saved().S.items.filter((i) => i.type !== 'board'); // every board has a card of its own besides
   const el = (sel) => js(`const r = document.querySelector(${JSON.stringify(sel)})?.getBoundingClientRect(); return r ? { x: r.left, y: r.top, w: r.width, h: r.height, cx: r.left + r.width / 2, cy: r.top + r.height / 2 } : null`);
   const press = async (sel) => { const r = await el(sel); if (!r) throw new Error('nothing to press: ' + sel); await click(r.cx, r.cy); };
   const until = async (code, ms = 6000) => { for (let t = Date.now(); Date.now() - t < ms; await sleep(40)) if (await js('return !!(' + code + ')').catch(() => false)) return true; return false; };
   const drafts = () => { try { return fs.readdirSync(path.join(vault, 'drawings')).filter((f) => /^draft-[^.]*\.json$/.test(f)); } catch { return []; } };
-  return { el, press, until, drafts, js, send, shot: shotTo, click, dragTo, wheel, key, mouse, stop, quit, saved, vault, home, child, logs };
+  return { el, press, until, drafts, js, send, shot: shotTo, click, dragTo, wheel, key, mouse, stop, quit, saved, papers, vault, home, child, logs };
 }
 export const FRAMES = `window.__frames = (ms) => new Promise((done) => { const d = []; let t0 = 0, last = 0; const f = (n) => { if (!t0) t0 = n; else d.push(n - last); last = n; if (n - t0 < ms) requestAnimationFrame(f); else { d.sort((a, b) => a - b); done({ n: d.length, med: +d[d.length >> 1].toFixed(1), p95: +d[Math.floor(d.length * .95)].toFixed(1), max: +d.at(-1).toFixed(1) }); } }; requestAnimationFrame(f); });`;

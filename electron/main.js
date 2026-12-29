@@ -3,6 +3,7 @@ const { spawn } = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const { pathToFileURL } = require('url');
 const { openVault, atomicWrite } = require('./vault');
 const { openDrawings } = require('./drawings');
 const { openLinks, findPrograms } = require('./links');
@@ -72,7 +73,7 @@ function switchTo(dir) {
   if (!process.env.CORK_VAULT) use(dir); // if this fails the old board stays open, and stays the one that opens next time
   cfg.current = dir;
   if (!cfg.boards.includes(dir)) cfg.boards.push(dir);
-  saveCfg(); syncTray();
+  renamed.clear(); saveCfg(); syncTray();
   if (win) win.reload();
 }
 
@@ -144,19 +145,21 @@ const guard = (fn) => (...a) => {
   try { const r = fn(...a); return r instanceof Promise ? r.catch(bad) : r; } catch (err) { return bad(err); }
 };
 // Saves name the board they belong to, so a late save can never land in a board that was just switched to.
-const saveTo = (dir, json) => (dir === vault.dir ? vault.save(json) : false);
+const renamed = new Map(); // where the open board was before it got another name: what is still on its way there belongs here
+const here = (dir) => dir === vault.dir || renamed.get(dir) === vault.dir;
+const saveTo = (dir, json) => (here(dir) ? vault.save(json) : false);
 ipcMain.handle('vault:load', guard(() => vault.load()));
 ipcMain.on('vault:save', guard((e, dir, json) => saveTo(dir, json)));
 ipcMain.on('vault:saveSync', (e, dir, json) => { guard(() => saveTo(dir, json))(); e.returnValue = true; });
 ipcMain.handle('vault:saveNow', (e, dir, json) => { // the page decides what to say when this fails
-  try { return { ok: dir === vault.dir && vault.saveNow(json) }; } catch (err) { return { ok: false, error: err.message }; }
+  try { return { ok: here(dir) && vault.saveNow(json) }; } catch (err) { return { ok: false, error: err.message }; }
 });
 const DRAW = ['put', 'read', 'putFile', 'readFile', 'draft', 'dropDraft', 'drafts'];
 ipcMain.handle('vault:draw', async (e, dir, what, ...a) => {
-  if (dir !== vault.dir || !DRAW.includes(what)) return { error: 'That board is no longer open.' };
+  if (!here(dir) || !DRAW.includes(what)) return { error: 'That board is no longer open.' };
   try { return { value: await drawings[what](...a) }; } catch (err) { return { error: err.message }; }
 });
-ipcMain.handle('vault:asset', guard((e, dir, id, data) => (dir === vault.dir ? vault.asset(id, data) : false)));
+ipcMain.handle('vault:asset', guard((e, dir, id, data) => (here(dir) ? vault.asset(id, data) : false)));
 
 /* ---------- links to files and projects ---------- */
 const noted = (...a) => fs.appendFileSync(path.join(app.getPath('userData'), 'opened.log'), JSON.stringify(a) + '\n'); // automated runs open nothing for real
@@ -210,10 +213,24 @@ const api = {
     if (to === dir || !cfg.boards.includes(dir)) return state();
     const same = process.platform === 'win32' && to.toLowerCase() === dir.toLowerCase(); // only capitals change: Windows finds the folder itself
     if (!same && fs.existsSync(to)) return { ...state(), error: `A folder called "${clean(name)}" already exists there.` };
-    const move = () => { fs.renameSync(dir, to); cfg.boards[cfg.boards.indexOf(dir)] = to; };
+    const move = () => { fs.renameSync(dir, to); links.moved(dir, to); cfg.boards[cfg.boards.indexOf(dir)] = to; };
     if (cfg.current === dir) { await moveOn(() => { move(); switchTo(to); }); return state(); }
     move(); saveCfg(); syncTray();
     return state();
+  },
+  // The open board gets another name from its own card. The page stays as it is, so nothing is lost: not what is being typed, not undo.
+  // The card may say what a folder cannot be called; the folder then leaves that out, or gets a number when the name is taken.
+  retitle: (dir, name) => {
+    if (!here(dir)) return null;
+    const from = vault.dir, at = { ...state(), dir: from, url: pathToFileURL(from).href };
+    let to = path.join(path.dirname(from), clean(name)); const same = to.toLowerCase() === from.toLowerCase();
+    if (to === from || !cfg.boards.includes(from)) return at;
+    for (let i = 2; !(same && process.platform === 'win32') && fs.existsSync(to); i++) { to = path.join(path.dirname(from), `${clean(name)} ${i}`); if (to === from) return at; }
+    try { fs.renameSync(from, to); } catch (err) { return { ...at, kept: err.code === 'EACCES' || err.code === 'EPERM' || err.code === 'EBUSY' ? 'it is in use or may not be changed.' : err.message }; }
+    cfg.boards[cfg.boards.indexOf(from)] = to; cfg.current = to;
+    for (const k of renamed.keys()) renamed.set(k, to); renamed.set(from, to);
+    use(to); links.moved(from, to); saveCfg(); syncTray();
+    return { ...state(), dir: to, url: pathToFileURL(to).href };
   },
   forget: async (dir) => { // takes it off the list; the folder itself is left alone
     const drop = () => { cfg.boards = cfg.boards.filter((p) => p !== dir); };

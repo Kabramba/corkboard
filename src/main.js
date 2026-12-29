@@ -15,9 +15,8 @@ import markedKatex from 'marked-katex-extension';
 import DOMPurify from 'dompurify';
 import hljs from 'highlight.js/lib/common';
 import { get, set } from 'idb-keyval';
-import corkUrl from './cork.svg?url';
 import { clamp, rectQuad, polyArea, overlap, yarnGeo, zoomStep } from './geo.mjs';
-import { initDesk, settings } from './desk.js';
+import { initDesk, settings, showState } from './desk.js';
 import { normalize, hasContent, withoutYarn, withoutDead } from './model.mjs';
 import { initLooks } from './looks-ui.js';
 import { initDrawing } from './drawing.js';
@@ -25,6 +24,8 @@ import { LOGOS } from './logos.mjs';
 import { initChips } from './chips.js';
 import { initCards } from './cards.js';
 import { initTimeline } from './timeline.js';
+import { initBoardCard } from './boardcard.js';
+import { BACKS, tile } from './backs.js';
 import { MORE } from './langs.mjs';
 import { mode, setMode, onMode, freeze, isFrozen, esc } from './mode.js';
 import { openMenu, closeMenu } from './menu.js';
@@ -150,7 +151,7 @@ function rebase() { undone.length = 0; hist.splice(0, hist.length, JSON.stringif
 const resets = []; // told when undo has replaced everything on the board
 
 /* ---------- view ---------- */
-const TILE = 512;
+let TILE = 512; // how wide one tile of the background is at 100%
 const MIN = 0.15, MAX = 4; // how far zooming by hand may go
 // While it moves, the board is one flat layer the graphics card can slide about; at rest it is redrawn sharp.
 let restT = 0;
@@ -209,14 +210,8 @@ function onWheel(e) {
 vp.addEventListener('wheel', onWheel, { passive: false });
 zoomBtn.onclick = () => zoomAt(innerWidth / 2, innerHeight / 2, 1 / V.s);
 
-// Rasterise the cork once so panning and zooming stay smooth.
-const corkImg = new Image();
-corkImg.onload = () => {
-  const c = document.createElement('canvas'); c.width = c.height = TILE * 2;
-  c.getContext('2d').drawImage(corkImg, 0, 0, c.width, c.height);
-  c.toBlob((b) => { vp.style.backgroundImage = `url(${URL.createObjectURL(b)})`; });
-};
-corkImg.src = corkUrl;
+function setBack(url, { size, colour }) { TILE = size; vp.style.backgroundImage = `url(${url})`; vp.style.backgroundColor = colour; applyView(); }
+if (!vault) tile('cork').then((url) => setBack(url, BACKS.cork)); // otherwise the board card says what it is
 
 /* ---------- markdown ---------- */
 for (const [name, lang] of MORE) hljs.registerLanguage(name, lang);
@@ -356,7 +351,7 @@ function takeOff(id) { els.get(id)?.remove(); els.delete(id); S.items = S.items.
 function removeSel() {
   if (selYarn) S.yarns = S.yarns.filter((y) => y.id !== selYarn);
   else if (sel && !hooks(byId(sel))?.fixed) takeOff(sel);
-  else return;
+  else return sel && toast('Every board has its card, so this one stays.');
   sel = selYarn = null; commit(); buildBar(); drawYarn();
 }
 function duplicate() {
@@ -855,7 +850,10 @@ vp.addEventListener('pointerdown', (e) => {
   dragItem(e, it, itEl, carried);
 });
 const menus = []; // features with something to offer on papers that are not theirs
-const menuOf = (it, e, target = e.target) => [...(hooks(it)?.menu?.(it, e, target) || []), ...menus.flatMap((fn) => fn(it) || [])];
+async function offer(it, e, target, x = e.clientX, y = e.clientY) {
+  const list = [...((await hooks(it)?.menu?.(it, e, target)) || []), ...menus.flatMap((fn) => fn(it) || [])];
+  if (list.length && byId(it.id) === it && mode() === 'board') { select(it.id); openMenu(x, y, list); }
+}
 vp.addEventListener('contextmenu', (e) => {
   e.preventDefault();
   if (mode() !== 'board' || isFrozen()) return;
@@ -863,9 +861,7 @@ vp.addEventListener('contextmenu', (e) => {
   const target = meant(e), fEl = target.closest('.pin,.tape'), it = byId(target.closest('.item')?.dataset.id); if (!it) return;
   endEdit?.();
   if (!fEl || !it.f.some((f) => f.id === fEl.dataset.f)) {
-    const list = menuOf(it, e, target);
-    if (list.length) { select(it.id); openMenu(e.clientX, e.clientY, list); }
-    return;
+    return offer(it, e, target);
   }
   it.f = it.f.filter((f) => f.id !== fEl.dataset.f);
   S.yarns = withoutYarn(S.yarns, it.id, fEl.dataset.f);
@@ -884,7 +880,7 @@ addEventListener('keydown', (e) => {
   const mod = e.ctrlKey || e.metaKey;
   if (e.key === 'Escape') { setTool(null); select(null); }
   else if ((e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) && sel) { // the menu of the chosen paper, without a mouse
-    e.preventDefault(); const r = els.get(sel).getBoundingClientRect(), list = menuOf(byId(sel), e); if (list.length) openMenu(r.left + 24, r.top + 24, list);
+    e.preventDefault(); const r = els.get(sel).getBoundingClientRect(); offer(byId(sel), e, e.target, r.left + 24, r.top + 24);
   }
   else if (e.key === 'Delete' || e.key === 'Backspace') removeSel();
   else if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); }
@@ -942,7 +938,16 @@ const board = {
     return was;
   },
   onFullscreen: (fn) => { if (window.desk) window.desk.onFullscreen(fn); else addEventListener('fullscreenchange', () => fn(!!document.fullscreenElement)); },
-  dir: () => vaultDir, url: () => vaultUrl, vault,
+  dir: () => vaultDir, url: () => vaultUrl, vault, setBack,
+  /** Renames the folder of this board while it stays open. */
+  async retitle(name) {
+    if (!(await saveNow())) return null;
+    const r = await window.desk.call('retitle', vaultDir, name); if (!r?.dir) return null;
+    const was = vaultUrl; vaultDir = r.dir; vaultUrl = r.url;
+    if (was !== r.url) for (const im of itemsEl.querySelectorAll('img')) if (im.src.startsWith(was + '/')) im.src = r.url + im.src.slice(was.length); // a picture that is fetched again has to find its file
+    return r;
+  },
+  rename: (state) => showState(state),
 };
 onMode((now, before) => {
   glide.z = glide.x = glide.y = 0;
@@ -953,10 +958,11 @@ onMode((now, before) => {
 });
 
 /* ---------- diagrams, butter paper and looks ---------- */
-let looks = null, drawing = null, chips = null, cards = null;
+let looks = null, drawing = null, chips = null, cards = null, boardCard = null;
 function initFeatures() {
   looks = initLooks(board); board.onKey((e) => looks.onKey(e));
   if (vault) {
+    boardCard = initBoardCard(board);
     drawing = initDrawing(board); chips = initChips(board); cards = initCards(board); const line = initTimeline(board);
     const start = (stock) => { const it = drawing.add(stock); saveNow(); drawing.open(it); };
     board.addButtons('code', [['diagram', 'Diagram', LOGOS.diagram, () => start('white')], ['butter', 'Butter paper', LOGOS.butter, () => drawing.roll()]]);
@@ -967,7 +973,7 @@ function initFeatures() {
 /* ---------- boot ---------- */
 function welcome() {
   const cx = innerWidth / 2, cy = innerHeight / 2;
-  addItem('card', { text: '# My Corkboard\nPin anything. Move everything.' }, toWorld(cx, cy - 300));
+  if (!boardCard) addItem('card', { text: '# My Corkboard\nPin anything. Move everything.' }, toWorld(cx, cy - 300));
   addItem('sticky', { text: 'Double-click me to write.\n\nStick me on a page and I travel with it.' }, toWorld(cx - 330, cy - 120));
   addItem('scrap', { text: '## Things to try\n- [x] Paste a screenshot (Ctrl+V)\n- [ ] Drop a PDF and tear out a page\n- [ ] Drop a `.md` or code file\n- [ ] Pick **Yarn**, then drag from pin to pin\n\n> [!tip] Pins\n> Click a pin to change its colour, drag to move it, right-click to pull it out.\n\nNotes understand ==Markdown==, like [[Obsidian]].' }, toWorld(cx + 20, cy - 110));
   addItem('code', { lang: 'js', w: 380, text: 'function pin(thing, board) {\n  board.push({ ...thing, tilt: Math.random() * 6 - 3 });\n  return board;\n}' }, toWorld(cx + 420, cy - 60));
@@ -981,14 +987,18 @@ function welcome() {
     if (r.note) toast(r.note);
     if (r.json) b = JSON.parse(r.json);
   } else [b, a] = await Promise.all([get('board'), get('assets')]).catch(() => []); // plain browser, no desktop shell
-  await Promise.all([document.fonts.ready, initDesk({ flush, toast })]);
+  await Promise.all([document.fonts.ready, initDesk({ flush, toast, rename: (name) => boardCard?.rename(name) })]);
   if (settings.lowMemory) document.body.classList.add('plain'); // desk.js adds it too when there is no graphics card
   assets = a || {};
   initFeatures();
   const v = b?.V;
   if ([v?.x, v?.y, v?.s].every(Number.isFinite) && v.s > 0) V = { ...v };
-  if (hasContent(b?.S)) { S = normalize(b.S); for (const it of S.items) hooks(it)?.mend?.(it); loaded = true; applyView(); renderAll(); hist.push(JSON.stringify(S)); }
-  else { if (b?.S) S = normalize(b.S); loaded = true; applyView(); welcome(); }
+  const old = hasContent(b?.S);
+  if (b?.S) S = normalize(b.S);
+  for (const it of S.items) hooks(it)?.mend?.(it);
+  const given = boardCard?.ensure(S, vaultDir); // before there is anything to undo
+  loaded = true; applyView(); renderAll();
+  if (old) { hist.push(JSON.stringify(S)); if (given) toast('This board has a card with its name now, above everything else. Right-click it for the board’s settings.'); } else welcome();
   await drawing?.start();
   chips?.start();
   window.desk?.onLeave?.(leaveBoard); window.desk?.onStay?.(() => freeze(false)); window.desk?.ready?.();

@@ -47,12 +47,17 @@ Every release is installed and started on fresh Ubuntu, Fedora and Windows machi
 | | |
 |---|---|
 | **Sticky notes** | Two sizes, six colours, slightly wavy. They cling to the page they sit on and travel with it. |
+| **The board card** | Every board's name, in the biggest letters there are. Right-click it for the board's settings: a picture behind the name, and a background of cork, dark cork, white cork or felt. |
 | **Title cards** | Index cards with a coloured top edge. |
+| **Event and date cards** | Right-click **Title card**. An event holds a time, a place, people, a link and notes, and folds up to its day and name. A date counts down. |
+| **To-dos** | A box to tick, a state, and a day if you want one. |
+| **Timelines** | Tie an event, a date or a to-do to a timeline and it takes its place on its day. Drag a point and the day on its card changes. |
+| **Files, folders and projects** | Drop any file: it becomes a small chiplet with an icon for its kind, and a double-click opens the real thing. A project folder opens in your code editor. |
 | **Paper scraps** | Torn-edge paper that renders Markdown the way Obsidian does: headings, lists, checkboxes, tables, callouts, `==highlights==`, `[[links]]`, code blocks. |
 | **Equations** | LaTeX, inline with `$…$` and as blocks with `$$`. |
 | **Photos** | Paste, drop or pick an image and it lands as a glossy print. |
 | **PDF pages** | Drop a PDF, click the pages you want, and they are torn out onto the board. |
-| **Code reels** | Tractor-feed paper with syntax highlighting. Drop any source file. |
+| **Code reels** | Tractor-feed paper with syntax highlighting. Paste code, or right-click a code file on the board and choose **Extract into a code reel**. |
 | **Diagrams** | Open one and it fills the window: endless paper with [Excalidraw](https://github.com/excalidraw/excalidraw)'s own drawing tools and frames. Close it and it is a sheet on the board again, whether it holds three shapes or five hundred. White, graph or kraft paper. Drop an `.excalidraw` file or paste a Mermaid block and it becomes a sheet. **Save a copy** as a picture or an Excalidraw file. |
 | **Icon packs** | 69 hand-drawn icons for systems, flow charts, electronics and structures. Add any `.excalidrawlib` pack, or keep your own shapes as icons. |
 | **Butter paper** | See-through tracing paper. Roll it out over a photo, trace, and the tracing travels with the photo. |
@@ -79,6 +84,12 @@ Notes come in five typefaces: Inter, Excalifont (hand), Lora (serif), Courier Pr
 | Tape | Drag the middle to move, drag an end to stretch and turn |
 | Join two papers | Stretch a piece of tape from one onto the other |
 | Yarn | Pick **Yarn**, then drag from one pin to another. Drag a thread up to tighten it, down to slacken it |
+| Get more choices | Right-click a paper. A button in the dock with a small corner mark has more behind a right-click too |
+| Put something on a timeline | Pick **Yarn** and drag from the card's pin to the timeline's own pin, or right-click the card |
+| Add to a timeline | Right-click the line at the day you want |
+| Send an event to your calendar | Right-click it: **Add to Google Calendar** opens Google's page, filled in, for you to save. **Save as a calendar file** is for any other calendar. Drop an `.ics` file and it becomes event cards |
+| Pick a day | Click one, or type it: `9 jan`, `friday`, `tomorrow` |
+| Rename a board | Double-click its card |
 | Undo, redo, duplicate, delete | Ctrl+Z, Ctrl+Shift+Z, Ctrl+D, Delete |
 | Switch boards | Click the board name in the top-left corner (Ctrl+O) |
 | Settings | Ctrl+, |
@@ -93,12 +104,14 @@ Like an Obsidian vault, every board is an ordinary folder. New ones are created 
 ├── board.json.bak    a second copy of the latest save
 ├── assets/           your photos and PDF pages as .jpg files, and a small picture of each drawing
 ├── drawings/         diagrams and butter paper as .excalidraw files, with their pictures
+├── files/            copies of files, only where you chose to keep one
 └── backups/          timestamped snapshots
 ```
 
 Corkboard is careful with this data:
 
 - **Auto-save.** Every change is saved a moment later, and again when the window closes. What you type in a note is saved while you type.
+- **Files stay where they are.** A chiplet is a link. Corkboard never changes, moves or deletes the file behind it, never starts a program, and asks before it opens a link that was not made on your computer.
 - **Drawings are saved while you draw,** every few seconds. After a crash, unfinished work is put back on its sheet.
 - **It asks before losing anything.** If a board cannot be saved, Corkboard says so before it closes or switches.
 - **Crash-proof writes.** Each save goes to a temporary file and is swapped in only once complete.

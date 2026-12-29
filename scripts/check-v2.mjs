@@ -12,7 +12,7 @@ const S = { items: [
 let a = await app(S, { x: 0, y: 0, s: 1 });
 const shot = (n) => SHOTS && a.shot(path.join(SHOTS, n + '.png'));
 const mode = () => a.js('return document.body.dataset.mode || "board"');
-const drawing = (n = 0) => a.saved().S.items.filter((i) => i.type === 'drawing')[n];
+const drawing = (n = 0) => a.papers().filter((i) => i.type === 'drawing')[n];
 const scene = (it) => JSON.parse(fs.readFileSync(path.join(a.vault, 'drawings', it.src + '.excalidraw'), 'utf8'));
 const MID = { x: 544, y: 315, w: 560, h: 400, cx: 824, cy: 515 }; // where an empty sheet lies in the room
 let r;
@@ -36,7 +36,7 @@ try {
   check('with everything drawn so far', D.scene.elements.length === 3, D.scene.elements.map((e) => e.type).join());
   const g = D.scene.elements[0]; check('where the pointer put it', Math.abs(g.x - 60) < 2 && Math.abs(g.y - 60) < 2 && Math.abs(g.width - 160) < 3, `${g.x.toFixed(1)}, ${g.y.toFixed(1)}`);
   await a.key('v'); await a.key('Delete'); await a.key('z', { mods: 2 });
-  check('Delete and Ctrl+Z stay inside the drawing', (await a.js('return document.querySelectorAll(".item").length')) === 3 && (await mode()) === 'drawing');
+  check('Delete and Ctrl+Z stay inside the drawing', (await a.js('return document.querySelectorAll(".item:not(.board)").length')) === 3 && (await mode()) === 'drawing');
   const at = () => a.js('const s = document.querySelector(".room-paper").style; return [parseFloat(s.getPropertyValue("--x")), parseFloat(s.getPropertyValue("--y"))]'), zoomed = () => a.js('return document.querySelector(".reset-zoom-button").textContent.trim()');
   const p0 = await at(); for (let i = 0; i < 20; i++) await a.wheel(sheet.cx, sheet.cy, 120, false); await sleep(300);
   check('the paper is endless: it scrolls far past the old sheet', (await at())[1] < p0[1] - 2000, `${p0[1]} -> ${(await at())[1]}`);
@@ -97,7 +97,7 @@ try {
   await a.press('[data-act=lift]'); await sleep(300); await shot('11-lifted'); check('Lift shows what is underneath', await a.js('return !!document.querySelector(".on-butter.peek")'));
   await a.click(ph.x + 60, ph.y + 60); await sleep(250); check('and it falls back when something else is picked', !(await a.js('return !!document.querySelector(".peek")')));
   const grip = await a.el('[data-id=ph] .rotate'); await a.dragTo([grip.cx, grip.cy], [grip.cx + 60, grip.cy + 90]); await sleep(300);
-  check('a photo under butter paper cannot be turned', a.saved().S.items.find((i) => i.id === 'ph').rot === 0 && /tracing/.test(await a.js('return document.querySelector("#toast")?.textContent || ""')));
+  check('a photo under butter paper cannot be turned', a.papers().find((i) => i.id === 'ph').rot === 0 && /tracing/.test(await a.js('return document.querySelector("#toast")?.textContent || ""')));
   const pr = await a.el('[data-id=ph]'), p1 = [pr.x + 6, pr.cy];
   const free = await a.js(`const e = document.elementFromPoint(${p1[0]}, ${p1[1]}).closest('.item'); return e?.dataset.id`);
   if (free !== 'ph') { await a.click(b0.cx, b0.cy); await a.press('[data-act=lift]'); await sleep(250); }
@@ -117,13 +117,13 @@ try {
   a.quit();
   for (let i = 0; i < 60 && a.child.exitCode === null; i++) await sleep(100);
   check('quitting ends the app', a.child.exitCode !== null);
-  const last = a.saved().S.items.at(-1); check('and the open drawing is saved in full', last.src && scene(last).elements.length === 1 && a.drafts().length === 0, last.stale ? 'picture to be made next time' : '');
+  const last = a.papers().at(-1); check('and the open drawing is saved in full', last.src && scene(last).elements.length === 1 && a.drafts().length === 0, last.stale ? 'picture to be made next time' : '');
   const errs = a.logs, home = a.home; await a.stop();
   a = await app(null, null, { home }); await sleep(2500);
   check('everything is there after a restart', (await a.js('return document.querySelectorAll(".drawing .still").length')) === 3 && !(await a.js('return document.querySelector("#toast")')));
   await shot('13-restarted');
   console.log('from elsewhere');
-  const sheets = () => a.saved().S.items.filter((i) => i.type === 'drawing').length, base = (o) => ({ angle: 0, strokeColor: '#1e1e1e', backgroundColor: 'transparent', fillStyle: 'solid', strokeWidth: 2, strokeStyle: 'solid', roughness: 1, opacity: 100, groupIds: [], frameId: null, seed: 7, version: 2, versionNonce: 9, isDeleted: false, boundElements: null, updated: 1, link: null, locked: false, roundness: null, ...o });
+  const sheets = () => a.papers().filter((i) => i.type === 'drawing').length, base = (o) => ({ angle: 0, strokeColor: '#1e1e1e', backgroundColor: 'transparent', fillStyle: 'solid', strokeWidth: 2, strokeStyle: 'solid', roughness: 1, opacity: 100, groupIds: [], frameId: null, seed: 7, version: 2, versionNonce: 9, isDeleted: false, boundElements: null, updated: 1, link: null, locked: false, roundness: null, ...o });
   const file = JSON.stringify({ type: 'excalidraw', version: 2, source: 'x', appState: {}, files: {}, elements: [
     base({ id: 'A', type: 'frame', name: 'Plan', x: 0, y: 0, width: 400, height: 300 }), base({ id: 'B', type: 'frame', name: 'Roof', x: 500, y: 0, width: 400, height: 300 }),
     base({ id: 'a1', type: 'rectangle', x: 40, y: 40, width: 200, height: 120, frameId: 'A' }), base({ id: 'b1', type: 'ellipse', x: 560, y: 60, width: 200, height: 150, frameId: 'B' })] });
@@ -135,11 +135,11 @@ try {
   check('and puts each on the board as its own sheet', sheets() === n1 + 2 && (await a.js('return document.querySelectorAll(".drawing").length === document.querySelectorAll(".drawing .still").length'))); await shot('15-torn');
   n1 = sheets(); await paste('```mermaid\nflowchart TD\n  A[Idea] --> B{Good?}\n  B -->|yes| C[Build]\n  B -->|no| A\n```'); await sleep(3500);
   check('a pasted Mermaid block becomes a diagram', sheets() === n1 + 1); await shot('16-mermaid');
-  n1 = sheets(); await paste('graph paper is nice'); await sleep(600); check('ordinary words stay a note', sheets() === n1 && a.saved().S.items.at(-1).type === 'sticky');
+  n1 = sheets(); await paste('graph paper is nice'); await sleep(600); check('ordinary words stay a note', sheets() === n1 && a.papers().at(-1).type === 'sticky');
   await paste(JSON.stringify({ type: 'excalidraw/clipboard', elements: [base({ id: 'q', type: 'diamond', x: 5, y: 5, width: 90, height: 90 })], files: {} })); await sleep(2000); check('shapes copied in Excalidraw become a sheet', sheets() === n1 + 1);
   await drop('broken.excalidraw', '', '"nope"'); await sleep(500); check('a broken file is explained', /could not be read/.test(await a.js('return document.querySelector("#toast")?.textContent || ""')) && sheets() === n1 + 1);
   await a.js(`const c = document.createElement('canvas'); c.width = 64; c.height = 48; const b = await new Promise((r) => c.toBlob(r, 'image/png')); const d = new DataTransfer(); d.items.add(new File([b], 'shot.png', { type: 'image/png' })); dispatchEvent(new DragEvent('drop', { dataTransfer: d, bubbles: true, clientX: 700, clientY: 300 }));`);
-  await sleep(900); check('an ordinary picture is still a photo', a.saved().S.items.at(-1).type === 'photo');
+  await sleep(900); check('an ordinary picture is still a photo', a.papers().at(-1).type === 'photo');
   await a.js('document.querySelector("#toast")?.remove()');
 
   console.log('trouble');

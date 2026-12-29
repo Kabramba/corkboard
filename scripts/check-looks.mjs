@@ -26,7 +26,7 @@ try {
   await a.key('ArrowLeft'); await sleep(2000); check('Left goes back to the same place', near(await view(), v1));
   await a.click(600, 500); await sleep(2000); check('a click goes on too', near(await view(), v2));
   await a.key('Delete'); await a.key('z', { mods: 2 }); await a.wheel(600, 500, 200, false); await a.dragTo([500, 500], [900, 700]); await sleep(1800);
-  check('nothing on the board can be touched', (await a.js('return document.querySelectorAll(".item").length')) === 12);
+  check('nothing on the board can be touched', (await a.js('return document.querySelectorAll(".item:not(.board)").length')) === 12);
   await a.key('1'); await sleep(2000); check('1 jumps to the first', near(await view(), v1));
   await a.key('Escape'); await sleep(1900); check('Esc comes back to where it was', (await mode()) === 'presenting-setup' && near(await view(), v0), `${v0} / ${await view()}`);
   await sleep(700); check('a show writes nothing', fs.readFileSync(path.join(a.vault, 'board.json')).equals(before));

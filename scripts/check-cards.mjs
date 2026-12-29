@@ -169,5 +169,38 @@ await part('dates', {}, async (a) => {
   });
 }
 
+/* ---------- 8: the board card ---------- */
+{
+  const H = home(), B0 = path.join(H.h, 'board'), cfg = () => JSON.parse(fs.readFileSync(path.join(H.h, 'ud', 'config.json'), 'utf8')), read = (d) => JSON.parse(fs.readFileSync(path.join(H.h, d, 'board.json'), 'utf8')).S, brd = (S) => S.items.find((i) => i.type === 'board');
+  const boards = (list) => { fs.mkdirSync(path.join(H.h, 'ud'), { recursive: true }); fs.writeFileSync(path.join(H.h, 'ud', 'config.json'), JSON.stringify({ win: { width: 1500, height: 940 }, boards: list, current: list[0] })); };
+  const pic = path.join(import.meta.dirname, '..', 'art', 'demo', 'photo.jpg'), title = (a) => a.js('return document.querySelector(".item.board h1")?.textContent');
+  await part('board card', { items: [base({ id: 'ph', type: 'photo', x: 300, y: 420, w: 300, asset: 'photo', ar: .75, f: [pin('p')] })] }, async (a) => {
+    await sleep(500); let S = read('board'), c = brd(S);
+    await a.press('[data-id=ph]'); await a.press('#itembar [data-act=pin]'); await sleep(500); S = read('board'); c = brd(S); ok('named after the board', c?.text === 'board' && c.named === 'board' && c.y + 200 < 420, c);
+    await a.key('z', { mods: 2 }); await a.key('z', { mods: 2 }); await a.key('z', { mods: 2 }); ok('undo does not take it away', (await title(a)) === 'board');
+    await a.right('.item.board'); await sleep(250); ok('the settings of the board', (await a.menu('Change the name')) && (await a.menu('Picture behind it')) && (await a.menu('Felt'))); await shot(a, 'board-menu');
+    await a.choose('Felt'); await sleep(600); ok('felt', (await a.js('return getComputedStyle(document.querySelector("#viewport")).backgroundColor')) === 'rgb(146, 171, 82)' && brd(read('board')).back === 'felt'); await shot(a, 'felt-board');
+    await a.key('z', { mods: 2 }); await sleep(300); ok('undo brings the cork back', (await a.js('return getComputedStyle(document.querySelector("#viewport")).backgroundColor')) === 'rgb(185, 138, 90)'); await a.key('y', { mods: 2 }); await sleep(300);
+    await a.press('.item.board h1'); await a.key('Delete'); await a.key('d', { mods: 2 }); S = await a.js('return document.querySelectorAll(".item.board").length'); ok('it cannot be thrown away or copied', S === 1);
+    await a.press('[data-id=ph]'); const el = await a.el('.item.board h1'); await a.click(el.cx, el.cy, 2); await a.type('What? Why: how'); await enter(a); await sleep(700);
+    ok('the folder follows, without what a folder cannot have', !fs.existsSync(B0) && fs.existsSync(path.join(H.h, 'What Why how', 'board.json')) && cfg().current === path.join(H.h, 'What Why how') && cfg().boards.length === 1, fs.readdirSync(H.h));
+    ok('the card says it as it was typed', (await title(a)) === 'What? Why: how' && (await a.js('return document.querySelector("#chip").textContent')) === 'What Why how'); c = brd(read('What Why how')); ok('and it is written down', c.text === 'What? Why: how' && c.named === 'What Why how' && c.back === 'felt', c);
+    ok('pictures are still found', await a.js('const im = document.querySelector("[data-id=ph] img"); await im.decode(); return im.src.includes("What%20Why%20how") && im.naturalWidth > 0'));
+    await a.press('[data-id=ph]'); await a.press('#itembar [data-act=tape]'); await sleep(500); ok('what is done next lands in the renamed folder', read('What Why how').items.find((i) => i.id === 'ph').f.some((f) => f.k === 'tape') && !fs.existsSync(B0));
+    await a.key('z', { mods: 2 }); await a.key('z', { mods: 2 }); await sleep(400); ok('undo keeps the name', (await title(a)) === 'What? Why: how');
+    await a.right('.item.board'); await sleep(250); await a.choose('Picture behind it'); await sleep(200); const { root } = await a.send('DOM.getDocument'); const { nodeId } = await a.send('DOM.querySelector', { nodeId: root.nodeId, selector: '#boardpic' }); await a.send('DOM.setFileInputFiles', { nodeId, files: [pic] }); await sleep(900);
+    c = brd(read('What Why how')); ok('a picture behind it, pale', !!c.pic && fs.existsSync(path.join(H.h, 'What Why how', 'assets', c.pic + '.jpg')) && (await a.js('return getComputedStyle(document.querySelector(".bcard img")).opacity')) === '0.3', c); await shot(a, 'board-pic');
+    fs.mkdirSync(path.join(H.h, 'Taken')); await a.press('#chip'); await a.press('.brow.cur [data-b=rename]'); await a.key('a', { mods: 2 }); await a.type('Taken'); await enter(a); await sleep(700); ok('from the list of boards, and a name that is taken gets a number', (await title(a)) === 'Taken' && fs.existsSync(path.join(H.h, 'Taken 2', 'board.json')) && !fs.readdirSync(path.join(H.h, 'Taken')).length, fs.readdirSync(H.h));
+  }, { home: H.h, env: { CORK_VAULT: '' }, before: () => boards([B0]) });
+  fs.renameSync(path.join(H.h, 'Taken 2'), path.join(H.h, 'Renamed outside')); boards([path.join(H.h, 'Renamed outside')]);
+  if (!only || 'board card again'.includes(only)) {
+    console.log('\nboard card again'); const a = await app(null, null, { home: H.h, w: 1500, h: 940, env: { CORK_VAULT: '' } }); await sleep(400);
+    ok('a folder renamed somewhere else gives the board its name', (await title(a)) === 'Renamed outside'); ok('the background is still there', (await a.js('return getComputedStyle(document.querySelector("#viewport")).backgroundColor')) === 'rgb(146, 171, 82)'); await a.stop();
+  }
+  await part('two board cards', { items: [base({ id: 'b1', type: 'board', x: 100, y: 100, w: 700, text: 'One', named: 'board' }), base({ id: 'b2', type: 'board', x: 100, y: 400, w: 700, text: 'Two', named: 'board' })] }, async (a) => {
+    ok('only one stays, the other becomes a title card', (await a.js('return document.querySelectorAll(".item.board").length + " " + document.querySelector("[data-id=b2]").className')).startsWith('1 item card') && (await title(a)) === 'One');
+  });
+}
+
 console.log(`\n${n - bad} of ${n} ok`);
 process.exit(bad ? 1 : 0);

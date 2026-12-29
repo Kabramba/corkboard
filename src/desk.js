@@ -5,8 +5,9 @@ const desk = window.desk;
 const $ = (s) => document.querySelector(s);
 
 export let settings = { wheelZoom: false };
-let APP = null, flush = () => {}, toast = () => {}, chip, panel, modal;
+let APP = null, flush = () => {}, toast = () => {}, retitle = null, chip, panel, modal;
 
+export const showState = (st) => apply(st);
 function apply(st) {
   if (!st) return;
   if (st.error) toast(st.error);
@@ -64,7 +65,7 @@ function openSettings() {
 
 export async function initDesk(opts) {
   if (!desk) return;
-  ({ flush, toast } = opts); modal = $('#modal');
+  ({ flush, toast, rename: retitle } = opts); modal = $('#modal');
   document.body.insertAdjacentHTML('beforeend', '<button id="chip" title="Switch board"></button><div id="boards" hidden></div>');
   chip = $('#chip'); panel = $('#boards');
   chip.onclick = () => showPanel(panel.hidden);
@@ -79,7 +80,8 @@ export async function initDesk(opts) {
     if (act === 'new') { const name = await ask('Name the new board', '', 'Create'); if (name) { flush(); apply(await desk.call('new', name)); } return; }
     if (act === 'rename') {
       const name = await ask('Rename board', APP.boards.find((b) => b.path === dir).name, 'Rename');
-      if (name) { flush(); apply(await desk.call('rename', dir, name)); }
+      if (name && dir === APP.current && retitle) retitle(name); // the open board keeps its place, and its card changes along
+      else if (name) { flush(); apply(await desk.call('rename', dir, name)); }
       return;
     }
     if (act === 'forget') {
