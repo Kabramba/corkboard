@@ -1,6 +1,6 @@
 # Corkboard as a research board: what it is for, and the steps
 
-Status: **ideas collected 29 Dec 2026, order proposed, waiting for the owner.** New ideas go under "Not placed yet" until they have a step. Each step gets its own short design and its own yes.
+Status: **order approved by the owner, 29 Dec 2026.** Steps 1 and 2 and the new cards come out together as one update, named by the owner: **Cards and Chips**. New ideas go under "Not placed yet" until they have a step. Each step gets its own short design and its own yes.
 
 ## What it is for
 
@@ -10,19 +10,35 @@ The place where the ideas and thoughts of a project are laid out while someone i
 
 ## One rule for the look
 
-**Glass is the app. Paper is the board.** Smoked glass is only for menus, the bar and buttons. Everything that lies on the cork is paper, drawn by hand the way Excalidraw draws: pencil lines, hatching, the hand font. Chiplets are therefore things one would find on a real corkboard: a slip of paper for a file, a kraft folder for a project, an index card for a task, a page torn off a calendar for a deadline, a taped-up strip for a timeline, graph paper for a graph. They take pins, tape and threads like every other paper.
+**Glass is the app. Paper is the board.** Smoked glass is only for menus, the bar and buttons. Everything that lies on the cork is paper, somewhere between Excalidraw and real paper: warm and half flat like the logos in the bar, with the hand font, but not as sketchy as Excalidraw itself. Chiplets still look like chiplets: small, rounded, all of one family, the timeline included. They take pins, tape and threads like every other paper.
 
-![The chiplets, drawn on a throwaway board](2026-12-29-chiplets-look.jpg)
+Turned down: glass chiplets; chiplets as full Excalidraw sketches with hatching. Waiting for the owner's pick:
 
-(Drawn by `art/chiplets-look.mjs`. A first version with glass chiplets was turned down by the owner.)
+![Three looks: A cut paper, B sticker, C print](2026-12-29-chiplets-three-looks.jpg)
+
+(Drawn by `art/chiplets-look.mjs`.)
 
 ## The steps
 
 1. **Files and projects.** A small chiplet that says "this exists", tied with threads, opened with a double-click in the program the owner uses. No preview of what is inside. Word, PowerPoint, Excel, MATLAB, CAD, archives, anything. A project folder opens in the file manager, or in a code editor when that is chosen.
-2. **Time.** Tasks (a job with a state and a day), deadlines (a countdown) and a timeline. They know each other: tie a task or a deadline to a timeline and it stands there on its day.
+2. **Time.** Tasks (a job with a state and a day), the event and date cards below, and a timeline. They know each other: tie one of them to a timeline and it stands there on its day.
 3. **The map in the threads.** Everything tied together, directly or through something else, is one group. Groups are worked out from the threads whenever they are needed and never stored, so they cannot be out of date. For the owner: pick a paper and see what hangs together with it; jump from group to group. For Claude: a way through a board that is full to the brim. Includes keeping crammed boards smooth.
 4. **Graphs.** Charts from a table or a CSV file, drawn by Corkboard itself, by hand like everything else on the board, and on every computer. For those who have Python: a figure made by a Matplotlib script, made again with one click. One clear way in for both, which the connector uses too.
 5. **The Claude connector** (`2026-12-28-connector-design.md`). Last, so that Claude can use all of the above from the first day.
+
+## The new cards (Cards and Chips)
+
+They are special title cards. A right-click on **Title card** in the bar opens a menu with all four.
+
+![Board title, title card, event card, date card and the menu](2026-12-29-new-cards.jpg)
+
+(Drawn by `art/cards-look.mjs`.)
+
+- **Event card.** Everything a calendar knows about an event: name, day, from and to, place, people, link, reminder, repeats, notes, colour. It shows only what was filled in.
+  - Proposed: a calendar file dropped on the board becomes an event card, and a card can be sent to a calendar: Google Calendar opens with everything filled in, any other gets a calendar file. No account and no sign-in. Keeping both sides the same by itself would need a sign-in and is not part of this.
+- **Date card.** A page of a calendar: one day, with a countdown and a note if wanted. It takes the place of the deadline chiplet.
+- **Board title.** The title card of the board itself. Only one on a board. One line in one style, the biggest and boldest there is. Behind it, if wanted, a picture at 30% strength; none to begin with.
+  - Proposed: it starts with the board's name. When there already is one, the menu takes you to it.
 
 ## Found while looking
 

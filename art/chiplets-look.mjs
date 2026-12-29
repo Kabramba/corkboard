@@ -1,47 +1,40 @@
-// The agreed look of the chiplets, drawn on a throwaway board in the real app: node art/chiplets-look.mjs <out.png>
+// Mock-up on a throwaway board in the real app: node art/chiplets-look.mjs <out.png>
 import fs from 'node:fs'; import { createRequire } from 'node:module';
 import { app, sleep } from '../scripts/drive.mjs';
 const rq = createRequire(import.meta.url), rough = rq('roughjs/bundled/rough.cjs.js'), G = (rough.default || rough).generator();
-const INK = '#2b2622'; let sd = 11;
-const P = (d) => G.toPaths(d).map((p) => `<path d="${p.d}" stroke="${p.stroke}" stroke-width="${p.strokeWidth}" fill="${p.fill || 'none'}" stroke-linecap="round" stroke-linejoin="round"/>`).join('');
-const o = (x = {}) => ({ seed: ++sd, stroke: INK, strokeWidth: 1.7, roughness: 1, bowing: 1, ...x }), hatch = (c, x = {}) => o({ fill: c, fillStyle: 'hachure', fillWeight: 1.5, hachureGap: 5, ...x }), solid = (c, x = {}) => o({ fill: c, fillStyle: 'solid', ...x });
-const rect = (x, y, w, h, k = o()) => P(G.rectangle(x, y, w, h, k)), line = (x1, y1, x2, y2, k = o()) => P(G.line(x1, y1, x2, y2, k)), ell = (x, y, w, h, k = o()) => P(G.ellipse(x, y, w, h, k)), path = (d, k = o()) => P(G.path(d, k)), curve = (pts, k = o()) => P(G.curve(pts, k)), poly = (pts, k = o()) => P(G.polygon(pts, k));
-const t = (x, y, s, size = 18, x2 = '') => `<text x="${x}" y="${y}" font-size="${size}" ${x2}>${s}</text>`, mid = 'text-anchor="middle"', soft = 'fill="#7a6f63"';
-const svg = (w, h, b) => `<svg class="hd" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${b}</svg>`;
-// a slip of paper with a drawn document on it
-const slip = (w, tag, c, name, kind) => svg(w, 74, '<g transform="translate(16 0)">' + poly([[20, 13], [42, 13], [53, 24], [53, 61], [20, 61]], solid('#fffdf7')) + path('M42 13L42 24L53 24') + rect(14, 34, 34, 17, solid(c, { strokeWidth: 1.4 })) + `<text x="31" y="47.5" font-size="12.5" text-anchor="middle" fill="#fff">${tag}</text>` + t(68, 35, name, 20) + t(68, 56, kind, 14.5, soft) + '</g>');
-const folder = svg(318, 128, path('M10 24 Q10 14 20 14 L96 14 Q104 14 108 21 L114 30 L298 30 Q308 30 308 40 L308 108 Q308 118 298 118 L20 118 Q10 118 10 108 Z', solid('#dcb27a', { strokeWidth: 2 })) + path('M10 46 L308 46', o({ strokeWidth: 1.3 })) + path('M10 46 L308 46 L308 108 Q308 118 298 118 L20 118 Q10 118 10 108 Z', solid('#e9c591', { stroke: 'none' })) + path('M11 46 L307 46', o()) + path('M50 68L36 82L50 96M74 68L88 82L74 96', o({ strokeWidth: 2.6, stroke: '#7a4d12' })) + t(108, 80, 'logger-firmware', 21) + t(108, 102, 'CMake, opens in VS Code', 14.5, 'fill="#7a5a30"'));
-const task = svg(286, 142, [54, 82, 110].map((y) => line(0, y, 286, y, o({ stroke: '#a9c4d6', strokeWidth: 1, roughness: .5 }))).join('') + line(0, 30, 286, 30, o({ stroke: '#e08a80', strokeWidth: 1.2, roughness: .5 })) + rect(20, 46, 25, 25, o({ strokeWidth: 2 })) + t(60, 65, 'Repeat the night run,', 20) + t(60, 91, 'warmed up', 20) + ell(84, 118, 64, 27, hatch('#ffe08a', { stroke: '#c78a12' })) + t(84, 123, 'doing', 16, mid) + t(136, 123, 'by 9 January', 16, soft));
-const cal = svg(156, 178, rect(0, 0, 156, 42, hatch('#d9604f', { stroke: 'none', fillWeight: 4, hachureGap: 5 })) + line(0, 43, 156, 43) + ell(42, 11, 9, 9, solid(INK)) + ell(114, 11, 9, 9, solid(INK)) + t(78, 34, 'January', 19, mid + ' fill="#fffaf0" stroke="#a63c2d" stroke-width="3" paint-order="stroke"') + t(78, 104, '10', 62, mid) + t(78, 130, 'Abstract due', 17, mid) + ell(78, 155, 112, 26, o({ stroke: '#d14b3d', strokeWidth: 1.6 })) + t(78, 160, '12 days left', 16, mid + ' fill="#b63d30"'));
-const W = 1180, bx = (f) => 40 + f * (W - 80), B = [[0.06, '12 Dec', 'First night run', 1], [0.31, '28 Dec', 'Drift found', 1], [0.62, '9 Jan', 'Repeat the run'], [0.75, '10 Jan', 'Abstract due', 0, 1], [0.94, '2 Feb', 'Talk']];
-const strip = svg(W, 122, line(bx(0), 44, bx(1), 44, o({ strokeWidth: 2.4 })) + Array.from({ length: 33 }, (_, i) => line(bx(i / 32), 40, bx(i / 32), i % 4 ? 48 : 52, o({ strokeWidth: 1, roughness: .6, stroke: '#9a8f80' }))).join('') + path(`M${bx(1)} 44l-12 -7M${bx(1)} 44l-12 7`, o({ strokeWidth: 2.2 }))
-  + B.map(([f, d, s, done, hot]) => ell(bx(f), 44, 26, 26, done ? hatch('#8fc79a', { fillWeight: 2.2, hachureGap: 4 }) : hot ? hatch('#ef8f83', { fillWeight: 2.2, hachureGap: 4 }) : solid('#fffdf7')) + t(bx(f), 82, s, 17.5, mid) + t(bx(f), 103, d, 14.5, mid + ' ' + soft)).join('')
-  + path(`M${bx(0.36)} 64L${bx(0.36)} 26M${bx(0.36)} 26l-6 9M${bx(0.36)} 26l6 9`.replace(/26l/g, '64l').replace('l-6 9', 'l-6 -9').replace('l6 9', 'l6 -9'), o({ stroke: '#2f6fd1', strokeWidth: 2 })) + t(bx(0.36), 19, 'today', 16, mid + ' fill="#2f6fd1"'));
-const n = Array.from({ length: 17 }, (_, i) => i / 16), X = (a) => 58 + a * 318, Yv = (v) => 214 - v * 104, cold = n.map((a) => [X(a), Yv(1.42 * Math.exp(-a * 4) + 0.06 + 0.05 * Math.sin(a * 23))]), warm = n.map((a) => [X(a), Yv(0.17 + 0.03 * Math.sin(a * 17))]);
-const graph = svg(420, 292, t(24, 38, 'Drift after switching on', 22) + poly([...cold, [X(1), Yv(0)], [X(0), Yv(0)]], hatch('#f2a79d', { stroke: 'none', hachureGap: 8, fillWeight: 1.2 })) + line(X(0), Yv(0), X(1.03), Yv(0), o({ strokeWidth: 2 })) + line(X(0), Yv(0), X(0), Yv(1.55), o({ strokeWidth: 2 })) + [0, .5, 1, 1.5].map((v) => line(X(0) - 6, Yv(v), X(0), Yv(v)) + t(X(0) - 12, Yv(v) + 5, v.toFixed(1), 14, 'text-anchor="end"')).join('') + [0, 20, 40, 60, 80].map((m, i) => line(X(i / 4), Yv(0), X(i / 4), Yv(0) + 6) + t(X(i / 4), Yv(0) + 22, m, 14, mid)).join('')
-  + curve(cold, o({ stroke: '#d14b3d', strokeWidth: 2.8 })) + curve(warm, o({ stroke: '#2f6fd1', strokeWidth: 2.8 })) + t(150, 122, 'cold start', 17, 'fill="#b63d30"') + t(292, 180, 'warmed up', 17, 'fill="#245bb0"') + t(X(.5), 252, 'minutes', 14.5, mid + ' ' + soft) + t(24, 277, 'from night_run.csv', 14.5, soft));
-
-const pin = (id, c, x, y) => ({ id, k: 'pin', x, y, c }), tape = (id, x, y, r, c = 0, l = 70) => ({ id, k: 'tape', x, y, c, r, l }); let z = 1;
-const it = (q) => ({ rot: 0, z: z++, seed: z * 77, f: [], fs: 17, font: 'hand', c: '#fdf08a', text: '.', ...q }), chip = (q) => it({ type: 'card', ...q });
-const items = [
-  it({ id: 'title', type: 'card', x: 585, y: 40, w: 430, font: 'serif', fs: 16, c: '#c9493b', rot: -1, text: '# Night drift\nWhy do the readings wander after dark?', f: [pin('t', 1, 0.5, 0.07)] }),
-  it({ id: 'idea', type: 'sticky', x: 96, y: 88, w: 205, rot: -4, fs: 19, text: 'Maybe it’s the **warm-up**, not the sensor?', f: [pin('i', 0, 0.5, 0.06)] }),
-  chip({ id: 'k-graph', x: 356, y: 262, w: 420, rot: .8, f: [pin('g', 4, 0.5, 0.035)] }), it({ id: 'said', type: 'mini', x: 212, y: 474, w: 128, fs: 15, c: '#ffb3c7', rot: 4, text: 'gone after 40 min!' }),
-  chip({ id: 'k-doc', x: 1124, y: 78, w: 278, rot: 1.4, f: [pin('d', 2, 0.045, 0.5)] }), chip({ id: 'k-ppt', x: 1182, y: 168, w: 278, rot: -1.6, f: [tape('tp', 0.93, 0.08, 34, 2, 60)] }), chip({ id: 'k-m', x: 1124, y: 260, w: 252, rot: .8, f: [pin('m', 3, 0.05, 0.5)] }),
-  chip({ id: 'k-prj', x: 1140, y: 356, w: 318, rot: -1, f: [pin('p', 1, 0.17, 0.2)] }), chip({ id: 'k-task', x: 818, y: 318, w: 286, rot: -1.4, f: [pin('k', 0, 0.5, 0.06)] }), chip({ id: 'k-due', x: 1190, y: 506, w: 156, rot: 2, f: [pin('u', 3, 0.5, 0.03)] }),
-  chip({ id: 'k-line', x: 210, y: 712, w: W, rot: -.25, f: [pin('l2', 0, bx(0.62) / W, 0.36), pin('l3', 3, bx(0.75) / W, 0.36), tape('ta', 0.004, 0.5, 88, 0, 74), tape('tb', 0.996, 0.5, 92, 0, 74)] }),
-];
-const Y = (id, a, b, c, sl = .45) => ({ id, a, b, c, sl }), red = '#d7352a', blue = '#2f6fd1', green = '#2e8b57';
-const yarns = [Y('1', ['idea', 'i'], ['k-graph', 'g'], red), Y('2', ['k-graph', 'g'], ['k-task', 'k'], red, .3), Y('3', ['k-task', 'k'], ['k-m', 'm'], blue, .4), Y('4', ['title', 't'], ['k-doc', 'd'], green, .35), Y('6', ['k-m', 'm'], ['k-prj', 'p'], blue, .3), Y('7', ['k-task', 'k'], ['k-line', 'l2'], red, .12), Y('8', ['k-due', 'u'], ['k-line', 'l3'], green, .2)];
-const a = await app({ items, yarns, looks: [] }, { x: 0, y: 0, s: 1 }, { dpr: 1.5, w: 1600, h: 960 }); await sleep(900);
-const H = { 'k-doc': slip(278, 'DOC', '#4c82cf', 'Thesis draft', 'Word document'), 'k-ppt': slip(278, 'PPT', '#dd6c40', 'Talk, February', 'PowerPoint'), 'k-m': slip(252, 'M', '#c98524', 'fit_drift.m', 'MATLAB code'), 'k-prj': folder, 'k-task': task, 'k-due': cal, 'k-line': strip, 'k-graph': graph };
-await a.js(`document.querySelector('#hint')?.remove(); document.querySelector('#chip').textContent = 'Weather station'; const css = document.createElement('style'); css.textContent = ${JSON.stringify(`
-  .item[data-id^=k-] .paper { border: 0; border-radius: 3px; background: #fdfbf3; } .item[data-id^=k-] .content { padding: 0; min-height: 0; text-align: left; } .hd { display: block; font-family: var(--hand); } .hd text:not([fill]) { fill: #2b2622; }
-  .item[data-id=k-doc] .paper { background: #f4f7fc; } .item[data-id=k-ppt] .paper { background: #fdf4ec; } .item[data-id=k-m] .paper { background: #fcf6e4; }
-  .item[data-id=k-prj] .paper { background: none; } .item[data-id=k-prj] .paper::after { display: none; }
-  .item[data-id=k-doc] .paper, .item[data-id=k-ppt] .paper, .item[data-id=k-m] .paper { clip-path: polygon(0 1.5px, 30% 0, 100% 1px, 99.6% 60%, 100% 100%, 55% 98.6%, 0 100%, .5% 40%) !important; }
-  .item[data-id=k-due] .paper { clip-path: polygon(0 0, 100% 0, 100% 98%, 90% 99%, 82% 97.6%, 70% 99.4%, 58% 98%, 44% 99.6%, 30% 98%, 17% 99.4%, 8% 98.2%, 0 99.4%) !important; }
-  .item[data-id=k-graph] .paper { background: #fbfcf8 linear-gradient(#7fa8b833 1px, transparent 1px) 0 0/20px 20px; background-image: linear-gradient(#7fa8b833 1px, transparent 1px), linear-gradient(90deg, #7fa8b833 1px, transparent 1px); background-size: 20px 20px; }
-  .item.selected::before { display: none; }`)}; document.head.append(css); const H = ${JSON.stringify(H)}; for (const id in H) document.querySelector('[data-id="' + id + '"] .content').innerHTML = H[id];`);
-await a.wheel(800, 500, 1, false); await sleep(200); await a.wheel(800, 500, -1, false); await sleep(600);
-await a.shot(process.argv[2]); console.log(a.logs.slice(0, 3)); await a.stop(); fs.rmSync(a.home, { recursive: true, force: true });
+const INK = '#3a3028'; let sd = 5;
+const one = (d, sw = 1.9, stroke = INK) => G.toPaths(G.path(d, { seed: ++sd, roughness: .55, bowing: .8, disableMultiStroke: true, stroke, strokeWidth: sw, preserveVertices: false })).map((p) => `<path d="${p.d}" stroke="${stroke}" stroke-width="${sw}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`).join('');
+const RR = (x, y, w, h, r) => `M${x + r} ${y}H${x + w - r}Q${x + w} ${y} ${x + w} ${y + r}V${y + h - r}Q${x + w} ${y + h} ${x + w - r} ${y + h}H${x + r}Q${x} ${y + h} ${x} ${y + h - r}V${y + r}Q${x} ${y} ${x + r} ${y}Z`;
+const C = (x, y, r) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`, f = (d, c, x = '') => `<path d="${d}" fill="${c}" ${x}/>`, sh = 'filter="url(#s)"';
+const T = (x, y, s, z = 19, x2 = '') => `<text x="${x}" y="${y}" font-size="${z}" ${x2}>${s}</text>`, soft = 'fill="#85786a"', mid = 'text-anchor="middle"';
+const defs = '<defs><filter id="s" x="-20%" y="-20%" width="150%" height="160%"><feDropShadow dx="0.6" dy="1.6" stdDeviation="1.3" flood-color="#3a2008" flood-opacity=".34"/></filter></defs>';
+const svg = (w, h, b) => `<svg class="hd" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${defs}${b}</svg>`;
+// one mark, drawn three ways: A = cut paper, B = sticker, C = ink line with the colour printed a little off
+const mark = (st, d, c, sw) => (st === 'A' ? f(d, c, sh) : st === 'B' ? f(d, c) + `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${sw || 2.1}" stroke-linejoin="round" stroke-linecap="round"/>` : `<g transform="translate(2.6 2.2)">${f(d, c)}</g>` + one(d, sw || 1.8));
+const line = (st, d, c = INK, sw = 2) => (st === 'C' ? one(d, sw, c) : `<path d="${d}" fill="none" stroke="${c}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/>`);
+const icons = {
+  doc: (st, c, tag) => mark(st, 'M20 12H42L54 24V60Q54 63 51 63H23Q20 63 20 60Z', '#fffdf6') + (st === 'A' ? f('M42 12V21Q42 24 45 24H54Z', '#e4dccb') : line(st, 'M42 12V24H54')) + mark(st, RR(13, 33, 35, 19, 6), c) + `<text x="30.5" y="47.3" font-size="13" ${mid} fill="#fff">${tag}</text>`,
+  folder: (st) => mark(st, 'M12 24Q12 18 18 18H29L35 25H54Q59 25 59 30V55Q59 60 54 60H17Q12 60 12 55Z', st === 'A' ? '#c99a55' : '#e6b872') + (st === 'A' ? f(RR(12, 31, 47, 30, 5), '#efc98d', sh) : '') + line(st, 'M30 39L24 45.5L30 52M41 39L47 45.5L41 52', '#7a4d12', 2.6),
+  box: (st) => mark(st, RR(18, 22, 30, 30, 9), '#fffdf6'), done: (st) => mark(st, RR(18, 22, 30, 30, 9), '#a9d8a6') + line(st, 'M25 38L31 44L42 30', '#2b6b3c', 3.2),
+};
+const chip = (st, w, ic, name, sub) => svg(w, 74, icons[ic[0]](st, ...ic.slice(1)) + T(72, 36, name) + T(72, 57, sub, 14.5, soft));
+const task = (st, w) => svg(w, 74, icons.box(st) + T(64, 33, 'Repeat the night run') + mark(st, RR(64, 43, 56, 21, 10.5), '#ffdf8c', 1.4) + T(92, 58, 'doing', 14, mid) + T(130, 58, 'by 9 January', 14.5, soft));
+const tl = (st, w) => { const y = 34, L = 28, R = w - 28, X = (k) => L + k * (R - L), dots = [[.05, 'First run', '12 Dec', '#a9d8a6'], [.38, 'Drift found', '28 Dec', '#a9d8a6'], [.7, 'Repeat', '9 Jan', '#ffdf8c'], [.94, 'Talk', '2 Feb', '#fffdf6']];
+  return svg(w, 98, (st === 'A' ? f(RR(L - 8, y - 5, R - L + 16, 10, 5), '#d9cdb8') + f(RR(L - 8, y - 5, X(.45) - L + 8, 10, 5), '#e8b45a') : st === 'B' ? f(RR(L - 8, y - 5, R - L + 16, 10, 5), '#efe5d2') + f(RR(L - 8, y - 5, X(.45) - L + 8, 10, 5), '#f2c063') + `<path d="${RR(L - 8, y - 5, R - L + 16, 10, 5)}" fill="none" stroke="${INK}" stroke-width="1.9"/>` : `<g transform="translate(0 3)">${f(RR(L - 6, y - 4, X(.45) - L + 6, 8, 4), '#f2c063')}</g>` + one(`M${L - 6} ${y}H${R + 8}`, 2.2))
+    + dots.map(([k, a, d, c]) => mark(st, C(X(k), y, 11), c) + T(X(k), 69, a, 16, mid) + T(X(k), 87, d, 13.5, mid + ' ' + soft)).join('') + line(st, `M${X(.45)} 12V${y + 13}`, '#2f6fd1', 2.6) + T(X(.45) + 7, 17, 'today', 13.5, 'fill="#2f6fd1"')); };
+const items = [], H = {}; let z = 1; const names = { A: ['Cut paper', 'layers, no lines'], B: ['Sticker', 'smooth ink, white edge'], C: ['Print', 'pencil line, colour slightly off'] };
+[['A', 62], ['B', 575], ['C', 1088]].forEach(([st, x]) => {
+  const add = (id, y, w, html, dx = 0, rot = 0, fs = []) => { items.push({ id: st + id, type: 'card', x: x + dx, y, w, rot, z: z++, seed: z * 77, f: fs, fs: 17, font: 'hand', c: '#c9493b', text: '.' }); H[st + id] = html; };
+  items.push({ id: 'h' + st, type: 'sticky', x: x + 110, y: 46, w: 214, rot: st === 'B' ? 1 : -1.5, z: z++, seed: z * 9, f: [{ id: 'p', k: 'pin', x: .5, y: .06, c: 1 }], fs: 20, font: 'hand', c: '#fdf08a', text: `# ${st}\n**${names[st][0]}**\n${names[st][1]}` });
+  const p = (c) => [{ id: 'p', k: 'pin', x: .965, y: .2, c }];
+  add('1', 296, 262, chip(st, 262, ['doc', '#4c82cf', 'DOC'], 'Thesis draft', 'Word document'), 0, -1, p(2)); add('2', 388, 220, chip(st, 220, ['doc', '#c98524', 'M'], 'fit_drift.m', 'MATLAB code'), 222, 1.4, p(3));
+  add('3', 480, 300, chip(st, 300, ['folder'], 'logger-firmware', 'CMake, opens in VS Code'), 4, .8); add('4', 578, 292, task(st, 292), 146, -1.2); add('5', 694, 446, tl(st, 446), 0, .3);
+});
+const a = await app({ items, yarns: ['A', 'B', 'C'].map((s, i) => ({ id: 'y' + s, a: [s + '1', 'p'], b: [s + '2', 'p'], c: ['#2f6fd1', '#1f9d57', '#d7352a'][i], sl: .5 })), looks: [] }, { x: 0, y: 0, s: 1 }, { dpr: 1.5, w: 1600, h: 960 }); await sleep(900);
+await a.js(`document.querySelector('#hint')?.remove(); document.querySelector('#chip').textContent = 'Chiplet looks'; const css = document.createElement('style'); css.textContent = ${JSON.stringify(`
+  .hd { display: block; font-family: var(--hand); } .hd text:not([fill]) { fill: #2b2622; }
+  .card .paper { border: 0; border-radius: 18px; background: #fbf7ec; box-shadow: inset 0 1px 0 #fff, inset 0 -2px 0 rgba(120, 85, 45, .2); } .card .content { padding: 0; min-height: 0; text-align: left; }
+  .card[data-id^=B] .paper { background: #fff6e3; border: 5px solid #fff; box-shadow: none; border-radius: 21px; } .card[data-id^=B] .content { margin: -5px; border-radius: 17px; }
+  .card[data-id^=C] .paper { background: #fdfaf1; border-radius: 13px; box-shadow: inset 0 -1.5px 0 rgba(120, 85, 45, .14); }
+  .sticky .content h1 { border: 0; font-size: 34px; margin: 0 0 2px; line-height: 1; } .sticky .content { text-align: center; } .item.selected::before { display: none; }`)}; document.head.append(css); const H = ${JSON.stringify(H)}; for (const id in H) document.querySelector('[data-id="' + id + '"] .content').innerHTML = H[id];`);
+await a.wheel(800, 500, 1, false); await sleep(200); await a.wheel(800, 500, -1, false); await sleep(600); await a.shot(process.argv[2]); console.log(a.logs.slice(0, 2)); await a.stop(); fs.rmSync(a.home, { recursive: true, force: true });
