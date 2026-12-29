@@ -9,32 +9,36 @@ const C = (x, y, r) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 
 const T = (x, y, s, z = 19, x2 = '') => `<text x="${x}" y="${y}" font-size="${z}" ${x2}>${s}</text>`, soft = 'fill="#85786a"', mid = 'text-anchor="middle"';
 const defs = '<defs><filter id="s" x="-20%" y="-20%" width="150%" height="160%"><feDropShadow dx="0.6" dy="1.6" stdDeviation="1.3" flood-color="#3a2008" flood-opacity=".34"/></filter></defs>';
 const svg = (w, h, b) => `<svg class="hd" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${defs}${b}</svg>`;
-// one mark, drawn three ways: A = cut paper, B = sticker, C = ink line with the colour printed a little off
-const mark = (st, d, c, sw) => (st === 'A' ? f(d, c, sh) : st === 'B' ? f(d, c) + `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${sw || 2.1}" stroke-linejoin="round" stroke-linecap="round"/>` : `<g transform="translate(2.6 2.2)">${f(d, c)}</g>` + one(d, sw || 1.8));
-const line = (st, d, c = INK, sw = 2) => (st === 'C' ? one(d, sw, c) : `<path d="${d}" fill="none" stroke="${c}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/>`);
+// The owner's mix. A = cut paper (folders), B = sticker (tasks), AB = cut paper with a thin line (files), BC = sticker with a pencil line, colour a touch off (timeline).
+const BROWN = '#6a5746';
+const mark = (st, d, c, sw) => (st === 'A' ? f(d, c, sh) : st === 'AB' ? f(d, c, sh) + `<path d="${d}" fill="none" stroke="${BROWN}" stroke-width="${sw || 1.35}" stroke-linejoin="round"/>`
+  : st === 'B' ? f(d, c) + `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${sw || 2.1}" stroke-linejoin="round" stroke-linecap="round"/>` : `<g transform="translate(1.5 1.4)">${f(d, c)}</g>` + one(d, sw || 2));
+const line = (d, c = INK, sw = 2) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/>`;
 const icons = {
-  doc: (st, c, tag) => mark(st, 'M20 12H42L54 24V60Q54 63 51 63H23Q20 63 20 60Z', '#fffdf6') + (st === 'A' ? f('M42 12V21Q42 24 45 24H54Z', '#e4dccb') : line(st, 'M42 12V24H54')) + mark(st, RR(13, 33, 35, 19, 6), c) + `<text x="30.5" y="47.3" font-size="13" ${mid} fill="#fff">${tag}</text>`,
-  folder: (st) => mark(st, 'M12 24Q12 18 18 18H29L35 25H54Q59 25 59 30V55Q59 60 54 60H17Q12 60 12 55Z', st === 'A' ? '#c99a55' : '#e6b872') + (st === 'A' ? f(RR(12, 31, 47, 30, 5), '#efc98d', sh) : '') + line(st, 'M30 39L24 45.5L30 52M41 39L47 45.5L41 52', '#7a4d12', 2.6),
-  box: (st) => mark(st, RR(18, 22, 30, 30, 9), '#fffdf6'), done: (st) => mark(st, RR(18, 22, 30, 30, 9), '#a9d8a6') + line(st, 'M25 38L31 44L42 30', '#2b6b3c', 3.2),
+  file: (c, tag) => { const w = tag.length > 3 ? 43 : 37; return mark('AB', 'M20 11H42L54 23V60Q54 63 51 63H23Q20 63 20 60Z', '#fffdf6') + f('M42 11V20Q42 23 45 23H54Z', '#e9e0cd') + line('M42 11V20Q42 23 45 23H54', BROWN, 1.35) + mark('AB', RR(12, 33, w, 20, 6), c) + `<text x="${12 + w / 2}" y="47.7" font-size="13" ${mid} fill="#fff">${tag}</text>`; },
+  folder: (code) => mark('A', 'M12 24Q12 18 18 18H29L35 25H54Q59 25 59 30V55Q59 60 54 60H17Q12 60 12 55Z', '#c99a55') + f(RR(12, 31, 47, 30, 5), '#efc98d', sh) + (code ? line('M30 39L24 45.500L30 52M41 39L47 45.500L41 52', '#7a4d12', 2.6) : ''),
 };
-const chip = (st, w, ic, name, sub) => svg(w, 74, icons[ic[0]](st, ...ic.slice(1)) + T(72, 36, name) + T(72, 57, sub, 14.5, soft));
-const task = (st, w) => svg(w, 74, icons.box(st) + T(64, 33, 'Repeat the night run') + mark(st, RR(64, 43, 56, 21, 10.5), '#ffdf8c', 1.4) + T(92, 58, 'doing', 14, mid) + T(130, 58, 'by 9 January', 14.5, soft));
-const tl = (st, w) => { const y = 34, L = 28, R = w - 28, X = (k) => L + k * (R - L), dots = [[.05, 'First run', '12 Dec', '#a9d8a6'], [.38, 'Drift found', '28 Dec', '#a9d8a6'], [.7, 'Repeat', '9 Jan', '#ffdf8c'], [.94, 'Talk', '2 Feb', '#fffdf6']];
-  return svg(w, 98, (st === 'A' ? f(RR(L - 8, y - 5, R - L + 16, 10, 5), '#d9cdb8') + f(RR(L - 8, y - 5, X(.45) - L + 8, 10, 5), '#e8b45a') : st === 'B' ? f(RR(L - 8, y - 5, R - L + 16, 10, 5), '#efe5d2') + f(RR(L - 8, y - 5, X(.45) - L + 8, 10, 5), '#f2c063') + `<path d="${RR(L - 8, y - 5, R - L + 16, 10, 5)}" fill="none" stroke="${INK}" stroke-width="1.9"/>` : `<g transform="translate(0 3)">${f(RR(L - 6, y - 4, X(.45) - L + 6, 8, 4), '#f2c063')}</g>` + one(`M${L - 6} ${y}H${R + 8}`, 2.2))
-    + dots.map(([k, a, d, c]) => mark(st, C(X(k), y, 11), c) + T(X(k), 69, a, 16, mid) + T(X(k), 87, d, 13.5, mid + ' ' + soft)).join('') + line(st, `M${X(.45)} 12V${y + 13}`, '#2f6fd1', 2.6) + T(X(.45) + 7, 17, 'today', 13.5, 'fill="#2f6fd1"')); };
-const items = [], H = {}; let z = 1; const names = { A: ['Cut paper', 'layers, no lines'], B: ['Sticker', 'smooth ink, white edge'], C: ['Print', 'pencil line, colour slightly off'] };
-[['A', 62], ['B', 575], ['C', 1088]].forEach(([st, x]) => {
-  const add = (id, y, w, html, dx = 0, rot = 0, fs = []) => { items.push({ id: st + id, type: 'card', x: x + dx, y, w, rot, z: z++, seed: z * 77, f: fs, fs: 17, font: 'hand', c: '#c9493b', text: '.' }); H[st + id] = html; };
-  items.push({ id: 'h' + st, type: 'sticky', x: x + 110, y: 46, w: 214, rot: st === 'B' ? 1 : -1.5, z: z++, seed: z * 9, f: [{ id: 'p', k: 'pin', x: .5, y: .06, c: 1 }], fs: 20, font: 'hand', c: '#fdf08a', text: `# ${st}\n**${names[st][0]}**\n${names[st][1]}` });
-  const p = (c) => [{ id: 'p', k: 'pin', x: .965, y: .2, c }];
-  add('1', 296, 262, chip(st, 262, ['doc', '#4c82cf', 'DOC'], 'Thesis draft', 'Word document'), 0, -1, p(2)); add('2', 388, 220, chip(st, 220, ['doc', '#c98524', 'M'], 'fit_drift.m', 'MATLAB code'), 222, 1.4, p(3));
-  add('3', 480, 300, chip(st, 300, ['folder'], 'logger-firmware', 'CMake, opens in VS Code'), 4, .8); add('4', 578, 292, task(st, 292), 146, -1.2); add('5', 694, 446, tl(st, 446), 0, .3);
-});
-const a = await app({ items, yarns: ['A', 'B', 'C'].map((s, i) => ({ id: 'y' + s, a: [s + '1', 'p'], b: [s + '2', 'p'], c: ['#2f6fd1', '#1f9d57', '#d7352a'][i], sl: .5 })), looks: [] }, { x: 0, y: 0, s: 1 }, { dpr: 1.5, w: 1600, h: 960 }); await sleep(900);
-await a.js(`document.querySelector('#hint')?.remove(); document.querySelector('#chip').textContent = 'Chiplet looks'; const css = document.createElement('style'); css.textContent = ${JSON.stringify(`
+const chip = (w, ic, name, sub) => svg(w, 74, icons[ic[0]](...ic.slice(1)) + T(72, 36, name) + T(72, 57, sub, 14.5, soft));
+const STATE = { 'to do': '#fffdf6', doing: '#ffdf8c', done: '#a9d8a6' };
+const task = (w, name, state, by) => svg(w, 74, mark('B', RR(18, 22, 30, 30, 9), state === 'done' ? STATE.done : '#fffdf6') + (state === 'done' ? line('M25 38L31 44L42 30', '#2b6b3c', 3.2) : '')
+  + T(64, 33, name) + mark('B', RR(64, 43, 56, 21, 10.5), STATE[state], 1.4) + T(92, 58, state, 14, mid) + T(130, 58, by, 14.5, soft));
+const tl = (w) => { const y = 38, L = 40, R = w - 40, X = (k) => L + k * (R - L), now = .4, dots = [[.05, 'First night run', '12 Dec', '#a9d8a6'], [.34, 'Drift found', '28 Dec', '#a9d8a6'], [.6, 'Repeat the night run', '9 Jan', '#ffdf8c'], [.76, 'Abstract due', '10 Jan', '#f0a093'], [.97, 'Talk', '2 Feb', '#fffdf6']];
+  return svg(w, 108, `<g transform="translate(1.5 1.6)">${f(RR(L - 10, y - 5.5, R - L + 20, 11, 5.5), '#efe3cc') + f(RR(L - 10, y - 5.5, X(now) - L + 10, 11, 5.5), '#f2c063')}</g>` + one(RR(L - 10, y - 5.5, R - L + 20, 11, 5.5), 1.9)
+    + dots.map(([k, a, d, c]) => mark('BC', C(X(k), y, 12), c) + T(X(k), 76, a, 17, mid) + T(X(k), 95, d, 14, mid + ' ' + soft)).join('') + one(`M${X(now)} 14V${y + 15}`, 2.6, '#2f6fd1') + T(X(now) + 8, 20, 'today', 14.5, 'fill="#2f6fd1"')); };
+const items = [], H = {}; let z = 1; const pin = (id, c, x, y) => ({ id, k: 'pin', x, y, c });
+const add = (id, x, y, w, html, rot, fs = []) => { items.push({ id, type: 'card', x, y, w, rot, z: z++, seed: z * 77, f: fs, fs: 17, font: 'hand', c: '#c9493b', text: '.' }); H[id] = html; };
+const note = (id, x, y, text, rot, c) => items.push({ id, type: 'sticky', x, y, w: 178, rot, z: z++, seed: z * 9, f: [pin('p', c, .5, .06)], fs: 18, font: 'hand', c: '#fdf08a', text });
+note('n1', 96, 92, '**Files**\nbetween A and B', -3, 1); note('n2', 96, 372, '**Folders**\nA', 2, 2); note('n3', 1000, 372, '**To-dos**\nB', -2, 3); note('n4', 96, 640, '**Timeline**\nbetween B and C', -2, 0);
+[['DOC', '#4c82cf', 'Thesis draft', 'Word document', 340, 96, 262, -1], ['PPT', '#dd6c40', 'February talk', 'PowerPoint', 660, 90, 262, 1], ['XLS', '#3f9461', 'night_run', 'Excel table', 982, 100, 240, -.8], ['M', '#c98524', 'fit_drift.m', 'MATLAB code', 372, 206, 236, 1.2],
+  ['STEP', '#6b63b5', 'Logger case', '3D part', 668, 200, 236, -1.2], ['ZIP', '#8a7a68', 'raw-data-2026', 'Archive', 966, 212, 262, .8], ['PDF', '#c9493b', 'Sensor sheet', 'PDF', 1270, 150, 236, -1.4]].forEach(([t, c, n, s, x, y, w, r]) => add('f-' + t, x, y, w, chip(w, ['file', c, t], n, s), r, t === 'M' ? [pin('p', 3, .96, .2)] : t === 'DOC' ? [pin('p', 2, .96, .2)] : []));
+add('d-1', 350, 376, 306, chip(306, ['folder', 1], 'logger-firmware', 'CMake, opens in VS Code'), .8, [pin('p', 2, .96, .2)]); add('d-2', 372, 482, 290, chip(290, ['folder'], 'Papers to read', 'Opens in the file manager'), -1);
+add('t-1', 1244, 356, 270, task(270, 'Email Priya', 'to do', 'by Friday'), 1); add('t-2', 1226, 456, 292, task(292, 'Repeat the night run', 'doing', 'by 9 January'), -1.2, [pin('p', 0, .055, .9)]); add('t-3', 1250, 556, 262, task(262, 'Warm up the sensor', 'done', '28 December'), .7);
+add('l-1', 340, 676, 1130, tl(1130), -.2, [pin('p', 0, .594, .1)]);
+const a = await app({ items, yarns: [{ id: 'y1', a: ['f-M', 'p'], b: ['f-DOC', 'p'], c: '#1f9d57', sl: .3 }, { id: 'y2', a: ['t-2', 'p'], b: ['l-1', 'p'], c: '#d7352a', sl: .2 }], looks: [] }, { x: 0, y: 0, s: 1 }, { dpr: 1.5, w: 1600, h: 960 }); await sleep(900);
+await a.js(`document.querySelector('#hint')?.remove(); document.querySelector('#chip').textContent = 'Chiplets'; const css = document.createElement('style'); css.textContent = ${JSON.stringify(`
   .hd { display: block; font-family: var(--hand); } .hd text:not([fill]) { fill: #2b2622; }
   .card .paper { border: 0; border-radius: 18px; background: #fbf7ec; box-shadow: inset 0 1px 0 #fff, inset 0 -2px 0 rgba(120, 85, 45, .2); } .card .content { padding: 0; min-height: 0; text-align: left; }
-  .card[data-id^=B] .paper { background: #fff6e3; border: 5px solid #fff; box-shadow: none; border-radius: 21px; } .card[data-id^=B] .content { margin: -5px; border-radius: 17px; }
-  .card[data-id^=C] .paper { background: #fdfaf1; border-radius: 13px; box-shadow: inset 0 -1.5px 0 rgba(120, 85, 45, .14); }
-  .sticky .content h1 { border: 0; font-size: 34px; margin: 0 0 2px; line-height: 1; } .sticky .content { text-align: center; } .item.selected::before { display: none; }`)}; document.head.append(css); const H = ${JSON.stringify(H)}; for (const id in H) document.querySelector('[data-id="' + id + '"] .content').innerHTML = H[id];`);
+  .card[data-id^=f-] .paper { background: #fdf7e8; border: 2.5px solid #fff; border-radius: 19px; box-shadow: none; } .card[data-id^=f-] .content { margin: -2.5px; }
+  .card[data-id^=t-] .paper, .card[data-id^=l-] .paper { background: #fff6e3; border: 5px solid #fff; box-shadow: none; border-radius: 21px; } .card[data-id^=t-] .content, .card[data-id^=l-] .content { margin: -5px; } .card[data-id^=l-] .paper { background: #fef8ea; border-width: 4px; } .card[data-id^=l-] .content { margin: -4px; }
+  .sticky .paper { min-height: 0; } .sticky .content { text-align: center; } .item.selected::before { display: none; }`)}; document.head.append(css); const H = ${JSON.stringify(H)}; for (const id in H) document.querySelector('[data-id="' + id + '"] .content').innerHTML = H[id];`);
 await a.wheel(800, 500, 1, false); await sleep(200); await a.wheel(800, 500, -1, false); await sleep(600); await a.shot(process.argv[2]); console.log(a.logs.slice(0, 2)); await a.stop(); fs.rmSync(a.home, { recursive: true, force: true });

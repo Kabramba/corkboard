@@ -12,11 +12,18 @@ The place where the ideas and thoughts of a project are laid out while someone i
 
 **Glass is the app. Paper is the board.** Smoked glass is only for menus, the bar and buttons. Everything that lies on the cork is paper, somewhere between Excalidraw and real paper: warm and half flat like the logos in the bar, with the hand font, but not as sketchy as Excalidraw itself. Chiplets still look like chiplets: small, rounded, all of one family, the timeline included. They take pins, tape and threads like every other paper.
 
-Turned down: glass chiplets; chiplets as full Excalidraw sketches with hatching. Waiting for the owner's pick:
+Chosen by the owner on 29 Dec from three looks: A cut paper (layers with a soft shadow, no lines), B sticker (smooth ink line, flat colour, white cut-out edge), C print (pencil line, colour slightly off).
 
-![Three looks: A cut paper, B sticker, C print](2026-12-29-chiplets-three-looks.jpg)
+| Chiplet | Look |
+|---|---|
+| Files | between A and B: layered paper with a thin brown line and a thin white edge |
+| Folders and projects | A, exactly |
+| To-dos | B, exactly |
+| Timeline | between B and C: white edge, pencil line, colour a touch off |
 
-(Drawn by `art/chiplets-look.mjs`.)
+![The chiplets in the chosen looks](2026-12-29-chiplets.jpg)
+
+(Drawn by `art/chiplets-look.mjs`.) Turned down: glass chiplets; chiplets as full Excalidraw sketches with hatching.
 
 ## The steps
 
@@ -28,17 +35,19 @@ Turned down: glass chiplets; chiplets as full Excalidraw sketches with hatching.
 
 ## The new cards (Cards and Chips)
 
-They are special title cards. A right-click on **Title card** in the bar opens a menu with all four.
+A right-click on **Title card** in the bar opens a menu with three: title card, event card, date card. The board card is not in it.
 
-![Board title, title card, event card, date card and the menu](2026-12-29-new-cards.jpg)
+![Board card with its menu, event card open and minimised, date card, and the title card menu](2026-12-29-new-cards.jpg)
 
 (Drawn by `art/cards-look.mjs`.)
 
-- **Event card.** Everything a calendar knows about an event: name, day, from and to, place, people, link, reminder, repeats, notes, colour. It shows only what was filled in.
+- **Event card.** Everything a calendar knows about an event: name, day, from and to, place, people, link, reminder, repeats, notes, colour. It shows only what was filled in. A small button in its corner minimises it to a title card with just the date and the name; the same button opens it again.
+  - Proposed: pins and threads stay where they are when it is minimised, and it is remembered per card.
   - Proposed: a calendar file dropped on the board becomes an event card, and a card can be sent to a calendar: Google Calendar opens with everything filled in, any other gets a calendar file. No account and no sign-in. Keeping both sides the same by itself would need a sign-in and is not part of this.
-- **Date card.** A page of a calendar: one day, with a countdown and a note if wanted. It takes the place of the deadline chiplet.
-- **Board title.** The title card of the board itself. Only one on a board. One line in one style, the biggest and boldest there is. Behind it, if wanted, a picture at 30% strength; none to begin with.
-  - Proposed: it starts with the board's name. When there already is one, the menu takes you to it.
+- **Date card.** A page of a calendar, in the hand font: month on red, two punched holes, black border, the day, and if wanted a note and a countdown ringed in red. No day of the week. It takes the place of the deadline chiplet.
+- **Board card.** The centrepiece and identity of the board. One on every board. One line in one style, the biggest and boldest there is. Behind it, if wanted, a picture at 30% strength; none to begin with. **Every setting of the board is reached by right-clicking this card**, and nowhere else.
+  - In that menu: the name, the picture, and room for what comes later. The owner's idea for that: other backgrounds for the board. The four in the picture (cork, dark cork, white cork, felt) are examples.
+  - Proposed: every new board starts with its card already pinned up. A board from before gets one the first time it is opened, in the free space above everything else, and nothing on it moves. The card can be moved and resized but not thrown away. Its text is the board's name: change one and the other follows.
 
 ## Found while looking
 
