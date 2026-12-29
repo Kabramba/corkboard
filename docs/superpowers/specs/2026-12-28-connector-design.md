@@ -1,10 +1,10 @@
 # The Corkboard connector: design
 
-Status: **proposed, 28 Dec 2026.** Council held; reshaped the same day by the owner: it should be a connector for the Claude Desktop app, the way Canva or Google Drive are, and not many agents each doing their own thing. Nothing here is built.
+Status: **proposed, 28 Dec 2026.** Council held; reshaped the same day by the owner: it should be a connector for the Claude Desktop app, the way Canva or Google Drive are, and not many agents each doing their own thing. Nothing here is built. **Since 29 Dec it is step 5 of `2026-12-29-research-board-roadmap.md`:** chiplets, the map in the threads and graphs come first, and the verbs below will be extended for them.
 
 ## 1. What it is for
 
-Corkboard becomes the place where a project's documentation lives, and Claude can use it the way it uses Google Drive or Canva: because the owner asks for something in a chat.
+Corkboard is the place where the thoughts, ideas and documents of a project are laid out, mostly for research, and Claude can use it the way it uses Google Drive or Canva: because the owner asks for something in a chat.
 
 - **See**: "show me the look about the power supply." The picture appears in the chat, and Claude sees it too.
 - **Read**: "what did I decide about the sensors?" Claude reads the papers, what is tied to what, and the boxes and arrows of a diagram.
