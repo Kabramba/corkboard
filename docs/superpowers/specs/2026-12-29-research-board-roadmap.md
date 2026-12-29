@@ -1,6 +1,6 @@
 # Corkboard as a research board: what it is for, and the steps
 
-Status: **order approved by the owner, 29 Dec 2026.** Steps 1 and 2 and the new cards come out together as one update, named by the owner: **Cards and Chips**. New ideas go under "Not placed yet" until they have a step. Each step gets its own short design and its own yes.
+Status: **order approved by the owner, 29 Dec 2026.** Steps 1 and 2 are designed in full in `2026-12-29-cards-and-chips-design.md`, which goes before this page where the two differ. Steps 1 and 2 and the new cards come out together as one update, named by the owner: **Cards and Chips**. New ideas go under "Not placed yet" until they have a step. Each step gets its own short design and its own yes.
 
 ## What it is for
 
@@ -57,9 +57,10 @@ The timeline is made of events and to-dos, and nothing else (owner, 29 Dec). The
 
 (Drawn by `art/timeline-look.mjs`.)
 
-- **One thing, seen in several places.** An event or to-do has a name tag of its own that never changes. Its card on the cork, its dot on the timeline and its entry in Google Calendar are the same thing: change the day in one and it moves in the others.
+- **One thing, seen in several places.** An event or to-do has a name tag of its own that never changes. Its card on the cork, its point on the timeline and its entry in Google Calendar are the same thing.
+- **Threads always run between two pins** (owner's rule, 29 Dec). An event's circle has a pin of the same colour on it, a to-do's box has one of the same colour beside it: white for to do, yellow for doing, green for done.
 - Events are round, to-dos are square and get their tick when done. A small calendar mark means it is in Google Calendar.
-- Proposed: a right-click on the timeline makes a new event or to-do there; it is a real one at once, and dragging it off the line gives it a card on the cork. Tying a card to the timeline puts it on its day.
+- Proposed: a right-click on the timeline makes a new event or to-do there; it is a real one at once, and pulling it off the line gives it a card on the cork. Tying a card to the timeline's own pin puts it on its day, with a pin of its own.
 
 ## Google Calendar and the login
 
@@ -90,14 +91,6 @@ Turned down: **one login built into the app for everybody** (Google shows a warn
 - A Word file dropped on the board today becomes a code reel full of gibberish. The same goes for every file that is not text, a picture or a PDF.
 - Sliding over a board stays at 60 frames a second with 1,000 papers and 600 threads. Dragging a paper does not: about 12 frames a second with 400 papers and 240 threads in sight. Every thread is drawn again on every movement, also those that did not move.
 - Corkboard 2.0 keeps kinds of papers it does not know and shows "Made by a newer Corkboard", so boards with chiplets can be opened in 2.0 without losing them.
-
-## Step 1 in short
-
-- **Link or copy.** A dropped file is linked: the chiplet always opens the real, current file. *Keep a copy* puts one in the board's own folder, so that it travels with the board. A link that no longer leads anywhere says so and offers *Find it*.
-- **How it gets there.** Drop it, paste it, or **File** in the bar. A folder that is dropped becomes a project chiplet. Pictures, PDFs and text land as they do today; for those the paper bar gets *Turn into a chiplet*.
-- **Opening.** Double-click opens the file in the computer's own choice of program; *Open with…* changes that for this chiplet or for all of its kind. A folder opens in the file manager; Corkboard offers the code editors it finds on the computer.
-- **Safety.** A program or script is never started by a double-click, only shown in its folder. On a board from someone else, links are asked about the first time.
-- **Ways to build it that were considered:** always copying (safe, but the board then holds yesterday's draft), only linking (breaks when a board moves to another computer), and both with linking first (proposed).
 
 ## Not placed yet
 

@@ -21,16 +21,19 @@ const chip = (w, ic, name, sub) => svg(w, 74, icons[ic[0]](...ic.slice(1)) + T(7
 const STATE = { 'to do': '#fffdf6', doing: '#ffdf8c', done: '#a9d8a6' };
 const task = (w, name, state, by) => svg(w, 74, mark('B', RR(18, 22, 30, 30, 9), state === 'done' ? STATE.done : '#fffdf6') + (state === 'done' ? line('M25 38L31 44L42 30', '#2b6b3c', 3.2) : '')
   + T(64, 33, name) + mark('B', RR(64, 43, 56, 21, 10.5), STATE[state], 1.4) + T(92, 58, state, 14, mid) + T(130, 58, by, 14.5, soft));
-// The timeline is made of events (round) and to-dos (square, ticked when done). The small calendar mark: this one is in Google Calendar.
+// The timeline is made of events (round) and to-dos (square, ticked when done). Each has a real pin in its own colour: on the circle, or beside the box.
+// Threads always run between two pins. The small calendar mark: this one is in Google Calendar.
 export const G_MARK = 'M-6 -5H6V6H-6ZM-6 -1.5H6M-3 -7V-4M3 -7V-4';
-export const tl = (w) => { const y = 70, L = 34, R = w - 34, now = 17, X = (d) => L + 46 + d * (R - L - 100) / 52;
-  const dots = [[0, 'First night run', '12 Dec', 'e', '#a9d8a6', 1], [16, 'Warm up the sensor', '28 Dec', 'd'], [28, 'Repeat the night run', '9 Jan', 'e', '#a9d8a6', 1], [33, 'Book the lab', '14 Jan', 't'], [37, 'Group meeting', '18 Jan', 'e', '#9cc3ee', 1], [52, 'Talk', '2 Feb', 'e', '#f0a093']];
-  const box = (x, c) => mark('BC', RR(x - 11.5, y - 11.5, 23, 23, 6.5), c);
-  return svg(w, 140, `<g transform="translate(1.5 1.6)">${f(RR(L, y - 5.5, R - L, 11, 5.5), '#efe3cc') + f(RR(L, y - 5.5, X(now) - L, 11, 5.5), '#f2c063')}</g>` + one(RR(L, y - 5.5, R - L, 11, 5.5), 1.9)
-    + dots.map(([d, a, day, k, c, g]) => { const x = X(d), up = k !== 'e', n = up ? 28 : 106, s = up ? 47 : 125, gx = x - (g ? 9 : 0);
-      return (k === 'e' ? mark('BC', C(x, y, 12.5), c) : k === 'd' ? box(x, '#a9d8a6') + line(`M${x - 5} ${y}L${x - 1} ${y + 4.5}L${x + 6.5} ${y - 5.5}`, '#2b6b3c', 3) : box(x, '#fffdf6'))
+const X = (w, d) => 80 + d * (w - 168) / 52, DOTS = [[0, 'First night run', '12 Dec', 'e', '#a9d8a6', 1], [16, 'Warm up the sensor', '28 Dec', 'd'], [28, 'Repeat the night run', '9 Jan', 'e', '#a9d8a6', 1], [33, 'Book the lab', '14 Jan', 'w'], [37, 'Group meeting', '18 Jan', 'e', '#9cc3ee', 1], [52, 'Talk', '2 Feb', 'e', '#f0a093']];
+const PIN = { '#a9d8a6': 3, '#9cc3ee': 2, '#f0a093': 0 }; // the board's own pin colours: 0 red, 1 yellow, 2 blue, 3 green, 4 white
+export const tlPins = (w) => DOTS.map(([d, , , k, c]) => ({ id: 'p' + d, k: 'pin', x: (X(w, d) + (k === 'e' ? 0 : 25)) / w, y: .5, c: k === 'e' ? PIN[c] : { t: 4, w: 1, d: 3 }[k] })).concat({ id: 'own', k: 'pin', x: .013, y: .15, c: 5 });
+export const tl = (w) => { const y = 70, L = 34, R = w - 34, now = 17;
+  const box = (x, c) => mark('BC', RR(x - 12.5, y - 12.5, 25, 25, 7), c);
+  return svg(w, 140, `<g transform="translate(1.5 1.6)">${f(RR(L, y - 5.5, R - L, 11, 5.5), '#efe3cc') + f(RR(L, y - 5.5, X(w, now) - L, 11, 5.5), '#f2c063')}</g>` + one(RR(L, y - 5.5, R - L, 11, 5.5), 1.9)
+    + DOTS.map(([d, a, day, k, c, g]) => { const x = X(w, d), up = k !== 'e', n = up ? 26 : 109, s = up ? 45 : 128, gx = x - (g ? 9 : 0);
+      return (k === 'e' ? mark('BC', C(x, y, 15.5), c) : k === 'd' ? box(x, '#a9d8a6') + line(`M${x - 5} ${y}L${x - 1} ${y + 4.5}L${x + 6.5} ${y - 5.5}`, '#2b6b3c', 3) : box(x, k === 'w' ? '#ffdf8c' : '#fffdf6'))
         + T(x, n, a, 17, mid) + T(gx, s, day, 14, mid + ' ' + soft) + (g ? `<path transform="translate(${gx + 36} ${s - 4.5})" d="${G_MARK}" fill="none" stroke="#4a7fc4" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>` : ''); }).join('')
-    + one(`M${X(now) + 9} ${y - 21}V${y + 27}`, 2.6, '#2f6fd1') + T(X(now) + 17, y + 29, 'today', 14.5, 'fill="#2f6fd1"')); };
+    + one(`M${X(w, now) + 22} ${y - 21}V${y + 27}`, 2.6, '#2f6fd1') + T(X(w, now) + 30, y + 29, 'today', 14.5, 'fill="#2f6fd1"')); };
 export const ic = (d) => `<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`, row = (i, t) => `<p>${ic(i)}<span>${t}</span></p>`, btn = (d) => `<div class="fold">${ic(d)}</div>`;
 export const PAPER = `
   .hd { display: block; font-family: var(--hand); } .hd text:not([fill]) { fill: #2b2622; }
