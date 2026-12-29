@@ -74,7 +74,7 @@ function free(w, h = 100) {
 function pick([e, c]) {
   const have = onBoard(B.S().items, e); if (have) return line.visit(have.id);
   const colour = TINT[Math.max(0, known.findIndex((k) => k.id === c.id)) % TINT.length], w = Math.min(440, smallWide(e.text)), make = (pos, low) => cards.pick(e, { uid: e.uid, cal: c.id, name: c.name }, pos || free(w), colour, low);
-  if (picker.line) line.beside(picker.line, e.day, [w, 100], make); else make(null);
+  if (picker.line) line.beside(picker.line, e.day, [w, 100], WIDE + 20, make); else make(null);
   B.commit(); B.drawYarn(); drawPicker();
 }
 function closePicker() { picker?.box.remove(); picker = null; removeEventListener('pointerdown', away, true); }

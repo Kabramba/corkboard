@@ -104,11 +104,11 @@ async function putOn(tlId, cardId) {
 function takeOff(tl, id) { const S = B.S(); S.yarns = S.yarns.filter((y) => !isTie(y, tl.id, id)); B.commit(); B.drawYarn(); }
 
 /** Room for a new card near a place on the line: above or below it, on the free side. */
-function spot(tl, x, w, h) {
+function spot(tl, x, w, h, covered = 0) { // covered: px at the right of the window that something lies over
   const a = (tl.rot * Math.PI) / 180, cx = tl.x + tl.w / 2 + (x - tl.w / 2) * Math.cos(a), H = heightOf(tl), all = B.S().items.filter((i) => i !== tl);
   const slope = (x - tl.w / 2) * Math.sin(a), tries = [];
   for (const up of [70, 190, 310]) for (const dx of [0, 1, -1, 2, -2, 3, -3, 4, -4]) for (const y of [tl.y + slope - h - up, tl.y + H + slope + up]) tries.push([cx + dx * 90 - w / 2, y]);
-  const [L, T] = B.toWorld(10, 60), [R, Z] = B.toWorld(innerWidth - 10, innerHeight - 100), seen = ([l, t]) => l >= L && t >= T && l + w <= R && t + h <= Z; // where the owner is looking, if there is room
+  const [L, T] = B.toWorld(10, 60), [R, Z] = B.toWorld(innerWidth - 10 - covered, innerHeight - 100), seen = ([l, t]) => l >= L && t >= T && l + w <= R && t + h <= Z; // where the owner is looking, if there is room
   const clear = tries.filter(([l, t]) => !all.some((i) => l < i.x + i.w + 12 && l + w + 12 > i.x && t < i.y + heightOf(i) + 12 && t + h + 12 > i.y)), free = clear.find(seen) || tries.find(seen) || clear[0] || tries[0];
   return [free[0] + w / 2, free[1] + 30];
 }
@@ -191,9 +191,9 @@ export function initTimeline(board) {
   return {
     visit,
     /** Puts something that was made elsewhere beside a timeline and ties it to it: make(position, low) answers with the card. */
-    beside(id, day, size, make) {
+    beside(id, day, size, covered, make) {
       const tl = B.byId(id); if (!isLine(tl)) return make(null, false);
-      const l = drawn.get(id).l, x = l.x0 + Math.max(0, Math.min(1, (num(day) - l.lo) / (l.hi - l.lo || 1))) * (l.x1 - l.x0), at = spot(tl, x, ...size), it = make(at, at[1] < tl.y); join(B.byId(id), it); return it;
+      const l = drawn.get(id).l, x = l.x0 + Math.max(0, Math.min(1, (num(day) - l.lo) / (l.hi - l.lo || 1))) * (l.x1 - l.x0), at = spot(tl, x, ...size, covered), it = make(at, at[1] < tl.y); join(B.byId(id), it); return it;
     },
     add: () => B.addItem('timeline', { f: [{ id: B.uid(), k: 'pin', x: .024, y: .17, c: 5 }] }),
   };
