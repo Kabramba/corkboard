@@ -123,5 +123,51 @@ await part('dates', {}, async (a) => {
   await a.key('d', { mods: 2 }); S = await a.S(); ok('a copy is a card of its own', of(S, 'date').length === 2 && of(S, 'date')[0].id !== of(S, 'date')[1].id);
 });
 
+/* ---------- 6: the timeline ---------- */
+{
+  const d = (n) => D.addDays(T, n), items = () => [
+    base({ id: 'tl', type: 'timeline', x: 200, y: 420, w: 1000, show: 'all', f: [pin('own', 5, .024, .17)] }),
+    base({ id: 'ev', type: 'event', x: 300, y: 120, w: 300, z: 2, text: 'Night run', day: d(10), c: '#1f9d57', small: true, big: 440, f: [pin('p', 3, .5, .1)] }), base({ id: 'da', type: 'date', x: 1000, y: 60, w: 160, z: 3, text: 'Talk', day: d(30), c: '#d7352a', f: [pin('p', 0, .5, .05)] }),
+    base({ id: 'td', type: 'task', x: 500, y: 680, w: 230, z: 4, text: 'Book the lab', state: 'doing', day: d(18), f: [pin('p', 1, .9, .2)] }), base({ id: 'un', type: 'task', x: 820, y: 700, w: 230, z: 5, text: 'Some day', state: 'todo', f: [pin('p', 4, .9, .2)] }),
+    base({ id: 'st', type: 'sticky', x: 40, y: 640, w: 130, z: 6, text: 'a note', c: '#fdf08a', font: 'hand', fs: 16, f: [pin('p', 0, .5, .1)] })];
+  const yarns = () => [{ id: 'a', a: ['ev', 'p'], b: ['tl', 'ev'], c: '#1f9d57' }, { id: 'b', a: ['tl', 'td'], b: ['td', 'p'], c: '#f2b01e' }, { id: 'c', a: ['da', 'p'], b: ['tl', 'da'], c: '#d7352a' }];
+  const P = (a, id) => a.el(`[data-id=tl] .pin.point[data-f="${id}"]`), points = (a) => a.js('return [...document.querySelectorAll("[data-id=tl] .pin.point")].map((e) => e.dataset.f).join()');
+  const yarn = async (a, from, to, off = true) => { await a.press('[data-add=yarn]'); const f = await a.el(from), t = await a.el(to); await a.dragTo([f.cx, f.cy], [t.cx, t.cy]); if (off) await a.press('[data-add=yarn]'); };
+  await part('timeline by hand', { items: items() }, async (a) => {
+    ok('empty at first, and it says what to do', (await points(a)) === '' && (await a.js('return !!document.querySelector(".tl-empty")')));
+    await yarn(a, '[data-id=ev] .pin', '[data-id=tl] .pin'); let S = await a.S(); ok('a thread from a card to its pin puts the card on it', (await points(a)) === 'ev' && JSON.stringify(S.yarns[0].b) === '["tl","ev"]', S.yarns);
+    ok('its pin is on the circle, in the colour of the card', await a.js('const p = document.querySelector("[data-id=tl] .pin.point"), c = document.querySelector("[data-id=tl] circle"), r = p.getBoundingClientRect(), q = c.getBoundingClientRect(); return p.style.getPropertyValue("--c") === "#1f9d57" && Math.hypot(r.x + r.width / 2 - q.x - q.width / 2, r.y + r.height / 2 - q.y - q.height / 2) < 4'));
+    await yarn(a, '[data-id=tl] .pin[data-f=own]', '[data-id=td] .pin'); ok('also when tied the other way round', (await points(a)) === 'ev,td');
+    const gap = await a.js('const p = document.querySelector("[data-f=td]").getBoundingClientRect(), b = document.querySelector("g[data-point=td] path").getBoundingClientRect(); return [p.top - b.bottom, p.x + p.width / 2 - b.x - b.width / 2]'); ok('the pin of a to-do is below its box, as its card is', gap[0] > -6 && Math.abs(gap[1]) < 3, gap);
+    await a.key('z', { mods: 2 }); ok('undo takes it off', (await points(a)) === 'ev'); await a.key('y', { mods: 2 }); ok('redo puts it on', (await points(a)) === 'ev,td');
+    await yarn(a, '[data-id=ev] .pin', '[data-id=tl] .pin[data-f=own]'); S = await a.S(); ok('a card is on it only once', S.yarns.length === 2, S.yarns);
+    await yarn(a, '[data-id=st] .pin', '[data-f=td].point'); S = await a.S(); ok('a note can be tied to a point and stays a note', S.yarns.length === 3 && (await points(a)) === 'ev,td');
+    await yarn(a, '[data-id=un] .pin', '[data-id=tl] .pin[data-f=own]', false); await sleep(200); ok('a to-do without a day is asked for one', await a.js('return !!document.querySelector(".month")')); await a.key('Escape'); await sleep(150); await a.press('[data-add=yarn]'); S = await a.S(); ok('no day, no place', S.yarns.length === 3 && (await points(a)) === 'ev,td', S.yarns);
+    await yarn(a, '[data-id=un] .pin', '[data-id=tl] .pin[data-f=own]', false); await sleep(200); await a.type(D.long(d(25), '')); await enter(a); await sleep(200); await a.press('[data-add=yarn]'); ok('with a day it takes its place', (await points(a)) === 'ev,td,un');
+    await shot(a, 'timeline');
+    await a.right('[data-id=un] .tname'); await a.choose('Change the day'); await a.press('.month footer [data-day=""]'); ok('and leaves when the day is taken away', (await points(a)) === 'ev,td');
+    await a.right('[data-id=td] .pin'); S = await a.S(); ok('without its pin the to-do leaves, and the note’s thread with it', (await points(a)) === 'ev' && S.yarns.length === 1, S.yarns);
+    await a.key('z', { mods: 2 }); S = await a.S(); ok('undo brings all of it back', (await points(a)) === 'ev,td' && S.yarns.length === 3, S.yarns);
+    await a.press('[data-id=ev] h2'); await a.key('Delete'); S = await a.S(); ok('no card, no point', (await points(a)) === 'td' && !S.yarns.some((y) => y.a[1] === 'ev' || y.b[1] === 'ev'));
+  });
+  await part('timeline in time', { items: items(), yarns: yarns() }, async (a) => {
+    ok('in the order of the days', (await points(a)) === 'ev,td,da'); let p = await P(a, 'ev'), q = await P(a, 'td');
+    await a.dragTo([p.cx, p.cy], [p.cx + (q.cx - p.cx) / 2, p.cy + 6]); let S = await a.S(), ev = S.items.find((i) => i.id === 'ev'); ok('dragging a point changes the day on its card', ev.day === d(14) && (await a.js('return document.querySelector("[data-id=ev] strong").textContent')) === String(+d(14).slice(8)), ev.day);
+    ok('the thread is still tied to it', S.yarns.length === 3); await a.key('z', { mods: 2 }); S = await a.S(); ok('undo', S.items.find((i) => i.id === 'ev').day === d(10));
+    const b = await a.el('g[data-point=td]'); await a.click(b.cx, b.cy); S = await a.S(); ok('a click on the box ticks it, on the chiplet as well', S.items.find((i) => i.id === 'td').state === 'done' && (await a.js('return !!document.querySelector("[data-id=td] .is-done")')) && (await a.js('return document.querySelector(".point[data-f=td]").style.getPropertyValue("--c")')) === '#1f9d57' && S.yarns.find((y) => y.id === 'b').c === '#1f9d57');
+    p = await P(a, 'da'); await a.right([p.cx, p.cy]); ok('a point has its own menu', (await a.menu('Show its card')) && !(await a.menu('New event'))); await a.choose('Take it off'); ok('take it off', (await points(a)) === 'ev,td'); S = await a.S(); ok('the card stays', S.items.some((i) => i.id === 'da'));
+    await a.right('[data-id=da] strong'); await a.choose('Put on the timeline'); ok('put it on again from the card', (await points(a)) === 'ev,td,da');
+    const l = await a.el('[data-id=tl]'); await a.right([l.cx, l.cy]); await a.choose('New event'); await sleep(200); await a.type('Seminar'); await enter(a); S = await a.S(); const e = of(S, 'event')[1]; ok('a new event is a real card, tied, on the day that was clicked', e?.text === 'Seminar' && Math.abs(D.num(e.day) - D.num(d(15))) <= 2 && S.yarns.some((y) => y.b[1] === e.id) && (await points(a)).includes(e.id), e); ok('where it can be seen', e.x > 0 && e.x + e.w < 1500 && e.y > 40, e);
+    await shot(a, 'timeline2'); await a.key('z', { mods: 2 }); S = await a.S(); ok('one undo takes card and point away', of(S, 'event').length === 1 && S.yarns.length === 3 && (await points(a)) === 'ev,td,da');
+    await a.right([l.cx, l.cy]); await a.choose('New to-do'); await a.key('Escape'); S = await a.S(); ok('nothing written: no card, no point', of(S, 'task').length === 2 && S.yarns.length === 3 && (await points(a)) === 'ev,td,da');
+    await a.right([l.cx, l.cy]); await a.key('z', { mods: 2 }); ok('undo with a menu open', !(await a.menu('New event')));
+  });
+  const many = Array.from({ length: 40 }, (_, i) => base({ id: 'm' + i, type: i % 3 ? 'task' : 'event', x: 20 + (i % 20) * 70, y: i % 2 ? 40 : 800, w: 60, z: i + 2, text: 'Something number ' + i, day: d(i < 30 ? 5 : i * 90), state: 'todo', c: '#2f7de1', small: true, f: [pin('p', 2)] }));
+  await part('a full timeline', { items: [base({ id: 'tl', type: 'timeline', x: 100, y: 380, w: 1300, show: 'all', f: [pin('own', 5, .024, .17)] }), ...many], yarns: many.map((m) => ({ id: 'y' + m.id, a: [m.id, 'p'], b: ['tl', m.id], c: '#2f6fd1' })) }, async (a) => {
+    ok('forty points, thirty on one day', (await points(a)).split(',').length === 40); ok('nothing hangs over the edge', await a.js('const r = document.querySelector("[data-id=tl]").getBoundingClientRect(); return [...document.querySelectorAll("[data-id=tl] [data-point]")].every((e) => { const q = e.getBoundingClientRect(); return q.left >= r.left - 1 && q.right <= r.right + 1 && q.top >= r.top - 1 && q.bottom <= r.bottom + 1; })')); await shot(a, 'timeline-full');
+    await a.press('[data-id=tl] .tl-name'); await a.press('#itembar [data-act=show][data-v=today]'); ok('from today', (await a.S()).items.find((i) => i.id === 'tl').show === 'today');
+  });
+}
+
 console.log(`\n${n - bad} of ${n} ok`);
 process.exit(bad ? 1 : 0);

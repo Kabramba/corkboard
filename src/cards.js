@@ -25,10 +25,16 @@ const I = {
 /* ---------- changing one ---------- */
 /** Changes a paper by id: undo may have replaced it, or taken it away, while something was asked. */
 function change(id, fn) { const it = B.byId(id); if (!it) return; fn(it); B.refresh(it); B.buildBar(); B.commit(); }
-/** Its pins that wear its colour go along when the colour changes. */
-function recolour(it, fn) { const was = pinOf(it); fn(it); for (const f of it.f) if (f.k === 'pin' && f.c === was) f.c = pinOf(it); }
+/** Which of the board's thread colours goes with a pin colour. */
+export const THREAD = [0, 3, 1, 2, 4, 5];
+/** Its pins that wear its colour go along when the colour changes, and so do its threads to a timeline. */
+function recolour(it, fn) {
+  const was = pinOf(it); fn(it); const now = pinOf(it);
+  for (const f of it.f) if (f.k === 'pin' && f.c === was) f.c = now;
+  for (const y of B.S().yarns) if (y.c === B.YARNS[THREAD[was]] && (y.a?.[1] === it.id || y.b?.[1] === it.id) && (y.a[0] === it.id || y.b[0] === it.id)) y.c = B.YARNS[THREAD[now]];
+}
 export const setState = (id, s) => change(id, (it) => recolour(it, (i) => { i.state = s; }));
-export const setDay = (id, day) => change(id, (it) => { if (!day) delete it.day; else { if (it.end) { const n = isDay(it.end) && it.end > day ? it.end : null; if (n) it.end = n; else delete it.end; } it.day = day; } });
+export const setDay = (id, day) => change(id, (it) => { if (!day) delete it.day; else { if (it.end) { const n = isDay(it.end) && it.end > day ? it.end : null; if (n) it.end = n; else delete it.end; } it.day = day; } if (it.type === 'task') it.w = Math.max(it.w, Math.round(lineOf(it))); });
 const rectOf = (it, part) => (B.els.get(it.id).querySelector(part) || B.els.get(it.id)).getBoundingClientRect();
 /** Asks for the day of a card, beside the card. Resolves to the day, or to nothing when it was not given. */
 export async function askDay(it, part = '.tday', none) { const { id } = it, d = await pickDay(rectOf(it, part), it.day, { none }); if (d !== undefined) setDay(id, d); return d; }
@@ -37,14 +43,15 @@ const put = (it, k, v) => { if (v) it[k] = v; else delete it[k]; };
 const drop = (it) => B.takeOff(it.id);
 
 /* ---------- to-dos ---------- */
-const fitTask = (it) => { it.w = Math.round(Math.min(430, Math.max(212, 96 + wide(it.text, '19px Excalifont')))); };
+const lineOf = (it) => 172 + (dayOf(it) ? wide(byWords(dayOf(it)), '700 14.5px Excalifont') : 0) + (it.note ? 27 : 0); // what stands under the words
+const fitTask = (it) => { it.w = Math.round(Math.max(200, lineOf(it), Math.min(430, 96 + wide(it.text, '19px Excalifont')))); };
 const byWords = (day) => { const w = by(day, now); return /day|tomorrow/.test(w) ? w : 'by ' + w; };
 function writeTask(it, fresh) {
   B.fillLine(it, B.els.get(it.id).querySelector('.tname'), { value: it.text, max: 300, hint: 'What has to be done?' }, (i, v) => { if (v) i.text = v; else if (fresh) return drop(i); fitTask(i); });
 }
 function writeNote(it) {
   const el = B.els.get(it.id).querySelector('.content'), box = document.createElement('div'); box.className = 'tnotes'; el.append(box);
-  B.fill(it, box, `<textarea class="line" name="note" placeholder="Notes" maxlength="20000" spellcheck="false">${esc(it.note || '')}</textarea>`, (i, n) => put(i, 'note', n.querySelector('textarea').value.trim()));
+  B.fill(it, box, `<textarea class="line" name="note" placeholder="Notes" maxlength="20000" spellcheck="false">${esc(it.note || '')}</textarea>`, (i, n) => { put(i, 'note', n.querySelector('textarea').value.trim()); i.w = Math.max(i.w, Math.round(lineOf(i))); });
 }
 const task = {
   format: 1, tilt: 3, def: { w: 230, state: 'todo' },
@@ -160,11 +167,12 @@ const calendar = (it) => (!isDay(it.day) ? [] : [null, { label: 'Add to Google C
 
 /* ---------- new ones ---------- */
 const START = { task: (it) => writeTask(it, true), event: (it) => writeEvent(it, true), date: (it) => writeDate(it, true) };
-/** Puts a new, empty one on the board and starts writing on it. */
-export function make(type, pos, more = {}) {
+/** Puts a new, empty one on the board and starts writing on it; `then` can do more with it that belongs to the same step.
+ *  `low`: its pin goes to the lower edge, for a thread that leaves downwards. */
+export function make(type, pos, more = {}, then, low) {
   const pin = { task: [4, .955, .2], event: [3, .5, .04], date: [0, .5, .05] }[type];
-  const it = B.quietly(() => B.addItem(type, { ...(type === 'task' ? {} : { day: now, c: B.PINS[pin[0]] }), ...more, f: [{ id: B.uid(), k: 'pin', x: pin[1], y: pin[2], c: pin[0] }] }, pos));
-  START[type](it); return it;
+  const it = B.quietly(() => B.addItem(type, { ...(type === 'task' ? {} : { day: now, c: B.PINS[pin[0]] }), ...more, f: [{ id: B.uid(), k: 'pin', x: pin[1], y: low ? 1 - pin[2] : pin[2], c: pin[0] }] }, pos));
+  then?.(it); START[type](it); return it;
 }
 const S = (b) => `<svg viewBox="0 0 26 20" aria-hidden="true">${b}</svg>`, P = '<path d="M1 2H25V18H1Z" fill="#fdfbf3"/>';
 const KINDS = [

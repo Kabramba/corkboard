@@ -85,3 +85,16 @@ input.line::placeholder { color: #a5927c; opacity: 1; font-weight: 400; }
 .month button:hover { background: rgba(255, 240, 218, .14); } .mdays .on, .mdays .on:hover { background: #f3ece2; color: #3a2c21; font-weight: 600; opacity: 1; }
 .month footer { display: flex; gap: 4px; margin-top: 7px; } .month footer button { flex: 1; padding: 6px 4px; border-radius: 10px; font-size: 12.5px; }
 .mtype { width: 100%; margin-bottom: 9px; padding: 7px 11px; border: 0; outline: 0; border-radius: 11px; background: rgba(255, 240, 218, .12); color: inherit; font: 13.5px var(--sans); user-select: text; } .mtype::placeholder { color: inherit; opacity: .55; } .mtype.bad { box-shadow: inset 0 0 0 1.5px #ff9a8c; }
+
+/* the timeline: between a sticker and pencil */
+.timeline > .paper { background: #fef8ea; border: 4px solid #fff; border-radius: 21px; }
+.timeline > .paper > .content { position: relative; margin: -4px; line-height: 1; }
+.timeline > .paper svg { display: block; }
+.timeline [data-point] { cursor: ew-resize; } .timeline g[data-point] > :not(title) { pointer-events: all; }
+.pin.point { margin: -9px; }
+body.timing, body.timing * { cursor: ew-resize !important; }
+.tl-name { position: absolute; font: 17px/21px var(--hand); text-align: center; color: #2b2622; }
+.tl-name :is(b, i) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; font-style: normal; }
+.tl-name i { font-size: 14px; line-height: 18px; color: #85786a; } .tl-name .late { color: #c23a2b; }
+.timeline em { position: absolute; font: 14.5px/18px var(--hand); font-style: normal; color: #2f6fd1; white-space: nowrap; } .timeline .tbefore { color: #85786a; }
+.tl-empty { position: absolute; left: 34px; margin: 0; font: 16px/20px var(--hand); color: #a08f7a; }

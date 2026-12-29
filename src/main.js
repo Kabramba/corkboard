@@ -24,6 +24,7 @@ import { initDrawing } from './drawing.js';
 import { LOGOS } from './logos.mjs';
 import { initChips } from './chips.js';
 import { initCards } from './cards.js';
+import { initTimeline } from './timeline.js';
 import { MORE } from './langs.mjs';
 import { mode, setMode, onMode, freeze, isFrozen, esc } from './mode.js';
 import { openMenu, closeMenu } from './menu.js';
@@ -63,8 +64,8 @@ const DEF = {
      resize(e, it, el)  its own way of resizing             left(it)      it is no longer selected
      mend(it)      repair one read from a file              copied(it)    tidy up a fresh copy                     tilt          how crooked a new one lands, in degrees
      def           what a new one starts with                fixed         it cannot be removed or copied
-     menu(it, e)   entries for the right-click menu          tap(it, node) a click that was not a drag
-     press(e, it, el)  true: it has used this press          tied(it, y, end)  a new yarn has been tied to it, at y[end]  */
+     menu(it, e, target)  entries for the right-click menu        tap(it, node) a click that was not a drag
+     press(e, it, el, target)  true: it has used this press        tied(it, y, end)  a new yarn has been tied to it, at y[end]  */
 const TYPES = {};
 const strange = (it) => !DEF[it.type] && !((it.format ?? 1) <= TYPES[it.type]?.format); // from a newer Corkboard
 const hooks = (it) => (strange(it) ? undefined : TYPES[it.type]); // a newer paper is left alone, whatever it calls itself
@@ -497,7 +498,7 @@ let barPick = null;
 function setBar(list, onPick) {
   barPick = list ? onPick : null;
   dock.innerHTML = (list || BAR).map((b) => (b
-    ? `<button data-add="${b[0]}"${b[3] ? ` class="${b[3]}"` : ''}${!list && barMenus[b[0]] ? ' data-more title="Right-click for more"' : ''}>${b[2] || LOGOS[b[0]] || `<i class="sw sw-${b[0]}"></i>`}${b[1]}</button>` : '<i class="sep"></i>')).join('');
+    ? `<button data-add="${b[0]}"${b[3] ? ` class="${b[3]}"` : ''}${list ? '' : barMenus[b[0]] ? ` data-more title="${b[1]}. Right-click for more"` : ` title="${b[1]}"`}>${b[2] || LOGOS[b[0]] || `<i class="sw sw-${b[0]}"></i>`}${b[1]}</button>` : '<i class="sep"></i>')).join('');
 }
 setBar(null);
 dock.addEventListener('pointerover', (e) => { if (e.target.closest('[data-add=diagram]')) drawing?.warm(); });
@@ -795,16 +796,23 @@ function startYarn(e, it, fEl) {
   const a = [it.id, fEl.dataset.f];
   drag(e, (ev) => { tempYarn = [pinPos(a), toWorld(ev.clientX, ev.clientY)]; drawYarn(); }, (ev) => {
     tempYarn = null;
-    const p = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.pin'), tid = p?.closest('.item').dataset.id;
+    const p = topmost(ev.clientX, ev.clientY)?.closest('.pin'), tid = p?.closest('.item').dataset.id;
     if (p && !(tid === a[0] && p.dataset.f === a[1])) {
       const y = { id: uid(), a, b: [tid, p.dataset.f], c: YARNS[0] };
-      S.yarns.push(y); commit();
-      for (const end of ['a', 'b']) { const it = byId(y[end][0]); hooks(it)?.tied?.(it, y, end); }
+      S.yarns.push(y);
+      for (const end of ['a', 'b']) { const it = byId(y[end][0]); if (it) hooks(it)?.tied?.(it, y, end); }
+      commit(); // whatever that changed belongs to the same step
     }
     drawYarn();
   });
 }
 
+/** What was really meant by a press: threads end on top of their pins, and would otherwise catch what is meant for the pin. */
+const topmost = (x, y) => document.elementsFromPoint(x, y).find((n) => !n.closest('#yarn'));
+function meant(e) {
+  const pin = e.target.closest?.('[data-y]') && topmost(e.clientX, e.clientY)?.closest('.pin');
+  return pin || e.target;
+}
 const grabs = []; // features that take a press on the board before the papers do
 function pan(e) {
   vp.classList.add('panning');
@@ -818,9 +826,9 @@ vp.addEventListener('pointerdown', (e) => {
   if (mode() !== 'board') { if (e.button !== 2) { e.preventDefault(); pan(e); } return; } // the cork still slides, papers are left alone
   if (e.target.closest('textarea,.filling') || e.button === 2) return;
   // Handles that show through butter paper can be used through it.
-  const over = e.target.closest('.item'), through = over && over.dataset.id !== sel && belongs(byId(over.dataset.id))
+  const direct = meant(e), over = direct.closest('.item'), through = over && over.dataset.id !== sel && belongs(byId(over.dataset.id))
     && document.elementsFromPoint(e.clientX, e.clientY).find((n) => n.matches('.item.selected > .handle'));
-  const target = through || e.target, itEl = target.closest('.item'), yEl = target.closest('[data-y]');
+  const target = through || direct, itEl = target.closest('.item'), yEl = target.closest('[data-y]');
   let fEl = target.closest('.pin,.tape');
   const cls = target.className;
   endEdit?.(); settle?.(); // a photo that still swings would pull back the tracing that is picked up now
@@ -837,7 +845,7 @@ vp.addEventListener('pointerdown', (e) => {
   }
   if (tool === 'yarn') { if (fEl?.matches('.pin')) startYarn(e, it, fEl); return; }
   if (fEl && it.f.some((f) => f.id === fEl.dataset.f)) return dragFastener(e, it, itEl, fEl);
-  if (hooks(it)?.press?.(e, it, itEl)) return;
+  if (hooks(it)?.press?.(e, it, itEl, target)) return;
   const carried = carryStart(it, itEl);
   select(it.id);
   if (/\bresize\b/.test(cls)) return hooks(it)?.resize?.(e, it, itEl) || resizeItem(e, it, itEl);
@@ -847,15 +855,15 @@ vp.addEventListener('pointerdown', (e) => {
   dragItem(e, it, itEl, carried);
 });
 const menus = []; // features with something to offer on papers that are not theirs
-const menuOf = (it, e) => [...(hooks(it)?.menu?.(it, e) || []), ...menus.flatMap((fn) => fn(it) || [])];
+const menuOf = (it, e, target = e.target) => [...(hooks(it)?.menu?.(it, e, target) || []), ...menus.flatMap((fn) => fn(it) || [])];
 vp.addEventListener('contextmenu', (e) => {
   e.preventDefault();
   if (mode() !== 'board' || isFrozen()) return;
   if (e.target.closest('.filling')) return;
-  const fEl = e.target.closest('.pin,.tape'), it = byId(e.target.closest('.item')?.dataset.id); if (!it) return;
+  const target = meant(e), fEl = target.closest('.pin,.tape'), it = byId(target.closest('.item')?.dataset.id); if (!it) return;
   endEdit?.();
   if (!fEl || !it.f.some((f) => f.id === fEl.dataset.f)) {
-    const list = menuOf(it, e);
+    const list = menuOf(it, e, target);
     if (list.length) { select(it.id); openMenu(e.clientX, e.clientY, list); }
     return;
   }
@@ -949,10 +957,10 @@ let looks = null, drawing = null, chips = null, cards = null;
 function initFeatures() {
   looks = initLooks(board); board.onKey((e) => looks.onKey(e));
   if (vault) {
-    drawing = initDrawing(board); chips = initChips(board); cards = initCards(board);
+    drawing = initDrawing(board); chips = initChips(board); cards = initCards(board); const line = initTimeline(board);
     const start = (stock) => { const it = drawing.add(stock); saveNow(); drawing.open(it); };
     board.addButtons('code', [['diagram', 'Diagram', LOGOS.diagram, () => start('white')], ['butter', 'Butter paper', LOGOS.butter, () => drawing.roll()]]);
-    board.addButtons('card', [['task', 'To-do', LOGOS.task, () => cards.make('task')]]);
+    board.addButtons('card', [['task', 'To-do', LOGOS.task, () => cards.make('task')], ['timeline', 'Timeline', LOGOS.timeline, () => line.add()]]);
   }
 }
 
