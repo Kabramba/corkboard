@@ -213,7 +213,7 @@ function online() {
 let calendars = null; // opened when it is first asked for: most boards never do
 const openCals = () => (calendars ||= openCalendars({
   dir: path.join(app.getPath('userData'), 'calendars'), fetch: (url, o) => online().fetch(url, { ...o, credentials: 'omit', cache: 'no-store', headers: { accept: 'text/calendar' } }),
-  box: { on: () => safeStorage.isEncryptionAvailable(), seal: (t) => safeStorage.encryptString(t), open: (b) => safeStorage.decryptString(b) },
+  box: { on: () => safeStorage.isAsyncEncryptionAvailable(), seal: (t) => safeStorage.encryptStringAsync(t), open: async (b) => (await safeStorage.decryptStringAsync(b)).result },
 }));
 ipcMain.handle('calendars:do', async (e, name, ...a) => {
   if (!['list', 'add', 'forget', 'read'].includes(name)) return { error: 'No such thing to do.' };

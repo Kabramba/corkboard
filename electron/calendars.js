@@ -22,8 +22,9 @@ function addressOf(pasted) {
 /** @param setup { dir, fetch, box: { on, seal, open }, wait, most } `box` locks text away with the computer's own key. */
 function openCalendars({ dir, fetch, box, wait = 20000, most = 10e6 }) {
   const LIST = path.join(dir, 'calendars.json'), fileOf = (id) => path.join(dir, `calendar-${id}`), busy = new Map();
-  const lock = (t) => (box.on() ? 'x' + box.seal(t).toString('base64') : 'p' + Buffer.from(t).toString('base64'));
-  const unlock = (t) => { const b = Buffer.from(t.slice(1), 'base64'); return t[0] === 'x' ? box.open(b) : b.toString(); };
+  // x: locked with the computer's key; p: this computer has nothing to lock with, so only the rights of the file protect it
+  const lock = async (t) => ((await box.on()) ? 'x' + (await box.seal(t)).toString('base64') : 'p' + Buffer.from(t).toString('base64'));
+  const unlock = async (t) => { const b = Buffer.from(t.slice(1), 'base64'); return t[0] === 'x' ? box.open(b) : b.toString(); };
   let all = [];
   try { const l = JSON.parse(fs.readFileSync(LIST, 'utf8')); if (Array.isArray(l)) all = l.filter((c) => /^[a-z0-9]+$/.test(c?.id) && typeof c.address === 'string' && typeof c.name === 'string'); } catch { /* none yet */ }
   const write = (file, text) => { fs.mkdirSync(dir, { recursive: true }); atomicWrite(file, text, 0o600); };
@@ -49,21 +50,21 @@ function openCalendars({ dir, fetch, box, wait = 20000, most = 10e6 }) {
   const marks = new Map(); // calendar → what is on disk
   const list = () => all.map(({ id, name }) => ({ id, name }));
   async function add(pasted, name) {
-    const address = addressOf(pasted), known = all.find((c) => { try { return unlock(c.address) === address; } catch { return false; } });
+    const address = addressOf(pasted), addresses = await Promise.all(all.map((c) => unlock(c.address).catch(() => ''))), known = all[addresses.indexOf(address)];
     if (known) throw say(`This calendar is already here. It is called “${known.name}”.`);
     const text = await get(address), own = /^X-WR-CALNAME(?:;[^:]*)?:(.+)$/im.exec(text)?.[1].replace(/\\(.)/g, '$1').trim() || '';
-    const c = { id: Math.random().toString(36).slice(2, 10), name: String(name || '').trim().slice(0, 60) || (own && !own.includes('@') ? own.slice(0, 60) : 'My calendar'), address: lock(address) }; // an email address has no business in a board
-    write(fileOf(c.id), lock(text)); all.push(c); keep(); return { id: c.id, name: c.name };
+    const c = { id: Math.random().toString(36).slice(2, 10), name: String(name || '').trim().slice(0, 60) || (own && !own.includes('@') ? own.slice(0, 60) : 'My calendar'), address: await lock(address) }; // an email address has no business in a board
+    write(fileOf(c.id), await lock(text)); all.push(c); keep(); return { id: c.id, name: c.name };
   }
   function forget(id) { const c = all.find((x) => x.id === id); if (!c) return; all = all.filter((x) => x !== c); keep(); fs.rmSync(fileOf(id), { force: true }); }
   async function look(c) {
-    const { id, name } = c, before = () => { try { return unlock(fs.readFileSync(fileOf(id), 'utf8')); } catch { return ''; } };
-    let address; try { address = unlock(c.address); } catch { return { id, name, fresh: false, text: '', why: 'The computer’s lock has changed. Take this calendar away and add it again.' }; }
+    const { id, name } = c, before = async () => { try { return await unlock(fs.readFileSync(fileOf(id), 'utf8')); } catch { return ''; } };
+    let address; try { address = await unlock(c.address); } catch { return { id, name, fresh: false, text: '', mark: '', why: 'Corkboard can’t unlock its address. If that stays so, remove this calendar and add it again.' }; }
     try {
       const text = await get(address), mark = markOf(text);
-      if (all.includes(c) && marks.get(id) !== mark) { write(fileOf(id), lock(text)); marks.set(id, mark); }
+      if (marks.get(id) !== mark) { const locked = await lock(text); if (all.includes(c)) { write(fileOf(id), locked); marks.set(id, mark); } }
       return { id, name, fresh: true, text, mark };
-    } catch (e) { const text = before(); return { id, name, fresh: false, text, mark: markOf(text), why: e.said ? e.message : 'It can’t be kept on this computer.' }; }
+    } catch (e) { const text = await before(); return { id, name, fresh: false, text, mark: markOf(text), why: e.said ? e.message : 'It can’t be kept on this computer.' }; }
   }
   /** Every calendar as it is now, or as it was when it was last seen: [{ id, name, fresh, text, mark, why? }]. */
   const read = () => Promise.all(all.map((c) => { if (!busy.has(c.id)) busy.set(c.id, look(c).finally(() => busy.delete(c.id))); return busy.get(c.id); }));
