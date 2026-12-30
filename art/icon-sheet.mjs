@@ -15,10 +15,12 @@ const args = process.argv.slice(2).filter((a) => a !== '--no-sandbox' && !a.ends
 app.setPath('userData', fs.mkdtempSync(path.join(os.tmpdir(), 'cork-icons-')));
 app.whenReady().then(async () => {
 const own = mod ? (await import(pathToFileURL(path.resolve(mod)))).default : null, all = [...ENDINGS, ...NAMES], hues = shades('chiplet');
-const icons = only.length ? only : own ? Object.keys(own) : [...new Set(all.map((e) => e.icon)), 'unknown'];
+// one of each icon, and one more for every other type it is used with
+const seen = new Set(), every = [...all.filter((e) => !seen.has(`${e.icon} ${e.type}`) && seen.add(`${e.icon} ${e.type}`)).map((e) => ({ icon: e.icon, name: ENDINGS.includes(e) ? 'x.' + e.name : e.name })), { icon: 'program', name: 'x.reg' }, { icon: 'unknown', name: 'x' }];
+const icons = only.length ? only.map((n) => every.find((e) => e.icon === n) || { icon: n, name: 'x' }) : own ? every.filter((e) => Object.hasOwn(own, e.icon)) : every;
 const font = fs.readFileSync(new URL('../node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-700-normal.woff2', import.meta.url)).toString('base64');
-const draw = (icon) => { const e = all.find((x) => x.icon === icon), k = e ? kindOf(ENDINGS.includes(e) ? 'x.' + e.name : e.name) : { icon, type: 'unknown', tag: '' }; return own?.[icon] ? sheetOf(own[icon], k.type, k.tag, k.c) : chipIcon({ ...k, icon }); };
-const cells = icons.map((n, i) => { const s = draw(n); return `<div style="background:${hues[i % 6]}">${small ? s : `<span class="big">${s}</span><span>${s}</span><span class="far">${s}</span>`}<b>${n}</b></div>`; }).join('');
+const draw = ({ icon, name }) => { const k = kindOf(name); return own?.[icon] ? sheetOf(own[icon], k.type, k.tag, k.c) : chipIcon({ ...k, icon }); };
+const cells = icons.map((e, i) => { const s = draw(e); return `<div style="background:${hues[i % 6]}">${small ? s : `<span class="big">${s}</span><span>${s}</span><span class="far">${s}</span>`}<b>${e.icon}</b></div>`; }).join('');
 const zoom = small ? 1.5 : 1.3, cols = small ? 12 : 5, w = small ? 1080 : 1270, h = small ? 104 : 178;
 const html = `<style>@font-face{font-family:JB;font-weight:700;src:url(data:font/woff2;base64,${font})}*{box-sizing:border-box}html{zoom:${zoom};overflow:hidden}body{margin:0;padding:10px;background:#c79a63;display:grid;grid-template-columns:repeat(${cols},minmax(0,1fr));gap:8px;font:11px sans-serif;color:#3a3028}
 div{height:${h - 8}px;border-radius:14px;position:relative;display:flex;align-items:center;justify-content:center;gap:4px;padding-bottom:14px}b{position:absolute;bottom:5px;left:0;right:0;text-align:center;font-weight:500}.ci text{font:700 11.5px JB;letter-spacing:-.02em}.big .ci{width:140px;height:145px}.far .ci{width:34px;height:35px}span{display:flex}</style>${cells}`;

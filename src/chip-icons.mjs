@@ -3,8 +3,10 @@
 // board shows many of the same.
 import { FAMILIES } from './kinds.mjs';
 import EMBLEMS from './emblems/index.mjs';
+import { less } from './emblems/kit.mjs';
 import { BACKS, placeOf, LIFT, LINE } from './emblems/backs.mjs';
 const p = (d, c, w) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const TILES = new Set(['chip-layout', 'kicad', 'vivado']); // drawn to stand alone: on a background they need some air around them
 const done = new Map(); // a board has many of the same
 const once = (key, make) => { if (!done.has(key)) done.set(key, make()); return done.get(key); };
 const svg = (b) => `<svg class="ci" viewBox="0 0 56 58" width="56" height="58" aria-hidden="true">${b}</svg>`;
@@ -19,7 +21,7 @@ export function sheetOf(emblem, type, tag, c) {
 /** The icon of what kindOf() says about a file. */
 export function chipIcon({ icon, type = 'unknown', tag = '', c = FAMILIES.plain.c }) {
   const i = Object.hasOwn(EMBLEMS, icon) ? icon : 'unknown';
-  return once(`${i} ${type} ${tag} ${c}`, () => sheetOf(EMBLEMS[i], type, tag, c));
+  return once(`${i} ${type} ${tag} ${c}`, () => sheetOf(TILES.has(i) && type !== 'creative' ? less(EMBLEMS[i]) : EMBLEMS[i], type, tag, c));
 }
 /** A folder; `< >` on it when it opens as a project. */
 export const folderIcon = (project) => once('folder ' + !!project, () => svg(`<path d="M4 14Q4 8 10 8H21L27 15H46Q51 15 51 20V45Q51 50 46 50H9Q4 50 4 45Z" fill="#c99a55"/><path d="M9 21H46Q51 21 51 26V46Q51 51 46 51H9Q4 51 4 46V26Q4 21 9 21Z" fill="#efc98d"${LIFT}/>`

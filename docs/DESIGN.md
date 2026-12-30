@@ -89,7 +89,7 @@ They come from *Solarized Light*, which the owner uses, darkened until each read
 
 #### File icons
 
-**● The normal, well-known icon of each program or format, redrawn by hand.** Not a clever new idea in its place. **● Close relatives share one**: about 190 icons for about 360 endings.
+**● The normal, well-known icon of each program or format, redrawn by hand.** Not a clever new idea in its place. **● Close relatives share one**: 190 icons for about 360 endings.
 
 - **The figure is large and does the work.** Two to four flat colours, up to about ten shapes, no outlines, no gradients. `wonk` in `src/emblems/kit.mjs` cuts every line a little crooked, so all of them come from one hand.
 - **● What it lies on says which of the ten types it is**, quietly, in as few colours as possible:
