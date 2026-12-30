@@ -6,7 +6,7 @@ import { inside } from '../src/unpack.mjs';
 const short = (text, lang) => partsOf(text, lang).map((p) => `${'>'.repeat(p.level)}${p.name} ${p.from}-${p.to}`);
 
 test('what can be taken out of a file goes by its name', () => {
-  const of = { 'a.pdf': 'pages', 'A.PNG': 'picture', 'x.excalidraw.png': 'picture', 'd.excalidraw': 'drawing', 'c.ics': 'events', 'n.md': 'text', 'n.txt': 'text', README: 'text', 'run.py': 'code', 'top.v': 'code', 'conf.yaml': 'code', Makefile: 'code', 'a.docx': '', 'b.zip': '', 'x.heic': '', 'c.csv': '', nothing: '' };
+  const of = { 'a.pdf': 'pages', 'A.PNG': 'picture', 'x.excalidraw.png': 'drawing', 'x.excalidraw.svg': 'drawing', 'd.excalidraw': 'drawing', 'c.ics': 'events', 'n.md': 'text', 'n.txt': 'text', README: 'text', 'run.py': 'code', 'top.v': 'code', 'conf.yaml': 'code', Makefile: 'code', 'a.docx': '', 'b.zip': '', 'x.heic': '', 'c.csv': '', nothing: '', 'm.msg': '', '.env': 'code', 'refs.bib': 'text' };
   for (const [n, what] of Object.entries(of)) assert.equal(inside(n), what, n);
 });
 test('Python: classes, methods, what stands above them, and cells', () => {

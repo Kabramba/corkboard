@@ -29,7 +29,7 @@ One person who is deep in one big topic, and the AI they work with. The board is
 - [x] What is left blank stays on the board
 - [x] Butter paper with the whole editor, three pens, clearer
 - [x] Every file lands as a chiplet; pages, sections of code and text, pictures, drawings and events are taken out of it by right-click
-- [ ] A database of about 350 kinds of files, each with an icon of its own (on a branch of its own)
+- [x] About 360 kinds of files known, in ten types, with about 190 icons redrawn by hand
 - [ ] The owner has tried it and says it is good
 - [ ] Release 2.1
 

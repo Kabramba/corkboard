@@ -77,7 +77,7 @@ async function takeOut(it) {
   if (r.error !== undefined) { if (r.error) say(r.error); return; }
   const lay = (thing, many = 1) => { const chip = B.byId(id); if (!chip) return; beside(chip, thing); if (many < 2) B.tie(chip, thing); }; // it hangs by a thread from where it came
   if (what !== 'code' && what !== 'text') {
-    const name = title(to), e = extOf(to), type = MIME[e] || (what === 'picture' ? `image/${e}` : ''), chip = B.byId(id); if (!chip) return;
+    const name = title(to), e = extOf(to).split('.').at(-1), type = MIME[e] || (what === 'picture' || e === 'png' ? `image/${e}` : ''), chip = B.byId(id); if (!chip) return;
     const put = await B.unpack(new File([r.bytes], name, { type }), [chip.x + chip.w + 300, chip.y], { from: to }, lay).catch(() => false); // damaged, perhaps
     if (!put && what !== 'events') say(`“${name}” could not be read.`);
     return;

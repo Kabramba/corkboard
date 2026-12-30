@@ -9,8 +9,9 @@ export function inside(name) {
   const e = extOf(name), k = kindOf(name);
   if (e === 'pdf') return 'pages';
   if (SHOWN.test(e)) return 'picture';
-  if (e === 'excalidraw') return 'drawing';
+  if (/^excalidraw(\.(png|svg))?$/.test(e)) return 'drawing'; // Excalidraw can keep the drawing inside a picture
   if (e === 'ics' || e === 'vcs') return 'events';
-  if (((k.type ?? k.family) === 'text' && (!k.lang || /^(markdown|plaintext)$/.test(k.lang))) || (!e && NAMED.test(title(name)))) return 'text';
+  if (e === 'msg') return ''; // Outlook's mails count as text, but are not written in it
+  if ((k.type === 'text' && (!k.lang || /^(markdown|plaintext)$/.test(k.lang))) || (!e && NAMED.test(title(name)))) return 'text';
   return k.lang ? 'code' : '';
 }

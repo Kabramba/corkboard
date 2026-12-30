@@ -335,6 +335,19 @@ await part('ends', { items: [base({ id: 'ev', type: 'event', x: 300, y: 80, w: 4
   site.close(); fs.rmSync(H.h, { recursive: true, force: true });
 }
 
+/* ---------- where file icons are, and the way to the folder ---------- */
+{
+  const H = home(), all = ['.env', 'config.yaml', 'Makefile', 'cad/part.sldprt', 'data.qqq', 'mail.msg'].map((n) => H.put('things/' + n));
+  await part('file icons and folders', { items: [base({ id: 'p', type: 'chiplet', x: 900, y: 120, w: 220, text: 'config.yaml', font: 'plain', f: [pin('pp')] }), base({ id: 'w', type: 'chiplet', x: 900, y: 240, w: 220, text: 'paper.pdf', link: 'https://example.org/paper.pdf', font: 'plain', f: [pin('wp')] })] }, async (a) => {
+    await drop(a, all, 200, 120); const S = await a.S(), f = of(S, 'file'), art = (id) => a.js(`return document.querySelector('[data-id="${id}"] .chip > svg, [data-id="${id}"] .chip > i.cicon')?.outerHTML || ''`);
+    ok('six files, six chiplets, each with an icon', f.length === 6 && (await Promise.all(f.map((i) => art(i.id)))).every((h) => h.startsWith('<svg')), f.map((i) => i.to));
+    ok('a plain chiplet has none, even when it is called like a file', (await art('p')) === ''); ok('a web link has its globe', (await art('w')).includes('cicon'));
+    for (const i of f) { const n = a.opened().length; await a.right(`[data-id="${i.id}"] .chip`); await a.choose('Show in its folder'); await sleep(250); const l = a.opened().slice(n); ok(`${i.text}: shown in its folder`, l.length === 1 && l[0][0] === 'show' && l[0][1].endsWith(i.to.slice(1)), l); }
+    const y = f.find((i) => i.to.endsWith('.yaml')), e = await a.el(`[data-id="${y.id}"] .chip`), n = a.opened().length; await a.click(e.cx, e.cy, 2); await sleep(300); ok('a double-click opens a settings file', a.opened()[n]?.[0] === 'open', a.opened().slice(n)); await shot(a, 'icons');
+  }, { home: H.h });
+  fs.rmSync(H.h, { recursive: true, force: true });
+}
+
 /* ---------- taking things out of files ---------- */
 {
   const H = home(), code = '# reads the sensor\nimport numpy as np\n\n\ndef read(pin):\n    return adc(pin)\n\n\nclass Station:\n    """One place."""\n\n    def go(self):\n        for _ in range(9):\n            self.log(read(3))\n\n    def stop(self):\n        self.on = False\n', py = H.put('lab/station.py', code), md = H.put('lab/plan.md', '# Plan\nintro\n\n## Parts\n- a sensor\n- a box\n\n## Dates\nin May\n'), ics = H.put('lab/runs.ics', 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:x\r\nBEGIN:VEVENT\r\nUID:1\r\nDTSTART;VALUE=DATE:20270301\r\nSUMMARY:Run\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n');
@@ -354,6 +367,7 @@ await part('ends', { items: [base({ id: 'ev', type: 'event', x: 300, y: 80, w: 4
     await a.key('Enter', { text: '\r' }); await sleep(250); S = await a.S(); ok('and Enter takes them', of(S, 'scrap').some((i) => i.text === '- a sensor\n- a box' && tied(by('.md'), i)), of(S, 'scrap'));
     await take('.md', 'Add a section to a paper'); await a.until('document.querySelector(".cutout")'); await a.key('Escape'); const n = S.items.length; S = await a.S(); ok('Escape takes nothing', S.items.length === n && await a.js('return document.querySelector("#modal").hidden'));
     await take('.ics', 'Put its events on the board'); await sleep(900); S = await a.S(); ok('and events out of a calendar file', of(S, 'event').some((e) => e.text === 'Run' && e.day === '2027-03-01' && tied(by('.ics'), e)), of(S, 'event'));
+    const odd = H.put('lab/plan.excalidraw.png'); fs.copyFileSync(png, odd); await drop(a, [odd], 300, 800); S = await a.S(); await take('plan.excalidraw.png', 'Put the drawing on the board'); await sleep(1500); S = await a.S(); ok('a picture that is only called a drawing still lands, as a picture', of(S, 'photo').some((i) => tied(by('plan.excalidraw.png'), i)), S.items.map((i) => i.type)); a.logs = a.logs.filter((l) => !/not a drawing after all/.test(l)); await a.key('z', { mods: 2 }); await a.key('z', { mods: 2 }); S = await a.S();
     for (const f of [H.put('lab/torn.pdf', 'nothing'), H.put('lab/torn.png', 'nothing')]) { const n = path.basename(f); await drop(a, [f], 300, 800); S = await a.S(); await take(n, n.endsWith('pdf') ? 'Tear out pages' : 'Put the picture'); await sleep(700); ok(`a damaged ${n} is said to be one`, (await a.js('return document.querySelector("#toast")?.textContent')).includes('could not be read') && await a.js('return document.querySelector("#modal").hidden')); await a.key('z', { mods: 2 }); S = await a.S(); }
     const boxes = await a.js('return [...document.querySelectorAll(".item:not(.board)")].map((e) => { const r = e.getBoundingClientRect(); return [r.left + 6, r.top + 6, r.right - 6, r.bottom - 6]; })'), over = boxes.filter((p, i) => boxes.some((q, k) => k > i && p[0] < q[2] && p[2] > q[0] && p[1] < q[3] && p[3] > q[1])).length; ok('nothing lies on anything else', over === 0, over); await shot(a, 'all-taken');
   }, { home: H.h, w: 1800, h: 1000 });
