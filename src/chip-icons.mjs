@@ -10,11 +10,11 @@ const once = (key, make) => { if (!done.has(key)) done.set(key, make()); return 
 const svg = (b) => `<svg class="ci" viewBox="0 0 56 58" width="56" height="58" aria-hidden="true">${b}</svg>`;
 const safe = (t) => String(t).replace(/[&<>"]/g, '');
 
-/** An icon on the background of its type, with a tag. Without a tag it moves to the middle. */
+/** An icon on the background of its type, with a tag. */
 export function sheetOf(emblem, type, tag, c) {
   const [x, y, size] = placeOf(type), w = 8.5 + 6.2 * Math.max(tag.length, 1.5);
-  return svg(`${BACKS[type] || BACKS.unknown}<g transform="translate(${+(x - size / 2).toFixed(2)} ${+(y - size / 2 + (tag ? 0 : 4)).toFixed(2)}) scale(${+(size / 32).toFixed(3)})">${emblem}</g>`
-    + (tag ? `<g${LIFT}><rect x="1.500" y="43" width="${w}" height="13.500" rx="4.800" fill="${c}" stroke="${LINE}" stroke-width="1.100"/></g><text x="${1.5 + w / 2}" y="53.200" text-anchor="middle" fill="#fff" style="font-size:9.6px">${safe(tag)}</text>` : ''));
+  return svg(`${BACKS[type] || BACKS.unknown}<g transform="translate(${+(x - size / 2).toFixed(2)} ${+(y - size / 2).toFixed(2)}) scale(${+(size / 32).toFixed(3)})">${emblem}</g>`
+    + (tag ? `<g${LIFT}><rect x="1.500" y="44" width="${w}" height="13" rx="4.800" fill="${c}" stroke="${LINE}" stroke-width="1.100"/></g><text x="${1.5 + w / 2}" y="53.900" text-anchor="middle" fill="#fff" style="font-size:9.6px">${safe(tag)}</text>` : ''));
 }
 /** The icon of what kindOf() says about a file. */
 export function chipIcon({ icon, type = 'unknown', tag = '', c = FAMILIES.plain.c }) {
