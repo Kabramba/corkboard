@@ -17,7 +17,7 @@ app.whenReady().then(async () => {
 const own = mod ? (await import(pathToFileURL(path.resolve(mod)))).default : null, all = [...ENDINGS, ...NAMES], hues = shades('chiplet');
 const icons = only.length ? only : own ? Object.keys(own) : [...new Set(all.map((e) => e.icon)), 'unknown'];
 const font = fs.readFileSync(new URL('../node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-700-normal.woff2', import.meta.url)).toString('base64');
-const draw = (icon) => { const e = all.find((x) => x.icon === icon), k = e ? kindOf(ENDINGS.includes(e) ? 'x.' + e.name : e.name) : { icon, tag: '' }; return own?.[icon] ? sheetOf(own[icon], k.tag, k.c) : chipIcon({ ...k, icon }); };
+const draw = (icon) => { const e = all.find((x) => x.icon === icon), k = e ? kindOf(ENDINGS.includes(e) ? 'x.' + e.name : e.name) : { icon, type: 'unknown', tag: '' }; return own?.[icon] ? sheetOf(own[icon], k.type, k.tag, k.c) : chipIcon({ ...k, icon }); };
 const cells = icons.map((n, i) => { const s = draw(n); return `<div style="background:${hues[i % 6]}">${small ? s : `<span class="big">${s}</span><span>${s}</span><span class="far">${s}</span>`}<b>${n}</b></div>`; }).join('');
 const zoom = small ? 1.5 : 1.3, cols = small ? 12 : 5, w = small ? 1080 : 1270, h = small ? 104 : 178;
 const html = `<style>@font-face{font-family:JB;font-weight:700;src:url(data:font/woff2;base64,${font})}*{box-sizing:border-box}html{zoom:${zoom};overflow:hidden}body{margin:0;padding:10px;background:#c79a63;display:grid;grid-template-columns:repeat(${cols},minmax(0,1fr));gap:8px;font:11px sans-serif;color:#3a3028}
