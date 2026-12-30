@@ -36,8 +36,8 @@ export default {
   // the blue page with a quill
   sqlite: box(2, 5, 21, 24, '#1d6fa5', 2.5) + cut('M5 8H20V26H5Z', '#6fb9e3') + cut('M30.500 1.500C22 2.500 14.500 11 13.500 25.500C21.500 23 29.500 14 30.500 1.500Z', '#12486f') + pen('M11.500 30C13.500 21 18.500 12.500 26 6', PAPER, 1.5),
   json: pen('M12 4C7.500 4 8.500 8 8.500 11C8.500 14 7.500 16 4.500 16C7.500 16 8.500 18 8.500 21C8.500 24 7.500 28 12 28M20 4C24.500 4 23.500 8 23.500 11C23.500 14 24.500 16 27.500 16C24.500 16 23.500 18 23.500 21C23.500 24 24.500 28 20 28', '#8a6410', 3) + dot(16, 11.5, 1.9, '#8a6410') + dot(16, 20.5, 1.9, '#8a6410'),
-  // the two crossed pens
-  excalidraw: turn(45, cut('M12.500 1H19.500V23L16 31L12.500 23Z', '#6965db') + cut('M14.700 26L16 31L17.300 26Z', PAPER)) + turn(-45, cut('M12.500 1H19.500V23L16 31L12.500 23Z', '#a29ff2') + cut('M14.700 26L16 31L17.300 26Z', INK)),
+  // its own mark: the long pencil over two short pieces, scratched in by hand
+  excalidraw: cut('M.6 1L9 2.700L13.600 7.200L7.700 14.500L2.500 10.600Z', '#6965db') + cut('M25 18.500L31.700 26.400L27.300 31L19 24.300Z', '#6965db') + cut('M20.500 3.200L31.200 .6L30 11.800L24.600 15.900L7.400 31.500L.6 25.500Z', '#6965db') + dot(24.5, 8, 2, '#ffffff') + pen('M2.600 25L12 15.500L18.500 7.500', '#ffffff', .7) + pen('M12 25.800L16.500 21.600', '#ffffff', .6) + pen('M20.500 24L22.300 22', '#ffffff', .6),
   // the orange tile with three boxes
   drawio: box(2, 2, 28, 28, '#ee8a2c', 3) + pen('M16 11L10 21M16 11L22 21', PAPER, 2) + box(11.5, 5.5, 9, 6.5, PAPER, .8) + box(5, 20, 9, 6.5, PAPER, .8) + box(18, 20, 9, 6.5, PAPER, .8),
   // the window with four panes

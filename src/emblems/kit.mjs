@@ -29,7 +29,7 @@ const sq = (x, y, w, h, r) => (r ? `M${x + r} ${y}H${x + w - r}Q${x + w} ${y} ${
 export const cut = (d, c) => `<path d="${wonk(d)}" fill="${c}"/>`;
 /** A stroke of a thick pen: letters, thin parts. */
 export const pen = (d, c = INK, w = 2.4) => `<path d="${wonk(d)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
-export const dot = (x, y, r, c = INK) => (r < 1.6 ? `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>` : cut(round(x, y, r), c));
+export const dot = (x, y, r, c = INK) => (r < 2.1 ? `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>` : cut(round(x, y, r), c));
 export const oval = (x, y, rx, ry, c) => cut(round(x, y, rx, ry), c);
 export const ring = (x, y, r, c = INK, w = 2.4) => pen(round(x, y, r), c, w);
 export const box = (x, y, w, h, c, r = 0) => cut(sq(x, y, w, h, r), c);

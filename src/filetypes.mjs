@@ -7,10 +7,10 @@ export const TYPES = {
   text: 'Text to read: notes, logs, letters, references',
   image: 'A finished picture',
   page: 'Rendered as pages: PDF, documents, slides, books',
-  creative: 'Made in a design or media program: artwork, 3D and circuit board designs, film and sound',
+  creative: 'Made in a design or media program: artwork, diagrams, plots, 3D parts, circuits, film and sound',
   block: 'A piece that goes into something else: parts, fonts, packed archives, shortcuts, and the settings of a program',
   data: 'Data: tables, databases, measurements, models',
-  diagram: 'Boxes and lines: diagrams, schematics, plots',
+  diagram: 'Excalidraw drawings, and nothing else',
   binary: 'Compiled code, programs, installers, disk images',
   unknown: 'Everything else',
 };
@@ -151,6 +151,11 @@ const GROUPS = [
     ['cfg', 'Settings', 'settings', 'CFG', 'ini'],
     ['conf', 'Settings', 'settings', 'CONF', 'ini'],
   ]],
+  ['source', 'drawing', [
+    ['puml', 'PlantUML diagram', 'plantuml', 'PUML', 'plaintext'],
+    ['mmd', 'Mermaid diagram', 'mermaid', 'MMD', 'plaintext'],
+    ['gv', 'Graphviz graph', 'graphviz', 'GV', 'plaintext'],
+  ]],
   ['source', 'program', [
     ['hta', 'Windows HTML application', 'windows-script', 'HTA'],
     ['wsf', 'Windows script', 'windows-script', 'WSF'],
@@ -244,6 +249,10 @@ const GROUPS = [
   ['creative', 'drawing', [
     ['afdesign', 'Affinity Designer artwork', 'affinity', 'AFD'],
     ['sketch', 'Sketch design', 'sketch', 'SKCH'],
+    ['drawio', 'draw.io diagram', 'drawio', 'DRAW'],
+    ['vsdx', 'Visio diagram', 'visio', 'VSD'],
+    ['vsd', 'Visio diagram', 'visio', 'VSD'],
+    ['odg', 'OpenDocument drawing', 'opendocument-drawing', 'ODG'],
   ]],
   ['creative', 'video', [
     ['mp4', 'MP4 video', 'mp4', 'MP4'],
@@ -285,11 +294,19 @@ const GROUPS = [
   ]],
   ['creative', 'circuit', [
     ['kicad_pcb', 'KiCad circuit board', 'kicad-board', 'PCB'],
+    ['kicad_sch', 'KiCad schematic', 'kicad-schematic', 'SCH'],
+    ['sch', 'Circuit schematic', 'schematic', 'SCH'],
+    ['asc', 'LTspice schematic', 'ltspice', 'ASC', undefined, 'Text signature, or map heights'],
     ['kicad_pro', 'KiCad project', 'kicad-project', 'KICD'],
     ['brd', 'Eagle circuit board', 'circuit-board', 'BRD'],
     ['pcb', 'Circuit board', 'circuit-board', 'PCB'],
     ['gbr', 'Gerber layer for a circuit board', 'gerber', 'GERB'],
     ['gds', 'Chip layout', 'chip-layout', 'GDS'],
+  ]],
+  ['creative', 'matlab', [
+    ['slx', 'Simulink model', 'simulink', 'SLX'],
+    ['mdl', 'Simulink model, older', 'simulink', 'MDL'],
+    ['fig', 'MATLAB figure', 'matlab-figure', 'FIG', undefined, 'Figma design'],
   ]],
 
   ['block', '3d', [
@@ -414,23 +431,6 @@ const GROUPS = [
     ['excalidraw', 'Excalidraw drawing', 'excalidraw', 'EXCA'],
     ['excalidraw.png', 'Excalidraw drawing in a picture', 'excalidraw', 'EXCA'],
     ['excalidraw.svg', 'Excalidraw drawing in a picture', 'excalidraw', 'EXCA'],
-    ['drawio', 'draw.io diagram', 'drawio', 'DRAW'],
-    ['vsdx', 'Visio diagram', 'visio', 'VSD'],
-    ['vsd', 'Visio diagram', 'visio', 'VSD'],
-    ['odg', 'OpenDocument drawing', 'opendocument-drawing', 'ODG'],
-    ['puml', 'PlantUML diagram', 'plantuml', 'PUML'],
-    ['mmd', 'Mermaid diagram', 'mermaid', 'MMD'],
-    ['gv', 'Graphviz graph', 'graphviz', 'GV'],
-  ]],
-  ['diagram', 'circuit', [
-    ['kicad_sch', 'KiCad schematic', 'kicad-schematic', 'SCH'],
-    ['sch', 'Circuit schematic', 'schematic', 'SCH'],
-    ['asc', 'LTspice schematic', 'ltspice', 'ASC', undefined, 'Text signature, or map heights'],
-  ]],
-  ['diagram', 'matlab', [
-    ['slx', 'Simulink model', 'simulink', 'SLX'],
-    ['mdl', 'Simulink model, older', 'simulink', 'MDL'],
-    ['fig', 'MATLAB figure', 'matlab-figure', 'FIG', undefined, 'Figma design'],
   ]],
 
   ['binary', 'firmware', [
