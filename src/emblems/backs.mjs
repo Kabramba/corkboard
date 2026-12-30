@@ -38,8 +38,8 @@ export const BACKS = {
   // white, with a faint dark line of shadow under it
   data: `<path d="${SOFT}" fill="#3a332c" opacity=".38" transform="translate(0 1.700)"/><path d="${SOFT}" fill="#ffffff"/>`,
   diagram: page(SOFT, '#ffffff').replace(EDGE, SOFTLY),
-  // machine code
-  binary: page(SOFT, '#ffffff').replace(EDGE, SOFTLY) + `<path d="${code(9, 7.2, 38, 40)}" fill="#dddcd8"/>`,
+  // machine code, with corners hardly round: it is the least soft of them
+  binary: page('M8 3H48Q51 3 51 6V47Q51 50 48 50H8Q5 50 5 47V6Q5 3 8 3Z', '#ffffff').replace(EDGE, SOFTLY) + `<path d="${code(8, 6.4, 40, 42)}" fill="#dddcd8"/>`,
   // not quite there
   unknown: page(SOFT, '#f8efdf', ' stroke-dasharray="3.4 3"').replace(EDGE, '#bfae96'),
 };
