@@ -12,7 +12,7 @@ One person who is deep in one big topic, and the AI they work with. The board is
 |---|---|---|
 | 1.2 | notes, photos, PDF pages, code, threads, tape | released |
 | 2.0 | diagrams with Excalidraw, butter paper, looks | **released**; this is what `main` is |
-| 2.1, *Cards and Chips* | chiplets, to-dos, events, dates, timelines, Google Calendar, board card, the five families | being tried by the owner, on `feat/v2` |
+| 2.1, *Cards and Chips* | chiplets, to-dos, events, dates, timelines, Google Calendar, board card, the five families | **finished**, accepted by the owner on 30 December; on `feat/v2`, not released yet |
 
 ### Cards and Chips: what is in it
 
@@ -30,16 +30,25 @@ One person who is deep in one big topic, and the AI they work with. The board is
 - [x] Butter paper with the whole editor, three pens, clearer
 - [x] Every file lands as a chiplet; pages, sections of code and text, pictures, drawings and events are taken out of it by right-click
 - [x] About 360 kinds of files known, in ten types, with about 190 icons redrawn by hand
-- [ ] The owner has tried it and says it is good
+- [x] The owner has tried it and says it is good
 - [ ] Release 2.1
 
 ## Next, in this order
 
-Each one starts only when the one before is finished and the owner says so.
+**The next update is the big one: AI agents, graphs and data, in one** (owner, 30 December). It is being researched before anything is built; the architecture gets its own design and its own yes. What the owner wants from it:
 
-1. **The map in the threads.** Everything tied together, directly or through something else, is one group, worked out from the threads and never stored. Pick a paper and see what hangs together with it. Also: moving things on a very full board gets smoother.
+- **Most of what lies on a board will be laid out by an AI agent**, and the owner makes tweaks. So the app has to be many times better for an agent than it is for a hand, and what the agent makes has to look gorgeous *and* be useful to a person.
+- **Corkboard is the place between the person and the agents** while they work on one project for weeks and months, step by step.
+- **Cheap in tokens.** Search by keyword or by meaning, and whatever else lets an agent work without reading everything again.
+- **Works especially well with Claude Projects**, with their shared memory and a coordinator.
+- **A board lives in the project's own folder**, beside the files it points to. One fixed folder for all boards (`~/Corkboards`) is no longer the only way.
+- **Agents make diagrams** at the level of a real illustration, with the Excalidraw sheets that are there.
+
+What goes into it, in an order the design will settle:
+
+1. **AI agents.** Replaces `superpowers/specs/2026-12-28-connector-design.md`, which was made for one Claude at a time and small changes.
 2. **Graphs and data.** Charts from a table or a CSV file, drawn by Corkboard in the look of the board; a Matplotlib figure that is made again with one click. Decide first which family a graph belongs to.
-3. **Claude and other AI agents.** A connector for the Claude desktop app, like the ones for Google Drive or Canva: look at a board, read it, add to it, always with undo. Designed in `superpowers/specs/2026-12-28-connector-design.md`. Last, so that it can use everything above.
+3. **The map in the threads.** Everything tied together, directly or through something else, is one group, worked out from the threads and never stored. An agent needs it to find its way; the owner sees what hangs together with a paper. Also: moving things on a very full board gets smoother.
 
 More kinds will be added to the five families later. The families themselves stay five unless the owner decides otherwise.
 
