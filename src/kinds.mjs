@@ -1,6 +1,6 @@
 // What a file is, going by its name: its type, the family it belongs to, its icon and tag, and whether it is code. The file types themselves are in
 // filetypes.mjs, and nothing but this file reads them.
-import { ENDINGS, NAMES, RUNS } from './filetypes.mjs';
+import { ENDINGS, NAMES, RUNS, STARTS } from './filetypes.mjs';
 
 export const FAMILIES = {
   document: { c: '#4c82cf', word: 'Document' }, slides: { c: '#dd6c40', word: 'Slides' }, table: { c: '#3f9461', word: 'Table' }, pdf: { c: '#c9493b', word: 'PDF' },
@@ -21,7 +21,7 @@ export function extOf(name) {
 }
 /** { type, family, icon, tag, c, word, known, lang?, runs? }. `type` is one of the ten in filetypes.mjs; a file nobody knows is `unknown`. */
 export function kindOf(name) {
-  const whole = WHOLE.get(title(name).toLowerCase()), ext = extOf(name), k = whole || BY.get(ext), family = k?.family || 'plain';
+  const whole = WHOLE.get(title(name).toLowerCase()), ext = extOf(name), k = whole || BY.get(ext) || (STARTS.has(ext) ? { type: 'binary', family: 'program', icon: 'program', tag: ext.toUpperCase().slice(0, 4) } : null), family = k?.family || 'plain';
   const out = { type: k?.type || 'unknown', family, icon: k?.icon || 'unknown', tag: k ? k.tag : ext.toUpperCase().slice(0, 4), c: FAMILIES[family].c, word: FAMILIES[family].word, known: !!k };
   if (k?.lang) out.lang = k.lang;
   if (!whole && RUNS.has(ext)) out.runs = true;
