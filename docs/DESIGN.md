@@ -20,7 +20,11 @@ Everything on the cork should look as if it came out of the same drawer. A new k
 | Movement | things lift, sway a little and settle. Under a tenth of a second for anything that answers a click |
 | Edges | torn paper is torn by `torn()`, cut paper waves a little, chiplets are round, cards are straight |
 
-## The six colours
+## The colours
+
+Two sets of six do most of the work: soft ones for paper, strong ones for what holds it together.
+
+### Six for paper: stickies, minis, chiplets
 
 **● Sticky notes, minis and chiplets share six colours: yellow, pink, blue, green, orange and purple.** Each of the three has its own shade of them, so a board looks like one set and every kind is still told apart at a glance: minis are the liveliest, stickies in the middle, chiplets the palest.
 
@@ -30,7 +34,22 @@ Everything on the cork should look as if it came out of the same drawer. A new k
 | **Sticky** | `#fdf08a` | `#ffb3c7` | `#a9e2f5` | `#b9eeb0` | `#ffc98a` | `#d9c2ff` |
 | **Chiplet** | `#fff6e3` | `#ffdde5` | `#dbecfc` | `#dcf2d4` | `#ffdfbd` | `#e8dcff` |
 
-They are kept in one place, `HUES` in `src/hues.mjs`. A new kind that should belong to this set gets a column there, in the same order, not colours of its own. **● Title cards have a set of their own**, and so do threads, pins and the three pens of butter paper.
+They are kept in one place, `HUES` in `src/hues.mjs`. A new kind that should belong to this set gets a column there, in the same order, not colours of its own. **● Title cards have a set of their own**, and so do the three pens of butter paper.
+
+### Six for pins and threads
+
+**● Pins and threads share six colours: red, yellow, blue, green, white and black.** They are strong and solid, like plastic pins and wool, so that they stand out on every paper and on every background.
+
+| | Red | Yellow | Blue | Green | White | Black |
+|---|---|---|---|---|---|---|
+| **Pin** | `#d7352a` | `#f2b01e` | `#2f7de1` | `#1f9d57` | `#f4f1ea` | `#2a2a2e` |
+| **Thread** | `#d7352a` | `#f2b01e` | `#2f6fd1` | `#1f9d57` | `#f4f1ea` | `#2a2a2e` |
+
+Only the blue differs: a thread is thin, so its blue is a little deeper.
+
+- **Where they come from.** A new pin on a paper has any of the six, and a click on it goes to the next. A thread that is pulled by hand starts red and gets another colour from the bar.
+- **Where they mean something.** A to-do's pin says how far it is: white is to do, yellow is doing, green is done. An event or date card is coloured in five of them (green, blue, red, yellow, black), and its pin matches. A thread to a timeline takes the colour of its card's pin, and follows when the card gets another colour or state.
+- **In the code** they are `PINS` and `YARNS` in `src/main.js`. A board stores a pin's colour as its *place in the list*, and a thread's as the colour itself. So the order of `PINS` must never change, and a new one goes at the end. `YARNS` has another order (red, blue, green, yellow, white, black); `THREAD` in `src/cards.js` leads from one to the other.
 
 ## The families
 
