@@ -20,6 +20,8 @@ function code(x, y, w, h) {
   return out.join('');
 }
 
+const SOFT = 'M14 3H42Q51 3 51 12V41Q51 50 42 50H14Q5 50 5 41V12Q5 3 14 3Z', SOFTLY = '#d8cdbd';
+
 export const BACKS = {
   // a plain page
   source: page('M10 2.500H46.500Q48.500 2.500 48.500 4.500V54Q48.500 55.500 47 55.500H9.500Q8 55.500 8 54V4.500Q8 2.500 10 2.500Z', PAPER),
@@ -29,20 +31,19 @@ export const BACKS = {
   image: page('M5.500 2.500H50.500V55.500H5.500Z', '#ffffff') + part('M10 7H46V46H10Z', '#e6f1f4'),
   // a loose pile of pages
   page: `<g${LIFT}>` + part(wavy([[11, 1.5], [52.5, 4], [49.5, 49], [8, 47]], .5), '#e6dcc8', '', LINE) + part(wavy([[7, 3.2], [49.5, 1.8], [50.5, 49.5], [8, 50.5]], .5), '#f3ebda', '', LINE) + part(wavy([[4.5, 4], [47, 4], [47, 51], [4.5, 51]], .5), PAPER, '', LINE) + '</g>',
-  // chosen on an artboard, with its four handles
-  creative: page('M5.500 4.500H50.500V49.500H5.500Z', '#efe5fb').replace(EDGE, LINE) + [[5.5, 4.5], [50.5, 4.5], [5.5, 49.5], [50.5, 49.5]].map(([x, y]) => part(`M${x - 2.8} ${y - 2.8}h5.600v5.600h-5.600Z`, '#8f6fd0', '', LINE, 1)).join(''),
-  // a grey block
-  block: `<path d="M5 3H51V50H5Z" fill="#b7b6b2"${LIFT}/>`,
-  // a white box with a thick black border
-  data: page('M6 4H50V49.500H6Z', '#ffffff').replace(EDGE, '#1f1c1a').replace('stroke-width="1.2"', 'stroke-width="2.8"'),
-  // plain white
-  diagram: page('M5 3H51V50H5Z', '#ffffff'),
+  // nothing: the icon itself, larger, cut out and laid down
+  creative: '',
+  // the other five are soft squares with round corners
+  block: `<path d="${SOFT}" fill="#d3d1cc"${LIFT}/>`,
+  // white, with a faint dark line of shadow under it
+  data: `<path d="${SOFT}" fill="#3a332c" opacity=".38" transform="translate(0 1.700)"/><path d="${SOFT}" fill="#ffffff"/>`,
+  diagram: page(SOFT, '#ffffff').replace(EDGE, SOFTLY),
   // machine code
-  binary: `<path d="M5 3H51V50H5Z" fill="#ffffff"${LIFT}/><path d="${code(7.5, 5.7, 41, 43)}" fill="#c3c3c0"/>` + part('M5 3H51V50H5Z', 'none', '', '#8e8d89', 1),
+  binary: page(SOFT, '#ffffff').replace(EDGE, SOFTLY) + `<path d="${code(9, 7.2, 38, 40)}" fill="#dddcd8"/>`,
   // not quite there
-  unknown: page('M7 3H49Q51 3 51 5V48Q51 50 49 50H7Q5 50 5 48V5Q5 3 7 3Z', '#f6ead6', ' stroke-dasharray="4 3"'),
+  unknown: page(SOFT, '#f8efdf', ' stroke-dasharray="3.4 3"').replace(EDGE, '#bfae96'),
 };
-/** Where the figure lies on each: its middle, and how large it is. On the seven that are nearly square it covers about nine tenths of their width. */
-const PLACES = { source: [28.2, 24.5, 39], text: [27, 26.5, 38], image: [28, 26.5, 36], page: [26.5, 25.5, 46], creative: [28, 25.8, 46], data: [28, 25.5, 44], unknown: [28, 26, 40] };
-export const placeOf = (type) => PLACES[type] || [28, 25, 46];
+/** Where the figure lies on each: its middle, and how large it is. */
+const PLACES = { source: [28.2, 24.5, 39], text: [27, 26.5, 38], image: [28, 26.5, 36], page: [26.5, 25.5, 46], creative: [28.5, 24.8, 51], diagram: [28, 26, 38], unknown: [28, 26, 37] };
+export const placeOf = (type) => PLACES[type] || [28, 25.5, 42];
 export { LIFT, LINE };

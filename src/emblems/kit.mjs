@@ -35,3 +35,5 @@ export const ring = (x, y, r, c = INK, w = 2.4) => pen(round(x, y, r), c, w);
 export const box = (x, y, w, h, c, r = 0) => cut(sq(x, y, w, h, r), c);
 /** Shapes turned by some degrees around a point, by itself the middle. */
 export const turn = (deg, shapes, x = 16, y = 16) => `<g transform="rotate(${deg} ${x} ${y})">${shapes}</g>`;
+/** The same, a little smaller around the middle: for what fills its whole square, so that it does not touch the edges of its background. */
+export const less = (shapes, by = .86) => `<g transform="translate(${+(16 - 16 * by).toFixed(2)} ${+(16 - 16 * by).toFixed(2)}) scale(${by})">${shapes}</g>`;

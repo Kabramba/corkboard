@@ -1,4 +1,4 @@
-import { INK, PAPER, cut, pen, dot, oval, ring, box, turn } from './kit.mjs';
+import { INK, PAPER, cut, pen, dot, oval, ring, box, turn, less } from './kit.mjs';
 
 export default {
   // the two snakes, one looking up and one looking down
@@ -30,7 +30,7 @@ export default {
   // the cube every 3D program has
   step: cut('M16 1.500L29 8.500L16 15.500L3 8.500Z', '#a9c8ee') + cut('M3 8.500L16 15.500V30.500L3 23.500Z', '#5a8fd0') + cut('M29 8.500L16 15.500V30.500L29 23.500Z', '#386bab'),
   // the yellow folder with a zip
-  zip: cut('M2 7Q2 4.500 4.500 4.500H12L15 8H27.500Q30 8 30 10.500V25.500Q30 28 27.500 28H4.500Q2 28 2 25.500Z', '#e9ab36') + cut('M2 11H30V25.500Q30 28 27.500 28H4.500Q2 28 2 25.500Z', '#f8cf62') + pen('M19.800 9.500H21.500M21.500 12H23.200M19.800 14.500H21.500M21.500 17H23.200', INK, 2.2) + box(19, 19.3, 5, 6.5, INK, 1.4) + dot(21.5, 23.4, 1.2, '#f8cf62'),
+  zip: less(cut('M2 7Q2 4.500 4.500 4.500H12L15 8H27.500Q30 8 30 10.500V25.500Q30 28 27.500 28H4.500Q2 28 2 25.500Z', '#e9ab36') + cut('M2 11H30V25.500Q30 28 27.500 28H4.500Q2 28 2 25.500Z', '#f8cf62') + pen('M19.800 9.500H21.500M21.500 12H23.200M19.800 14.500H21.500M21.500 17H23.200', INK, 2.2) + box(19, 19.3, 5, 6.5, INK, 1.4) + dot(21.5, 23.4, 1.2, '#f8cf62')),
   // the green book with an X
   excel: box(9, 3, 21, 26, '#3fae6f', 2) + cut('M19.500 3H28Q30 3 30 5V16H19.500Z', '#6cc994') + cut('M9 16H30V27Q30 29 28 29H9Z', '#23804b') + box(1.5, 8, 17, 16.5, '#17643a', 1.8) + pen('M6.500 12L13.500 20.500M13.500 12L6.500 20.500', PAPER, 2.4),
   // the blue page with a quill
@@ -41,7 +41,7 @@ export default {
   // the orange tile with three boxes
   drawio: box(2, 2, 28, 28, '#ee8a2c', 3) + pen('M16 11L10 21M16 11L22 21', PAPER, 2) + box(11.5, 5.5, 9, 6.5, PAPER, .8) + box(5, 20, 9, 6.5, PAPER, .8) + box(18, 20, 9, 6.5, PAPER, .8),
   // the window with four panes
-  exe: cut('M2 6.500L14.500 4.500V15H2ZM16.500 4.200L30 2V15H16.500ZM2 17H14.500V27.500L2 25.500ZM16.500 17H30V30L16.500 27.800Z', '#2b8bd6'),
+  exe: less(cut('M2 6.500L14.500 4.500V15H2ZM16.500 4.200L30 2V15H16.500ZM2 17H14.500V27.500L2 25.500ZM16.500 17H30V30L16.500 27.800Z', '#2b8bd6')),
   // the penguin
   'shared-object': cut('M16 1.500C10.500 1.500 10.500 6 10.500 10C10.500 14 6 17.500 6 24C6 28 9 30 16 30C23 30 26 28 26 24C26 17.500 21.500 14 21.500 10C21.500 6 21.500 1.500 16 1.500Z', '#2d2b2c') + cut('M16 12C12.500 12 9.800 19 9.800 23.500C9.800 27 12.500 28.500 16 28.500C19.500 28.500 22.200 27 22.200 23.500C22.200 19 19.500 12 16 12Z', PAPER) + dot(13.8, 7.3, 1.8, PAPER) + dot(18.2, 7.3, 1.8, PAPER) + dot(14.2, 7.5, .9) + dot(17.8, 7.5, .9) + cut('M12.500 10.500L16 8.800L19.500 10.500L16 13.300Z', '#f2b01e') + oval(9, 28.8, 5.2, 2.5, '#f2b01e') + oval(23, 28.8, 5.2, 2.5, '#f2b01e'),
   unknown: pen('M9.500 10.500C9.500 1.500 22.500 1.500 22.500 10C22.500 15.500 16 15.500 16 21', INK, 4) + dot(16, 27.5, 2.6),
