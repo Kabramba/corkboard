@@ -130,7 +130,7 @@ const GROUPS = [
     ['net', 'Netlist', 'spice', 'NET'],
   ]],
   ['source', '3d', [
-    ['scad', 'OpenSCAD model', 'openscad', 'SCAD'],
+    ['scad', 'OpenSCAD model', 'openscad', 'SCAD', 'openscad'],
   ]],
   ['block', 'data', [
     ['yaml', 'YAML settings', 'yaml', 'YAML', 'yaml'],

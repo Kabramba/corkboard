@@ -87,6 +87,30 @@ They come from *Solarized Light*, which the owner uses, darkened until each read
 - Symbols are 24 × 24, one line of about 1.5, round ends, no fill, brown `#6a5746`.
 - State colours are the same everywhere: to do white, doing yellow, done green. Pin, thread and point of a to-do carry them too.
 
+#### File icons
+
+**● The normal, well-known icon of each program or format, redrawn by hand.** Not a clever new idea in its place. **● Close relatives share one**: about 190 icons for about 360 endings.
+
+- **The figure is large and does the work.** Two to four flat colours, up to about ten shapes, no outlines, no gradients. `wonk` in `src/emblems/kit.mjs` cuts every line a little crooked, so all of them come from one hand.
+- **● What it lies on says which of the ten types it is**, quietly, in as few colours as possible:
+
+| Type | Lies on |
+|---|---|
+| Source code | a plain page |
+| Text | the same page with a folded corner |
+| Images | a print with a wide white border |
+| Page-renders | a loose, slightly wavy pile of pages |
+| Creative | nothing: the icon stands by itself, larger |
+| Block | a soft, light grey square |
+| Data | a white square with a faint dark line of shadow |
+| Diagram | a white square; **●** this type is for Excalidraw only |
+| Binaries | a white square with faint machine code, its corners hardly round |
+| Unknown | a dashed square with a question mark |
+
+- What would fill its whole square is drawn a little smaller (`less`), so that there is white around it. Not on creative files.
+- The tag with the ending covers the lower left. Nothing that matters is drawn there.
+- **● Turned down:** clever pictures instead of the known icon, a paper sheet behind everything, colourful or detailed backgrounds, thick black borders.
+
 ### Diagrams
 A diagram is a sheet of white, graph or kraft paper. **● Butter paper is see-through: what lies under it must be clearly readable.** A breath of warm colour, slightly uneven edges, smooth in the middle, **●** no wrinkles, no texture. Its pens are Black `#1e1e1e`, Red `#e03131`, Blue `#1971c2`.
 

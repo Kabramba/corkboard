@@ -28,6 +28,7 @@ One person who is deep in one big topic, and the AI they work with. The board is
 - [x] One set of six colours for stickies, minis and chiplets
 - [x] What is left blank stays on the board
 - [x] Butter paper with the whole editor, three pens, clearer
+- [x] About 360 kinds of files known, in ten types, with about 190 icons redrawn by hand
 - [ ] The owner has tried it and says it is good
 - [ ] Release 2.1
 

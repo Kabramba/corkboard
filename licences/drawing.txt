@@ -32,3 +32,7 @@ fastdom                      MIT License, Copyright (c) 2016 Wilson Page <wilson
 
 The MIT License printed above, under DRAWING TOOLS, is theirs word for word, with these copyright lines.
 
+ICONS OF FILES
+
+The icons on file chiplets are drawn for Corkboard. Many show the mark of a program, a language or a company, redrawn by hand, only to say what a file is.
+Those names and marks belong to their owners, who have nothing to do with Corkboard.

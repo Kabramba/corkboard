@@ -39,9 +39,17 @@ A chiplet is four things: **an icon, a short name, a note of at most 40 letters 
 
 - **Plain chiplet**: nothing behind it, or a **web page** (`it.link`, `http` and `https` only, opened in the browser). Right-click, *A double-click opens*, turns it into a chiplet of a file, a folder or a project: only `type` and `to` change, everything else stays (`Plain.leads`). *Web link* in the bar's menu makes one that asks for the address first; until it has one, `it.link` is an empty text, and the form asks for it again.
 - **Icon**: offered in the bar and by right-click, never while it is being made. `pickIcon` (`src/icon-picker.js`) offers our own symbols (`SYMBOLS` in `src/symbols.mjs`), emoji, or an SVG file. An SVG is cleaned by `readSvg` and only ever shown through `<img>`, where nothing inside it can run. `icon(it)` shows the chosen icon, or a globe for a link, or `ownIcon()`: the kind of file, or the folder.
-- **Files, folders, projects** · `src/chips.js`: dropping a file makes one. `kindOf(name)` in `src/kinds.mjs` knows about 200 endings. Everything about paths happens in `electron/links.js`: opening, *Open with*, finding a file that was moved, keeping a copy in the board. A file that is gone is crossed out.
+- **Files, folders, projects** · `src/chips.js`: dropping a file makes one. What a file is, is worked out from its name by `kindOf(name)` in `src/kinds.mjs`; see *File types* below. Everything about paths happens in `electron/links.js`: opening, *Open with*, finding a file that was moved, keeping a copy in the board. A file that is gone is crossed out.
 - **To-do** · `Todo` in `src/cards.js`: a box, three states, a day, notes. The tick and the state keep their own colours on every paper, so they always say the same.
 - **Timeline** · `src/timeline.js`: borrows the paper and the colours only. See below.
+
+### File types · `src/filetypes.mjs`
+
+A table of about 360 endings and some whole names (`Makefile`, `.gitignore`), written out in [FILETYPES.md](FILETYPES.md). Each has one of **ten types** (`TYPES`: source, text, image, page, creative, block, data, diagram, binary, unknown), an icon, a tag of at most four letters, and for code its language. The type decides what a right-click offers and what the icon lies on; `lang` alone decides whether a file can become a code reel.
+
+- **Only `src/kinds.mjs` reads the table.** `kindOf(name)` never looks into a file. `electron/links.js` asks it too, before it opens anything: what belongs to the family `program` is never started. `STARTS` lists what counts as a program without having a line of its own.
+- **Icons** · `src/chip-icons.mjs` puts three things together: what the type lies on (`BACKS` in `src/emblems/backs.mjs`), the figure (`src/emblems/`, one file for each theme), and the tag.
+- **To add an ending:** one line in the table, an icon that exists or a new one, then `node scripts/filetypes.mjs` for the document. `art/icon-sheet.mjs` makes a picture of all icons.
 
 ## Timelines · `src/timeline.js`, `src/line.mjs`
 
