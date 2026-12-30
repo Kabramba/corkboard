@@ -68,7 +68,7 @@
     "files": [
       "dist/**",
       "electron/**",
-      "src/kinds.mjs",
+      "src/*.mjs",
       "package.json"
     ],
     "directories": {

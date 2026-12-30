@@ -55,13 +55,13 @@ Every release is installed and started on fresh Ubuntu, Fedora and Windows machi
 | **Chiplets** | A small label with an icon, a name and a short note, in six colours. A double-click opens what is behind it: a web page, a file, a folder or a project. Icons are symbols, emoji or your own SVG. Right-click **Chiplet** for a web link, a to-do or a timeline. |
 | **To-dos** | A box to tick, a state, and a day if you want one. |
 | **Timelines** | Tie an event, a date or a to-do to a timeline and it takes its place on its day. Drag a point and the day on its card changes. |
-| **Files, folders and projects** | Drop any file: it becomes a small chiplet with an icon for its kind, and a double-click opens the real thing. A project folder opens in your code editor. |
+| **Files, folders and projects** | Drop any file: it becomes a small chiplet with an icon for its kind, and a double-click opens the real thing. A project folder opens in your code editor. Right-click a file to take something out of it: pages of a PDF, a function out of your code, a chapter of your notes, a picture. It lands beside the chiplet, tied to it with a thread. |
 | **Paper scraps** | Torn-edge paper that renders Markdown the way Obsidian does: headings, lists, checkboxes, tables, callouts, `==highlights==`, `[[links]]`, code blocks. |
 | **Equations** | LaTeX, inline with `$…$` and as blocks with `$$`. |
-| **Photos** | Paste, drop or pick an image and it lands as a glossy print. |
-| **PDF pages** | Drop a PDF, click the pages you want, and they are torn out onto the board. |
-| **Code reels** | The page of a code editor, on gray or khaki paper: line numbers, colours while you type, indents and brackets that look after themselves. Right-click **Paper** to get one, or right-click a code file on the board and choose **Extract into a code reel**. |
-| **Diagrams** | Open one and it fills the window: endless paper with [Excalidraw](https://github.com/excalidraw/excalidraw)'s own drawing tools and frames. Close it and it is a sheet on the board again, whether it holds three shapes or five hundred. White, graph or kraft paper. Drop an `.excalidraw` file or paste a Mermaid block and it becomes a sheet. **Save a copy** as a picture or an Excalidraw file. |
+| **Photos** | Paste a screenshot or pick an image with **Photo** and it lands as a glossy print. |
+| **PDF pages** | Drop a PDF, right-click it and choose **Tear out pages**, or start from **PDF pages** in the dock. Click the pages you want and they are torn out onto the board. |
+| **Code reels** | The page of a code editor, on gray or khaki paper: line numbers, colours while you type, indents and brackets that look after themselves. Right-click **Paper** to get one, or right-click a code file on the board and choose **Add a section to a code reel**: pick a function, or drag over the lines you want. |
+| **Diagrams** | Open one and it fills the window: endless paper with [Excalidraw](https://github.com/excalidraw/excalidraw)'s own drawing tools and frames. Close it and it is a sheet on the board again, whether it holds three shapes or five hundred. White, graph or kraft paper. Paste a Mermaid block and it becomes a sheet; drop an `.excalidraw` file, right-click it, and put its drawing on the board. **Save a copy** as a picture or an Excalidraw file. |
 | **Icon packs** | 69 hand-drawn icons for systems, flow charts, electronics and structures. Add any `.excalidrawlib` pack, or keep your own shapes as icons. |
 | **Butter paper** | See-through tracing paper with the same drawing tools as a diagram, and three pens: black, red and blue. Roll it out over a photo or a page, trace, and the tracing travels along. When it gets too small, **Enlarge** it. |
 | **Pins, tape and yarn** | Pin things up, tape papers together so they move as one, and run thread from pin to pin. |
@@ -88,11 +88,12 @@ Notes come in five typefaces: Inter, Excalifont (hand), Lora (serif), Courier Pr
 | Join two papers | Stretch a piece of tape from one onto the other |
 | Yarn | Pick **Yarn**, then drag from one pin to another. Drag a thread up to tighten it, down to slacken it |
 | Shape a mini | Drag its corner. Hold Shift to make its words bigger with it |
+| Take something out of a file | Right-click its chiplet: pages, a section of code or text, the picture, the drawing or the events in it |
 | Give a chiplet an icon | Click it and choose **Icon**, or right-click it |
 | Get more choices | Right-click a paper. A button in the dock with a small corner mark has more behind a right-click too |
 | Put something on a timeline | Pick **Yarn** and drag from the card's pin to the timeline's own pin, or right-click the card |
 | Add to a timeline | Right-click the line at the day you want |
-| Send an event to your calendar | Right-click it: **Add to Google Calendar** opens Google's page, filled in, for you to save. **Save as a calendar file** is for any other calendar. Drop an `.ics` file and it becomes event cards |
+| Send an event to your calendar | Right-click it: **Add to Google Calendar** opens Google's page, filled in, for you to save. **Save as a calendar file** is for any other calendar. Drop an `.ics` file, right-click it, and put its events on the board |
 | Put events from Google Calendar on a board | Right-click **Title card** (or a timeline), **From Google Calendar…**. The first time it shows you where to find your calendar's secret address |
 | Pick a day | Click one, or type it: `9 jan`, `friday`, `tomorrow` |
 | Rename a board | Double-click its card |

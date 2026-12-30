@@ -25,13 +25,13 @@ Events and dates share `DayCard`. None of them can be made narrower than its lon
 ## Paper · `src/families/paper.js`
 
 - **Paper**: a torn scrap with Markdown.
-- **Photo** and **PDF page**: a picture on its paper. PDF pages are chosen in `pdfPicker` (`main.js`).
+- **Photo** and **PDF page**: a picture on its paper. PDF pages are chosen in `pdfPicker` (`main.js`), from the chiplet of a PDF or with the bar's **PDF pages**.
 - **Code reel**: the page of a code editor, on paper, in **Gray** or **Khaki**.
   - *Colours*: `highlight(text, lang)` in `src/code.js` (highlight.js, remembered for the last 60 texts). `flowing` gives words that steer (`return`, `if`, `import`) another colour than words that build (`class`, `def`). `rows` cuts the coloured HTML into lines, so that numbers and lines always belong together, also when a long line wraps.
   - *Writing*: `page()` lays a see-through text area exactly over the coloured lines. Only its cursor and selection are seen; the lines beneath are coloured again at every letter. If you touch its CSS, **both layers must keep the same font, line height, padding and wrapping**, or the cursor drifts away from the letters.
   - *Keys*: `typed()` in `src/code.mjs` is a pure function: indents after an opening, closing brackets, Tab and Shift+Tab on whole lines, Ctrl+/ for comments. What it returns is put in through the browser, so its undo works.
   - *Language*: found out by itself unless it was chosen by right-click (`it.lang`).
-  - *From a file*: right-click a code file and choose *Extract into a code reel* (`reel` in `src/chips.js`).
+  - *From a file*: a section of it, taken out of its chiplet (see below). `it.line` is the number its first line has in the file, and the reel counts from there.
 
 ## Chiplets · `src/families/chiplet.js`
 
@@ -39,7 +39,17 @@ A chiplet is four things: **an icon, a short name, a note of at most 40 letters 
 
 - **Plain chiplet**: nothing behind it, or a **web page** (`it.link`, `http` and `https` only, opened in the browser). Right-click, *A double-click opens*, turns it into a chiplet of a file, a folder or a project: only `type` and `to` change, everything else stays (`Plain.leads`). *Web link* in the bar's menu makes one that asks for the address first; until it has one, `it.link` is an empty text, and the form asks for it again.
 - **Icon**: offered in the bar and by right-click, never while it is being made. `pickIcon` (`src/icon-picker.js`) offers our own symbols (`SYMBOLS` in `src/symbols.mjs`), emoji, or an SVG file. An SVG is cleaned by `readSvg` and only ever shown through `<img>`, where nothing inside it can run. `icon(it)` shows the chosen icon, or a globe for a link, or `ownIcon()`: the kind of file, or the folder.
-- **Files, folders, projects** · `src/chips.js`: dropping a file makes one. `kindOf(name)` in `src/kinds.mjs` knows about 200 endings. Everything about paths happens in `electron/links.js`: opening, *Open with*, finding a file that was moved, keeping a copy in the board. A file that is gone is crossed out.
+- **Files, folders, projects** · `src/chips.js`: **● every file that is dropped, pasted or added with *From file* becomes one**, whatever is in it (`landFiles` in `main.js`; several at once stand in columns of eight). What has no place on this computer, like a screenshot, has nothing to lead to and lands as what it is; so do the bar's **Photo** and **PDF pages**, because that is what was asked for. `kindOf(name)` in `src/kinds.mjs` knows about 200 endings. Everything about paths happens in `electron/links.js`: opening, *Open with*, finding a file that was moved, keeping a copy in the board. A file that is gone is crossed out.
+- **Taking something out of a file** · `takeOut` in `src/chips.js`: a right-click on a file chiplet offers one thing, and which one is decided by `inside(name)` in `src/unpack.mjs`:
+
+  | In the file | The menu says | What lands |
+  |---|---|---|
+  | pages (PDF; Word later) | *Tear out pages…* | the pages picked in `pdfPicker` |
+  | code | *Add a section to a code reel…* | a code reel |
+  | text, Markdown | *Add a section to a paper…* | a paper |
+  | a picture, a drawing, events | *Put … on the board* | a photo, a diagram, event cards (`unpack` in `main.js`) |
+
+  The section is chosen in `pickSection` (`src/section.js`): the file on the right, to drag over, and its functions, classes or headings on the left, found by `partsOf` (`src/parts.mjs`, pure; rules for each language in `RULES`). It finds them by how they are written and is not a compiler: when it finds none, there are still the lines. What was taken lies beside the chiplet where there is room (`beside`), hangs on a thread from it, knows the file (`it.from`), and is one step of undo together with its thread. It is a copy: a change in the file does not reach it.
 - **To-do** · `Todo` in `src/cards.js`: a box, three states, a day, notes. The tick and the state keep their own colours on every paper, so they always say the same.
 - **Timeline** · `src/timeline.js`: borrows the paper and the colours only. See below.
 

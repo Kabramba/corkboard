@@ -28,6 +28,8 @@ One person who is deep in one big topic, and the AI they work with. The board is
 - [x] One set of six colours for stickies, minis and chiplets
 - [x] What is left blank stays on the board
 - [x] Butter paper with the whole editor, three pens, clearer
+- [x] Every file lands as a chiplet; pages, sections of code and text, pictures, drawings and events are taken out of it by right-click
+- [ ] A database of about 350 kinds of files, each with an icon of its own (on a branch of its own)
 - [ ] The owner has tried it and says it is good
 - [ ] Release 2.1
 
@@ -58,6 +60,7 @@ More kinds will be added to the five families later. The families themselves sta
 | The thread is the membership | a list beside the threads would sooner or later say something else than the threads |
 | Butter paper uses the same editor as diagrams | the small one of its own held it back; its limits (room, pens, no pictures) are what make it butter paper |
 | Chiplets never show what is inside a file | the board says what exists and how it belongs together; reading happens in the real program |
+| Every file lands as a chiplet first | one thing to expect from every file; the board fills up with what was chosen, not with whole files |
 | Corkboard only reads calendars | an address that can only read cannot break anything; writing goes through Google's own page |
 | No Python inside | everything has to work on a computer that has nothing else installed |
 | Our own small code page instead of Monaco or CodeMirror | a reel is a scrap of code, not a project; it costs nothing until it is written on |
@@ -65,5 +68,6 @@ More kinds will be added to the five families later. The families themselves sta
 ## Known and open
 
 - How fast a change in the owner's own Google calendar reaches the board has not been measured.
+- Pages can be torn out of PDFs only. Word files are next; they need something that can draw their pages (`inside` in `src/unpack.mjs` is where they come in).
 - Windows: the automatic tests run there, but nobody has used 2.1 on it by hand yet.
 - Boards made in 2.1 open in 2.0; what 2.0 does not know is shown there as a plain sheet and kept.

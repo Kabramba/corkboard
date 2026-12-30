@@ -4,7 +4,7 @@ The design language of Corkboard. Lines marked **●** are the owner's own rules
 
 ## The idea
 
-**● The app is smoked glass. The board is paper.** Whatever belongs to the app (the bar, menus, buttons, sheets to choose from) is dark, warm, slightly see-through glass that floats above. Whatever lies on the cork is paper: something between Excalidraw's hand-drawn calm and real stationery. Nothing on the cork is ever glass, and no menu is ever paper.
+**● The app is smoked glass. The board is paper.** Whatever belongs to the app (the bar, menus, buttons) is dark, warm, slightly see-through glass that floats above. Whatever lies on the cork is paper: something between Excalidraw's hand-drawn calm and real stationery. Nothing on the cork is ever glass, and no menu is ever paper. The one light thing of the app is the big sheet in the middle of the window, with the pages of a PDF, the lines of a file or the settings on it: that is for reading, and the board is dark behind it.
 
 **● Clean, minimal, calm.** When in doubt, leave it out. One line instead of two, one shape instead of a pattern, no movement for its own sake.
 
@@ -54,7 +54,7 @@ Only the blue differs: a thread is thin, so its blue is a little deeper.
 ## The families
 
 ### Sticky notes
-One flat colour, hand font, right and lower edge slightly wavy. **●** The big sticky stays as it is: always square, as big as wanted. **●** A mini may have any shape, down to one line of text, but is never wider or higher than 80 % of a new sticky (176 of 220). What does not fit gets smaller letters, not a bigger mini.
+One flat colour, hand font, right and lower edge slightly wavy. **●** The big sticky stays as it is: always square, as big as wanted, and only taller when a long text needs it. **●** A mini may have any shape, down to one line of text, but is never wider or higher than 80 % of a new sticky (176 of 220). What does not fit gets smaller letters, not a bigger mini.
 
 ### Title cards
 **●** Firm white card with dark, bold serif. A coloured band on top. **● A date card has one black line, not two**, and two punched holes. **●** It never squashes or breaks a word. The board card has the biggest and boldest letters there are; a picture behind it is at 30 % strength.

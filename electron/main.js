@@ -190,7 +190,7 @@ const links = openLinks({
   ask: async (p) => TEST ? process.env.CORK_AGREE === '1' : (await dialog.showMessageBox(win, { type: 'question', title: 'Corkboard', message: 'Open this link?',
     detail: `It was not made on this computer. It leads to:\n\n${p}`, buttons: ['Cancel', 'Open'], defaultId: 0, cancelId: 0, noLink: true })).response === 1,
 });
-const LINK = ['check', 'open', 'reveal', 'setProgram', 'keep', 'find', 'code', 'programs', 'programFor'];
+const LINK = ['check', 'open', 'reveal', 'setProgram', 'keep', 'find', 'read', 'programs', 'programFor'];
 ipcMain.handle('links:do', async (e, name, ...a) => {
   if (!LINK.includes(name)) return { error: 'No such thing to do.' };
   try { return { value: await links[name](...a) }; } catch (err) { return { error: err.message }; }

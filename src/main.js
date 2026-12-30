@@ -359,45 +359,49 @@ function putAsset(canvas) {
   vault?.asset(vaultDir, id, assets[id]).then((ok) => { if (ok === true) delete assets[id]; });
   return { asset: id, ar: canvas.height / canvas.width };
 }
-async function addPhoto(file, pos, from) {
+async function addPhoto(file, pos, from, then) {
   const url = URL.createObjectURL(file);
   try {
     const im = await loadImage(url), k = Math.min(1, 1800 / Math.max(im.width, im.height));
     const c = document.createElement('canvas'); c.width = im.width * k; c.height = im.height * k;
     const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
-    addItem('photo', { ...putAsset(c), w: im.width >= im.height ? 320 : 250, ...from }, pos);
+    batch(() => { const it = addItem('photo', { ...putAsset(c), w: im.width >= im.height ? 320 : 250, ...from }, pos); then?.(it); });
   } finally { URL.revokeObjectURL(url); }
 }
-const handleFiles = (files, pos) => arriving(landFiles(files, pos));
-async function landFiles(files, pos) {
-  let i = 0;
+const handleFiles = (files, pos, opened) => arriving(landFiles(files, pos, opened));
+/** Every file lands as a chiplet; what is in it is taken out from there. `opened`: at once, because a photo or pages were asked for. */
+async function landFiles(files, pos, opened = false) {
+  const [x, y] = pos || toWorld(innerWidth / 2, innerHeight / 2 - 60); let n = 0;
   for (const f of files) {
-    const p = pos && [pos[0] + i * 36, pos[1] + i * 36]; i++;
-    const link = await chips?.link(f), from = link ? { from: link.to } : {}; // from: where a chiplet of it would lead
-    if (link?.dir) { chips.add(link, p); continue; }
-    if (await cards?.takeFile(f, p)) continue;
-    if (await drawing?.takeFile(f, p, from)) continue; // a drawing made in Excalidraw, even when it is saved as a picture
-    if (f.type.startsWith('image/')) await addPhoto(f, p, from);
-    else if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) await pdfPicker(f, p, link);
-    else if (link && !/\.(md|markdown|txt)$/i.test(f.name)) chips.add(link, p);
-    else {
-      const t = (await f.text()).replace(/\s+$/, '');
-      if (t.includes('\0')) { toast(`Corkboard can’t show what is in ${f.name}, and has nothing to find it by. Save it to a folder first and drop it from there.`); continue; }
-      const ext = (f.name.match(/\.(\w+)$/) || [])[1]?.toLowerCase();
-      if (!ext || ['md', 'markdown', 'txt'].includes(ext)) addItem('scrap', { text: t, font: ext === 'txt' ? 'plain' : 'sans', ...from }, p);
-      else addItem('code', { text: t, lang: ext }, p);
-    }
+    const link = await chips?.link(f), p = pos && [pos[0] + n * 36, pos[1] + n * 36];
+    if (link && !opened && !/\.excalidrawlib$/i.test(f.name)) chips.add(link, [x + (n >> 3) * 300, y + (n % 8) * 86]); // in columns of eight
+    else await unpack(f, p, link ? { from: link.to } : {}); // a screenshot, or a picture out of a browser: there is no file to lead to
+    n++;
   }
+}
+/** Puts what is in a file on the board. `then` gets each new thing, in the same step of undo. False: there was nothing. */
+async function unpack(f, p, from = {}, then) { // from: where a chiplet of it would lead
+  if (await cards?.takeFile(f, p, then)) return true;
+  if (await drawing?.takeFile(f, p, from, then)) return true; // a drawing made in Excalidraw, even when it is saved as a picture
+  if (f.type.startsWith('image/')) { await addPhoto(f, p, from, then); return true; }
+  if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) { await pdfPicker(f, p, from, then); return true; }
+  if (then) return false;
+  const t = (await f.text()).replace(/\s+$/, '');
+  if (t.includes('\0')) { toast(`Corkboard can’t show what is in ${f.name}, and has nothing to find it by. Save it to a folder first and drop it from there.`); return false; }
+  const ext = (f.name.match(/\.(\w+)$/) || [])[1]?.toLowerCase();
+  if (!ext || ['md', 'markdown', 'txt'].includes(ext)) addItem('scrap', { text: t, font: ext === 'txt' ? 'plain' : 'sans', ...from }, p);
+  else addItem('code', { text: t, lang: ext }, p);
+  return true;
 }
 
 /* ---------- PDF: tear pages out ---------- */
-async function pdfPicker(file, pos, link) {
+async function pdfPicker(file, pos, from, then) {
   const pdfjs = await import('pdfjs-dist');
   pdfjs.GlobalWorkerOptions.workerSrc = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default;
-  const task = pdfjs.getDocument({ data: await file.arrayBuffer() }), doc = await task.promise;
+  const task = pdfjs.getDocument({ data: await file.arrayBuffer() }), doc = await task.promise.catch((e) => { task.destroy(); throw e; });
   const picked = new Set();
   modal.innerHTML = `<div class="sheet"><header>Tear pages out of ${esc(file.name)}<small>${doc.numPages} pages · click the ones you want on the board</small></header>
-    <div class="pages"></div><footer>${link ? '<button data-chip>Just a chiplet</button>' : ''}<button data-x>Cancel</button><button class="go" disabled>Tear out</button></footer></div>`;
+    <div class="pages"></div><footer><button data-x>Cancel</button><button class="go" disabled>Tear out</button></footer></div>`;
   modal.hidden = false;
   const grid = modal.querySelector('.pages'), go = modal.querySelector('.go');
   const draw = async (n, width) => {
@@ -414,14 +418,11 @@ async function pdfPicker(file, pos, link) {
   };
   const close = () => { modal.hidden = true; modal.innerHTML = ''; task.destroy(); }; // also shuts the PDF worker down
   modal.querySelector('[data-x]').onclick = close;
-  if (link) modal.querySelector('[data-chip]').onclick = () => { close(); chips.add(link, pos); };
   go.onclick = async () => {
     go.disabled = true; go.textContent = 'Tearing…';
-    let i = 0;
-    for (const n of [...picked].sort((a, b) => a - b)) {
-      const base = pos || toWorld(innerWidth / 2, innerHeight / 2 - 200);
-      addItem('pdf', { ...putAsset(await draw(n, 1100)), ...(link ? { from: link.to } : {}) }, [base[0] + i * 60, base[1] + i * 30]); i++;
-    }
+    const base = pos || toWorld(innerWidth / 2, innerHeight / 2 - 200), torn = [];
+    for (const n of [...picked].sort((a, b) => a - b)) torn.push([n, await draw(n, 1100)]);
+    batch(() => torn.forEach(([n, c], i) => { const it = addItem('pdf', { ...putAsset(c), page: n, ...from }, [base[0] + i * 60, base[1] + i * 30]); then?.(it); }));
     close();
   };
   for (let n = 1; n <= doc.numPages && !modal.hidden; n++) {
@@ -464,7 +465,7 @@ dock.addEventListener('click', (e) => {
   setTool(null);
   if (barPicks[k]) return barPicks[k]();
   if (k === 'photo' || k === 'pdf' || k === 'file') {
-    fileIn.accept = { photo: 'image/*', pdf: '.pdf,application/pdf', file: '' }[k]; fileIn.value = ''; fileIn.click();
+    fileIn.accept = { photo: 'image/*', pdf: '.pdf,application/pdf', file: '' }[k]; fileIn.dataset.opened = k === 'file' ? '' : 'yes'; fileIn.value = ''; fileIn.click();
   } else edit(addItem(k));
 });
 dock.addEventListener('contextmenu', (e) => {
@@ -474,7 +475,7 @@ dock.addEventListener('contextmenu', (e) => {
   if (e.button === 2) b.blur(); // the keys go to the board afterwards, not to this button
   const r = b.getBoundingClientRect(); openMenu(r.left + r.width / 2, r.top - 12, more(), { up: true });
 });
-fileIn.onchange = () => handleFiles([...fileIn.files]);
+fileIn.onchange = () => handleFiles([...fileIn.files], undefined, !!fileIn.dataset.opened);
 
 /* ---------- editing ---------- */
 function edit(it) {
@@ -885,7 +886,7 @@ const board = {
     setBar(null);
   },
   mode, setMode, onMode, onReset: (fn) => { resets.push(fn); }, onLeave: (fn) => { leavers.push(fn); }, onKey: (fn) => { takers.push(fn); }, onGrab: (fn) => { grabs.push(fn); },
-  setBar, toast, undo, arriving, onWheel, pan, toWorld, assetSrc,
+  setBar, toast, undo, arriving, unpack, onWheel, pan, toWorld, assetSrc,
   setFullscreen: async (on) => { // tells whether the window was fullscreen before
     if (vault) return window.desk.call('fullscreen', on);
     const was = !!document.fullscreenElement;

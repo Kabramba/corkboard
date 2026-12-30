@@ -38,23 +38,25 @@ const THEMES = { gray: ['Gray', '#ecebe8'], khaki: ['Khaki', '#eee3c2'] };
 const themeOf = (it) => (Object.hasOwn(THEMES, it.theme) ? it.theme : 'gray');
 const langOf = (it) => (typeof it.lang === 'string' ? it.lang : '');
 const lines = (html) => rows(html).map((r) => `<div class="ln"><span>${r || '\u200b'}</span></div>`).join('');
-const gutter = (text) => `--n:${Math.max(2, String(text.split('\n').length).length)}`;
+/** `line`: the number of its first line, when it is a section of a longer file. */
+const gutter = (text, line = 1) => `--n:${Math.max(2, String(text.split('\n').length + line - 1).length)};--before:${line - 1}`;
 
 /** Written on like in a code editor: line numbers, colours while typing, and the usual help with indents and brackets. */
 export class CodeReel extends Sheet {
   def = { w: 500, font: 'mono', fs: 12.5, theme: 'gray' }; tilt = 2; tears = [3.5, 0, 3.5, 0]; writes = true; sticksTo = true;
+  mend(it) { if ('line' in it && !(Number.isInteger(it.line) && it.line > 1 && it.line < 1e7)) delete it.line; }
   cls(it) { return `reel-${themeOf(it)}`; }
   least() { return 170; }
   body(it) {
     const { html, lang } = highlight(it.text, langOf(it)), name = typeof it.from === 'string' ? title(it.from) : '';
-    return `<div class="reel" style="${gutter(it.text)}"><header><b>${esc(name)}</b><i>${esc(it.text ? nameOf(lang) : '')}</i></header><div class="lnw"><div class="lns">${it.text ? lines(html) : '<div class="ln"><span class="empty">Double-click to write or paste code</span></div>'}</div></div></div>`;
+    return `<div class="reel" style="${gutter(it.text, it.line)}"><header><b>${esc(name)}</b><i>${esc(it.text ? nameOf(lang) : '')}</i></header><div class="lnw"><div class="lns">${it.text ? lines(html) : '<div class="ln"><span class="empty">Double-click to write or paste code</span></div>'}</div></div></div>`;
   }
   /** The page to write on lies exactly over the coloured lines; only its cursor and its selection are seen. */
   page(it, el) {
     const reel = el.querySelector('.reel'), box = reel.querySelector('.lns'), label = reel.querySelector('header i'), ta = document.createElement('textarea'), set = langOf(it);
     let lang = set, later = 0;
     const here = () => { const n = ta.value.slice(0, ta.selectionEnd).split('\n').length - 1; [...box.children].forEach((r, i) => r.classList.toggle('now', i === n)); };
-    const paint = () => { box.innerHTML = lines(highlight(ta.value, lang || 'plaintext').html); reel.style = gutter(ta.value); label.textContent = lang ? nameOf(lang) : ''; here(); };
+    const paint = () => { box.innerHTML = lines(highlight(ta.value, lang || 'plaintext').html); reel.style = gutter(ta.value, it.line); label.textContent = lang ? nameOf(lang) : ''; here(); };
     const guess = () => { if (!set) lang = highlight(ta.value).lang; paint(); };
     ta.value = it.text; reel.classList.add('typing'); box.after(ta); guess();
     for (const ev of ['selectionchange', 'keyup', 'pointerup']) ta.addEventListener(ev, here);

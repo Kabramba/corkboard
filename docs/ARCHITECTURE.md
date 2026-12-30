@@ -130,8 +130,8 @@ Every item has:
 |---|---|
 | `sticky`, `card`, `scrap` | `font`, `fs`, and `c` for the first two |
 | `mini` | the same, `h` once it was given a shape of its own, and `full` when there is more on it than fits |
-| `code` | `fs`, `lang` (empty: found out by itself), `theme: 'gray' \| 'khaki'`, `from` |
-| `photo`, `pdf` | `asset`, `ar` (height / width), `from` |
+| `code` | `fs`, `lang` (empty: found out by itself), `theme: 'gray' \| 'khaki'`, `from`, `line` (the number of its first line in that file) |
+| `photo`, `pdf` | `asset`, `ar` (height / width), `from`, `page` (of a PDF) |
 | `chiplet` | `font: 'plain' \| 'mono'`, `note` (≤ 40), `c`, `icon`, `link` (an empty text: a web link that has no address yet) |
 | `file`, `folder` | as `chiplet`, with `to` (the path), `copy`, `project` |
 | `task` | `state: 'todo' \| 'doing' \| 'done'`, `day`, `note`, `c`, `gcal` |
@@ -204,7 +204,7 @@ done() ─► finish()   the scene is stored under its hash, the picture is made
 | `electron/main.js` | opens windows, answers the page, knows the list of boards and the settings |
 | `electron/vault.js` | writes a board |
 | `electron/drawings.js` | writes drawings and drafts |
-| `electron/links.js` | opens files, folders and programs. Links that were not made on this computer are asked about first |
+| `electron/links.js` | opens files, folders and programs, and reads a file something is taken out of (`read`). Links that were not made on this computer are asked about first |
 | `electron/calendars.js` | knows a calendar's private address. It is locked with the computer's own key and never handed back |
 | `electron/preload.js` | is seen by both sides |
 

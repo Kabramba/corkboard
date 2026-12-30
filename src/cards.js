@@ -268,13 +268,13 @@ export function initCards(board) {
     /** An event of the calendar, small, on the board. `low`: its pin is at the lower edge, for a thread that leaves downwards. */
     pick: (e, gcal, pos, c, low) => { const { uid, tags, last, note, warn, ...rest } = e; return B.quietly(() => { const it = B.addItem('event', { ...rest, ...(warn ? { note: warn } : {}), c: B.PINS[c], gcal, f: [{ id: B.uid(), k: 'pin', x: .5, y: low ? .92 : .06, c }] }, pos); recall(it, true); it.x = pos[0] - it.w / 2; B.renderItem(it); return it; }); },
     /** A calendar file becomes event cards, unless it is a whole calendar. */
-    async takeFile(file, pos) {
+    async takeFile(file, pos, then) {
       if (!/\.(ics|vcs)$/i.test(file.name) || file.size > 5e6) return false;
       let all; try { all = await readFile(await file.text()); } catch { return false; }
       if (all.length > 12) { B.toast(`There are ${all.length} events in this calendar, too many for a board. It is here as a file.`); return false; }
-      if (!all.length) return false;
+      if (!all.length) { if (then) B.toast('There are no events in this calendar.'); return false; }
       const [x, y] = pos || B.toWorld(innerWidth / 2, innerHeight / 3);
-      B.batch(() => all.forEach((e, n) => { const it = B.addItem('event', { ...e, c: B.PINS[3], f: [{ id: B.uid(), k: 'pin', x: .5, y: .04, c: 3 }] }, [x + (n % 4) * 300, y + (n >> 2) * 110]); if (all.length > 1) { recall(it, true); B.renderItem(it); } }));
+      B.batch(() => all.forEach((e, n) => { const it = B.addItem('event', { ...e, c: B.PINS[3], f: [{ id: B.uid(), k: 'pin', x: .5, y: .04, c: 3 }] }, [x + (n % 4) * 300, y + (n >> 2) * 110]); if (all.length > 1) { recall(it, true); B.renderItem(it); } then?.(it, all.length); }));
       return true;
     },
   };

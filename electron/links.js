@@ -5,8 +5,9 @@
 const fs = require('fs');
 const path = require('path');
 const { kindOf, extOf, isProject } = require('../src/kinds.mjs');
+const { inside } = require('../src/unpack.mjs');
 
-const CODE_MAX = 200 * 1024; // a reel is part of the board, and is read and coloured whenever it is opened
+const MB = 1024 * 1024, MOST = { code: 2 * MB, text: 2 * MB, pages: 400 * MB, picture: 100 * MB, drawing: 100 * MB, events: 5 * MB }; // what is read at one go
 
 /** A path below the home folder is written with ~, so that a board carries no user name and still works on a second computer. */
 const near = (home, abs) => { const r = path.relative(home, abs); return r && !r.startsWith('..') && !path.isAbsolute(r) ? '~/' + r.split(path.sep).join('/') : abs; };
@@ -184,20 +185,21 @@ function openLinks(setup) {
     }
     keepMine(); return out;
   }
-  async function code(to) {
-    const abs = full(to), { lang } = kindOf(abs); if (!lang) return { error: 'This is not a file with code.' };
+  async function read(to) {
+    const abs = full(to), what = inside(abs); if (!what) return { error: 'Nothing can be taken out of a file of this kind.' };
     if (!(await allowed(abs))) return { error: '' };
     const s = await look(abs).catch(() => null); if (!s?.isFile()) return { error: 'The file is not there any more.' };
-    if (s.size > CODE_MAX) return { error: 'This file is too long for a code reel.' };
-    const b = await fs.promises.readFile(abs); if (b.includes(0)) return { error: 'This file does not hold text.' };
-    return { text: b.toString('utf8').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').replace(/\s+$/, ''), lang };
+    if (s.size > MOST[what]) return { error: 'This file is too big to take something out of it.' };
+    const b = await fs.promises.readFile(abs); if (what !== 'code' && what !== 'text') return { bytes: new Uint8Array(b) };
+    if (b.includes(0)) return { error: 'This file does not hold text.' };
+    return { text: b.toString('utf8').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').replace(/\s+$/, ''), lang: kindOf(abs).lang || '' };
   }
   /** A board folder has another name now: copies in it stay known. */
   function moved(from, to) {
     const at = (p) => (p.startsWith(from + path.sep) ? to + p.slice(from.length) : p), all = [...known].map(at); known.clear(); for (const p of all) known.add(p);
     mine.open = Object.fromEntries(Object.entries(mine.open).map(([p, id]) => [at(p), id])); keepMine();
   }
-  return { moved, add, check, open, reveal, setProgram, keep, find, code, trust, setup,
+  return { moved, add, check, open, reveal, setProgram, keep, find, read, trust, setup,
     programs: (project) => programs().filter((p) => p.ide || p.own || !project).map(({ id, name, own }) => ({ id, name, own: !!own })), programFor: (to, project) => chosen(full(to), project)?.name || '' };
 }
 module.exports = { openLinks, findPrograms, execArgs, desktopEntry, near };

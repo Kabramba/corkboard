@@ -1,7 +1,9 @@
 // File and folder chiplets: they say that something exists, take pins and threads, and open it on a double-click.
 import { kindOf, extOf, title } from './kinds.mjs';
 import { chipIcon, folderIcon } from './chip-icons.mjs';
-import { Chiplet, NOTE_MAX } from './families/chiplet.js';
+import { inside } from './unpack.mjs';
+import { pickSection } from './section.js';
+import { Chiplet } from './families/chiplet.js';
 
 const links = window.desk?.links;
 /** Asks the app about a link. What went wrong comes back in words; `undefined` means it was said already. */
@@ -56,12 +58,33 @@ function add(link, pos, more) {
   linked.fit(it); state.set(link.to, 'ok');
   return B.addItem(link.dir ? 'folder' : 'file', { ...it, f: [{ id: B.uid(), k: 'pin', x: .955, y: .2, c: (Math.random() * 4) | 0 }] }, pos);
 }
-async function reel(it) {
-  const { id, to } = it, r = await ask('code', to), now = B.byId(id); if (!r || !now) return;
+
+/* ---------- taking something out of a file ---------- */
+const TAKE = { pages: 'Tear out pages…', code: 'Add a section to a code reel…', text: 'Add a section to a paper…', picture: 'Put the picture on the board', drawing: 'Put the drawing on the board', events: 'Put its events on the board' };
+const MIME = { pdf: 'application/pdf', svg: 'image/svg+xml', jpg: 'image/jpeg', jpeg: 'image/jpeg', jfif: 'image/jpeg', ico: 'image/x-icon' };
+/** Lays something new beside a chiplet, where there is room and if possible in sight. */
+function beside(chip, it) {
+  const w = it.w, h = B.itemH(it), gap = 34, V = B.V(), [W, H] = B.size(), all = B.S().items.filter((o) => o.id !== it.id).map((o) => [o.x - 14, o.y - 14, o.x + o.w + 14, o.y + B.itemH(o) + 14]);
+  const free = []; for (let n = 0; n < 5; n++) for (const x of [chip.x + chip.w + 80 + n * (w + gap), chip.x - 80 - w - n * (w + gap)]) for (let y = chip.y - 16, t = 0; t < 14 && y < chip.y + 1400; t++) {
+    const hit = all.find(([a, b, c, d]) => x < c && x + w > a && y < d && y + h > b); if (!hit) { free.push([x, y]); break; } y = hit[3] + gap - 14;
+  }
+  const seen = ([x, y]) => x * V.s + V.x > 8 && (x + w) * V.s + V.x < W - 8 && y * V.s + V.y > 50 && (y + Math.min(h, 160)) * V.s + V.y < H - 100;
+  const far = ([x, y]) => Math.abs(x - chip.x) + 1.2 * Math.abs(y - chip.y); free.sort((p, q) => far(p) - far(q)); // pages go side by side, small things one under the other
+  [it.x, it.y] = free.find(seen) || free[0] || [chip.x + chip.w + 80, chip.y + 60]; B.refresh(it);
+}
+async function takeOut(it) {
+  const { id, to } = it, what = inside(to), r = await ask('read', to); if (!r) return;
   if (r.error !== undefined) { if (r.error) say(r.error); return; }
-  B.batch(() => { // the reel and its thread are one step of undo
-    const c = B.addItem('code', { text: r.text, lang: r.lang, from: to }, [now.x + now.w + 330, now.y + 20]);
-    B.tie(now, c);
+  const lay = (thing, many = 1) => { const chip = B.byId(id); if (!chip) return; beside(chip, thing); if (many < 2) B.tie(chip, thing); }; // it hangs by a thread from where it came
+  if (what !== 'code' && what !== 'text') {
+    const name = title(to), e = extOf(to), type = MIME[e] || (what === 'picture' ? `image/${e}` : ''), chip = B.byId(id); if (!chip) return;
+    const put = await B.unpack(new File([r.bytes], name, { type }), [chip.x + chip.w + 300, chip.y], { from: to }, lay).catch(() => false); // damaged, perhaps
+    if (!put && what !== 'events') say(`“${name}” could not be read.`);
+    return;
+  }
+  const part = await pickSection(B.modal, { name: title(to), text: r.text, lang: r.lang, paper: what === 'text' }); if (!part || !B.byId(id)) return;
+  B.batch(() => { // what is new and its thread are one step of undo
+    lay(what === 'code' ? B.addItem('code', { text: part.text, lang: r.lang, from: to, ...(part.line > 1 ? { line: part.line } : {}) }) : B.addItem('scrap', { text: part.text, from: to, font: /\.(txt|log)$/i.test(to) ? 'plain' : 'sans' }));
   });
 }
 async function toChip(it) {
@@ -76,13 +99,13 @@ async function find(it) {
   if (n) { B.drawYarn(); B.commit(); if (n > 1) say(`Found ${n} that had moved together.`); }
 }
 function menu(it) {
-  const dir = it.type === 'folder', k = kindOf(it.to), gone = state.get(it.to) === 'gone';
+  const dir = it.type === 'folder', what = !dir && inside(it.to), gone = state.get(it.to) === 'gone';
   return [
     ...(gone ? [{ label: 'Find it…', act: () => find(it) }, null] : []),
     ...(dir ? [...(it.project ? [{ label: 'Open the project', act: () => open(it) }] : []), { label: 'Open in the file manager', act: () => open(it, false) }] : [{ label: 'Open', act: () => open(it) }]),
     ...(dir && !it.project ? [] : [{ label: 'Open with', sub: () => programs(it) }]),
     { label: 'Show in its folder', act: () => ask('reveal', it.to) }, null,
-    ...(k.lang && !dir ? [{ label: 'Extract into a code reel', act: () => reel(it) }] : []),
+    ...(TAKE[what] ? [{ label: TAKE[what], act: () => B.arriving(takeOut(it)) }, null] : []),
     ...(dir ? [{ label: it.project ? 'Make it a plain folder' : 'Make it a project', act: () => linked.change(it, (i) => { i.project = !i.project; }) }]
       : it.copy ? [] : [{ label: 'Keep a copy in the board', act: async () => { const { id } = it, to = await ask('keep', it.to), now = B.byId(id); if (to && now) { state.set(to, 'ok'); linked.change(now, (i) => { i.to = to; i.copy = true; }); } } }]),
     null, { label: 'Change the words', act: () => linked.write(it) }, ...linked.iconMenu(it),
@@ -111,7 +134,7 @@ class Plain extends Chiplet {
 
 export function initChips(board) {
   B = board; say = board.toast; Object.assign(board.types, { file: linked, folder: linked, chiplet: new Plain() });
-  board.onMenu((it) => (it.from && !isChip(it) && it.type !== 'code' ? [{ label: 'Make it a chiplet', act: () => toChip(it) }] : []));
+  board.onMenu((it) => (it.from && !isChip(it) && it.type !== 'code' && !board.S().items.some((o) => isChip(o) && o.to === it.from) ? [{ label: 'Make it a chiplet', act: () => toChip(it) }] : []));
   const pick = async (what, more) => { let n = 0; for (const l of await links.pick(what)) { const [x, y] = board.toWorld(innerWidth / 2, innerHeight / 2 - 60); add(l, [x + n * 26, y + n++ * 84], more); } };
   board.addMenu('file', () => [{ label: 'File as a chiplet…', act: () => pick('file') }, { label: 'Folder…', act: () => pick('folder', { project: false }) }, { label: 'Project folder…', act: () => pick('folder', { project: true }) }]);
   board.onReset(() => look(false));

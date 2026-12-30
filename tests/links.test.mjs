@@ -85,9 +85,13 @@ test('a board that is renamed keeps its copies', async () => {
   let dir; const d = desk({ over: { board: () => dir } }); dir = d.board; await d.links.add([d.put('a.docx')]); const c = await d.links.keep('~/a.docx'); const to = path.join(path.dirname(dir), 'New name'); fs.renameSync(dir, to); d.links.moved(dir, to); dir = to;
   assert.deepEqual(await d.links.check([c]), { [c]: 'ok' }); assert.equal(await d.links.open(c), 'ok'); d.end();
 });
-test('code is read for a reel, other files are not', async () => {
-  const d = desk(); await d.links.add([d.put('fit.m', 'x = 1;\n'), d.put('a.docx'), d.put('big.py', 'x'.repeat(2e6)), d.put('bin.c', Buffer.from([1, 0, 2, 0]))]);
-  assert.deepEqual(await d.links.code('~/fit.m'), { text: 'x = 1;', lang: 'matlab' }); for (const n of ['a.docx', 'big.py', 'bin.c']) assert.ok((await d.links.code('~/' + n)).error, n); d.end();
+test('what can be taken out of a file is read, and nothing else', async () => {
+  const d = desk(), say = async (n) => (await d.links.read('~/' + n)).error; await d.links.add([d.put('fit.m', 'x = 1;\r\n'), d.put('notes.md', '# Hi\n'), d.put('README', 'hello'), d.put('a.docx'), d.put('big.py', 'x'.repeat(3e6)), d.put('bin.c', Buffer.from([1, 0, 2, 0])), d.put('p.pdf', Buffer.from([37, 80, 0, 7]))]);
+  assert.deepEqual(await d.links.read('~/fit.m'), { text: 'x = 1;', lang: 'matlab' }); assert.equal((await d.links.read('~/notes.md')).text, '# Hi'); assert.equal((await d.links.read('~/README')).text, 'hello');
+  assert.deepEqual([...(await d.links.read('~/p.pdf')).bytes], [37, 80, 0, 7]); assert.match(await say('a.docx'), /Nothing can be taken/); assert.match(await say('big.py'), /too big/); assert.match(await say('bin.c'), /not hold text/); d.end();
+});
+test('a link from someone else is asked about before it is read', async () => {
+  const d = desk(); d.put('secret.txt', 'secret'); assert.deepEqual(await d.links.read('~/secret.txt'), { error: '' }); d.end();
 });
 test('how a Linux program wants to be started', () => {
   assert.deepEqual(execArgs('"/opt/My App/bin/clion" %u', '/a b'), ['/opt/My App/bin/clion', '/a b']); assert.deepEqual(execArgs('/usr/share/code/code %F', '/a'), ['/usr/share/code/code', '/a']);
