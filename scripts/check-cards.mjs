@@ -86,7 +86,7 @@ const shot = async (a, n) => process.env.SHOTS && (await sleep(500), 1) && a.sho
 /* ---------- 4 and 5: to-dos, events, dates ---------- */
 const D = await import('../src/days.mjs'), T = D.today(), d0 = (n) => D.addDays(T, n), enter = (a) => a.key('Enter', { text: '\r' }), out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'cork-out-')), 'out.ics');
 await part('to-dos', { items: [base({ id: 'l', type: 'task', x: 700, y: 500, w: 230, text: 'Late one', state: 'doing', day: D.addDays(T, -3), f: [pin('p', 1, .95, .2)] })] }, async (a) => {
-  await a.press('[data-add=task]'); await a.type('Book the lab'); await enter(a); let S = await a.S(), t = of(S, 'task')[1];
+  await a.behind('chiplet', 'To-do'); await a.type('Book the lab'); await enter(a); let S = await a.S(), t = of(S, 'task')[1];
   ok('type, Enter, there it is', t?.text === 'Book the lab' && t.state === 'todo' && !t.day, of(S, 'task')); const q = `[data-id="${t.id}"]`;
   await a.press(q + ' .box'); S = await a.S(); ok('a click on the box: done', of(S, 'task')[1].state === 'done' && of(S, 'task')[1].f[0].c === 3, of(S, 'task')[1]);
   await a.press(q + ' .state'); await a.press(q + ' .state'); S = await a.S(); ok('a click on the state goes round', of(S, 'task')[1].state === 'doing' && (await a.js('return document.querySelector("#itembar .on").textContent')) === 'Doing');
@@ -98,8 +98,8 @@ await part('to-dos', { items: [base({ id: 'l', type: 'task', x: 700, y: 500, w: 
   await a.right(q + ' .tname'); await a.choose('Write notes'); await a.type('Ask Priya'); await enter(a); await a.type('for the key'); await a.click(60, 600); S = await a.S(); ok('notes, with a mark for them', of(S, 'task')[1].note.startsWith('Ask Priya') && (await a.js(`return !!document.querySelector('${q} .tmark')`)), of(S, 'task')[1].note);
   ok('a day that has passed is red', await a.js('return getComputedStyle(document.querySelector("[data-id=l] .tday")).color') === 'rgb(194, 58, 43)');
   await a.press('[data-id=l] .box'); ok('until it is done', !(await a.js('return document.querySelector("[data-id=l] .late")')));
-  const n = (await a.S()).items.length; await a.press('[data-add=task]'); await a.key('Escape'); S = await a.S(); ok('nothing written, nothing left', S.items.length === n && !(await a.js('return document.querySelectorAll(".item").length !== ' + n)));
-  await a.press('[data-add=task]'); await a.type('x'); await a.key('Escape'); await a.press('#itembar [data-act=day]'); await a.key('Escape'); await a.click(60, 600); await a.key('z', { mods: 2 }); S = await a.S(); ok('one undo takes a new one away', S.items.length === n, S.items.length);
+  const n = (await a.S()).items.length; await a.behind('chiplet', 'To-do'); await a.key('Escape'); S = await a.S(); ok('nothing written, nothing left', S.items.length === n && !(await a.js('return document.querySelectorAll(".item").length !== ' + n)));
+  await a.behind('chiplet', 'To-do'); await a.type('x'); await a.key('Escape'); await a.press('#itembar [data-act=day]'); await a.key('Escape'); await a.click(60, 600); await a.key('z', { mods: 2 }); S = await a.S(); ok('one undo takes a new one away', S.items.length === n, S.items.length);
   await a.press(q + ' .tname'); await a.press('#itembar [data-act=day]'); await a.js('dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true }))'); await sleep(200); ok('undo with the month open closes it', !(await a.js('return !!document.querySelector(".month")')));
   await a.js(`const R = Date, ms = 864e5; window.Date = class extends R { constructor(...v) { if (v.length) super(...v); else super(R.now() + ms); } static now() { return R.now() + ms; } }; dispatchEvent(new Event('focus'))`); await sleep(200);
   ok('after midnight the board knows', (await a.js('return document.querySelector("[data-id=l] .tday").textContent')).includes(String(+D.addDays(T, -3).slice(8))));

@@ -52,14 +52,15 @@ Every release is installed and started on fresh Ubuntu, Fedora and Windows machi
 | **The board card** | Every board's name, in the biggest letters there are. Right-click it for the board's settings: a picture behind the name, and a background of cork, dark cork, white cork or felt. |
 | **Title cards** | Index cards with a coloured top edge. |
 | **Event and date cards** | Right-click **Title card**. An event holds a time, a place, people, a link and notes, and folds up to its day and name. A date counts down. |
-| **To-dos** | A box to tick, a state, and a day if you want one. |
+| **Chiplets** | A small label with a name and a short note. Right-click **Chiplet** for a to-do or a timeline. |
+| **To-dos** | A box to tick, a state, a day if you want one, and six colours. |
 | **Timelines** | Tie an event, a date or a to-do to a timeline and it takes its place on its day. Drag a point and the day on its card changes. |
 | **Files, folders and projects** | Drop any file: it becomes a small chiplet with an icon for its kind, and a double-click opens the real thing. A project folder opens in your code editor. |
 | **Paper scraps** | Torn-edge paper that renders Markdown the way Obsidian does: headings, lists, checkboxes, tables, callouts, `==highlights==`, `[[links]]`, code blocks. |
 | **Equations** | LaTeX, inline with `$…$` and as blocks with `$$`. |
 | **Photos** | Paste, drop or pick an image and it lands as a glossy print. |
 | **PDF pages** | Drop a PDF, click the pages you want, and they are torn out onto the board. |
-| **Code reels** | Tractor-feed paper with syntax highlighting. Paste code, or right-click a code file on the board and choose **Extract into a code reel**. |
+| **Code reels** | Tractor-feed paper with syntax highlighting. Right-click **Paper** to get one and paste code, or right-click a code file on the board and choose **Extract into a code reel**. |
 | **Diagrams** | Open one and it fills the window: endless paper with [Excalidraw](https://github.com/excalidraw/excalidraw)'s own drawing tools and frames. Close it and it is a sheet on the board again, whether it holds three shapes or five hundred. White, graph or kraft paper. Drop an `.excalidraw` file or paste a Mermaid block and it becomes a sheet. **Save a copy** as a picture or an Excalidraw file. |
 | **Icon packs** | 69 hand-drawn icons for systems, flow charts, electronics and structures. Add any `.excalidrawlib` pack, or keep your own shapes as icons. |
 | **Butter paper** | See-through tracing paper. Roll it out over a photo, trace, and the tracing travels with the photo. |
@@ -79,7 +80,7 @@ Notes come in five typefaces: Inter, Excalifont (hand), Lora (serif), Courier Pr
 | Draw | Double-click a diagram or butter paper. **Done**, Ctrl+Enter or Esc (press it again if asked) puts it away |
 | Use an icon | Open a diagram, press **Icons**, then click one or drag it in |
 | Show part of a diagram | Open it, select that part, then choose **Show only what's selected** in the menu at the top left. **Show all** on the board undoes it |
-| Trace something | **Butter paper**, then drag across what you want to trace. **Lift** shows what is underneath |
+| Trace something | Right-click **Diagram**, pick **Butter paper**, then drag across what you want to trace. **Lift** shows what is underneath |
 | Present | **Present**, frame your views with **Add look**, then **Play** (F5). Right and Left move on and back, Esc ends |
 | Move a paper | Drag it. Drag the corner handles to resize or rotate |
 | Change a pin | Click to recolour, drag to move, right-click to pull it out |

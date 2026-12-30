@@ -1,5 +1,5 @@
 /* Chiplets and cards: paper, somewhere between Excalidraw and the real thing. The looks were chosen by the owner, see docs/superpowers/specs/2026-12-29-cards-and-chips-design.md */
-:is(.file, .folder, .task, .timeline) > .paper > .content { padding: 0; min-height: 0; font: 400 15px/1.25 var(--hand); text-align: left; }
+:is(.file, .folder, .chiplet, .task, .timeline) > .paper > .content { padding: 0; min-height: 0; font: 400 15px/1.25 var(--hand); text-align: left; }
 .chip { position: relative; display: flex; align-items: center; gap: 13px; height: 74px; padding: 0 20px 0 14px; }
 .chip > div { min-width: 0; flex: 1; }
 .ci { flex: none; } .ci text { font: 700 11.5px var(--mono); letter-spacing: -.02em; }
@@ -10,13 +10,14 @@
 .ccopy { position: absolute; right: 13px; bottom: 7px; font: 11.5px var(--hand); color: #a5927c; }
 
 /* files: between cut paper and sticker */
-.file > .paper { background: #fdf7e8; border: 2.5px solid #fff; border-radius: 19px; }
-.file .chip { margin: -2.5px; }
+:is(.file, .chiplet) > .paper { background: #fdf7e8; border: 2.5px solid #fff; border-radius: 19px; }
+:is(.file, .chiplet) .chip { margin: -2.5px; }
+.chiplet .chip { height: auto; min-height: 58px; padding: 8px 42px 8px 21px; } .chiplet .filling { padding: 3px 0; } .chiplet .filling .cnote { display: block; margin-top: 4px; font-style: normal; } .chiplet .filling > * { overflow: visible; }
 /* folders: cut paper */
 .folder > .paper { background: #fbf7ec; border-radius: 18px; box-shadow: inset 0 1px 0 #fff, inset 0 -2px 0 rgba(120, 85, 45, .2); }
 :is(.file, .folder).gone > .paper { opacity: .62; }
 :is(.file, .folder).gone .cname { text-decoration: line-through; text-decoration-color: #c9493b; }
-:is(.file, .folder, .task, .timeline).selected::before { border-radius: 24px; }
+:is(.file, .folder, .chiplet, .task, .timeline).selected::before { border-radius: 24px; }
 
 /* writing on a paper */
 input.line { width: 100%; padding: 0; border: 0; outline: 0; background: none; font: inherit; color: inherit; letter-spacing: inherit; text-align: inherit; user-select: text; box-shadow: 0 1.5px 0 #c9a36a; }
@@ -26,7 +27,7 @@ input.line::placeholder { color: #a5927c; opacity: 1; font-weight: 400; }
 .filling { cursor: default; }
 
 /* to-dos: a sticker */
-.task > .paper { background: #fff6e3; border: 5px solid #fff; border-radius: 21px; }
+.task > .paper { background: var(--c, #fff6e3); border: 5px solid #fff; border-radius: 21px; }
 .todo { display: flex; align-items: flex-start; gap: 16px; min-height: 64px; padding: 12px 22px 8px 13px; }
 .todo > div { flex: 1; min-width: 0; }
 .todo i { font-style: normal; }
@@ -67,12 +68,12 @@ input.line::placeholder { color: #a5927c; opacity: 1; font-weight: 400; }
 .evf select { border: 0; outline: 0; background: none; font: inherit; color: inherit; box-shadow: 0 1.5px 0 #c9a36a; } .evf select option { font: 14px var(--sans); }
 .evf textarea.line { margin-top: 14px; padding: 2px 0; font: 19px/1.3 var(--hand); color: #6d5a48; }
 .dt { padding-bottom: 22px; text-align: center; }
-.mo { position: relative; padding: 33px 10px 11px; border-bottom: 2.5px solid #2b2622; background: var(--deep); color: #fff8ec; font: 700 22px/1 var(--serif); }
+.mo { position: relative; padding: 33px 10px 11px; border-bottom: 2.5px solid #2b2622; background: var(--deep); color: #fff8ec; font: 700 min(22px, calc(var(--w) * .108))/1 var(--serif); white-space: nowrap; }
 .mo > i { position: absolute; top: 11px; left: 26%; width: 13px; height: 13px; margin-left: -6px; border-radius: 50%; background: #2b2622; } .mo > i + i { left: 74%; }
-.mo small { margin-left: 7px; font-size: 14px; opacity: .85; }
+.mo small { margin-left: .3em; font-size: .64em; opacity: .85; }
 .dt strong { display: block; margin-top: 6px; font: 700 calc(var(--w) * .46)/1.06 var(--serif); }
 .dt h2 { margin: 4px 16px 12px; font-size: 22px; }
-.cd { position: relative; display: inline-block; margin-top: 2px; padding: 7px 20px 8px; font: 19px/1.2 var(--hand); color: #b63d30; }
+.cd { position: relative; display: inline-block; margin-top: 2px; padding: 7px min(20px, calc(var(--w) * .09)) 8px; font: min(19px, calc(var(--w) * .1))/1.2 var(--hand); color: #b63d30; white-space: nowrap; }
 .cd svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke: #d14b3d; stroke-width: 2; stroke-linecap: round; } .cd path { vector-effect: non-scaling-stroke; }
 .dtf .mo .line { width: 90%; text-align: center; box-shadow: 0 1.5px 0 rgba(255, 248, 236, .6); font-size: 20px; } .dtf .mo .line::placeholder { color: rgba(255, 248, 236, .6); }
 .dtf .dn { width: calc(100% - 36px); margin: 22px 18px 14px; font: 700 20px/1.3 var(--serif); text-align: center; } .dtf label { font-size: 15px; }

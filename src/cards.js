@@ -66,7 +66,15 @@ const mend = (it) => {
   if (it.gcal && !(typeof it.gcal.uid === 'string' && typeof it.gcal.cal === 'string')) delete it.gcal;
   if ('end' in it && !(isDay(it.end) && it.end > it.day)) delete it.end;
   if ('big' in it && !(it.big > 0)) delete it.big;
+  if (it.w < least(it)) it.w = least(it);
 };
+const longest = (text, font) => Math.max(0, ...text.split(/\s+/).map((w) => wide(w, font)));
+/** How narrow a card may be: no word and no month on it is ever broken in two, unless it is a very long one. */
+function least(it) {
+  if (it.type === 'task') return Math.round(Math.max(200, lineOf(it)));
+  const [min, beside, font] = it.type === 'date' ? [150, 38, '700 22px Lora'] : it.small ? [170, 84 + FOLDED, '700 21px Lora'] : [320, 190, '700 25px Lora'];
+  return Math.round(Math.min(440, Math.max(min, beside + longest(it.text, font))));
+}
 
 /* ---------- to-dos ---------- */
 const lineOf = (it) => 172 + (dayOf(it) ? wide(byWords(dayOf(it)), '700 14.5px Excalifont') : 0) + (it.note ? 27 : 0) + (isLinked(it) ? 27 : 0); // what stands under the words
@@ -80,8 +88,10 @@ function writeNote(it) {
   const el = B.els.get(it.id).querySelector('.content'), box = document.createElement('div'); box.className = 'tnotes'; el.append(box);
   B.fill(it, box, `<textarea class="line" name="note" placeholder="Notes" maxlength="20000" spellcheck="false">${esc(it.note || '')}</textarea>`, (i, n) => { put(i, 'note', n.querySelector('textarea').value.trim()); i.w = Math.max(i.w, Math.round(lineOf(i))); });
 }
+/** The papers a to-do can be written on. Its tick and its state keep their own colours, so they say the same on all of them. */
+const PAPERS = ['#fff6e3', '#ffdde5', '#dbecfc', '#dcf2d4', '#ffdfbd', '#e8dcff'];
 const task = {
-  mend, format: 1, tilt: 3, def: { w: 230, state: 'todo' },
+  mend, least, format: 1, tilt: 3, def: { w: 230, state: 'todo' },
   body(it) {
     const s = stateOf(it), day = dayOf(it);
     return `<div class="todo is-${s}"><i class="box" data-do="box">${line('M7 16L13 22L24 8', '0 0 30 30')}</i><div><b class="tname">${esc(it.text)}</b><div class="tmeta"><i class="state" data-do="state">${STATES[s][0].toLowerCase()}</i>${
@@ -97,10 +107,10 @@ const task = {
   },
   copied: (it) => { delete it.gcal; },
   open: (it, e) => { if (!e?.target.closest('[data-do]')) writeTask(it); },
-  bar: (it) => Object.entries(STATES).map(([s, [name]]) => `<button data-act="state" data-v="${s}"${stateOf(it) === s ? ' class="on"' : ''}>${name}</button>`).join('') + '<i class="sep"></i><button data-act="day">Day</button><button data-act="note">Notes</button><i class="sep"></i>',
+  bar: (it) => '<button data-act="day">Day</button><button data-act="note">Notes</button><i class="sep"></i>' + PAPERS.map((c) => `<button class="swatch${(it.c || PAPERS[0]) === c ? ' on' : ''}" data-act="paper" data-v="${c}" style="--c:${c}" title="Colour"></button>`).join('') + '<i class="sep"></i>',
   act(it, b) {
     const { act, v } = b.dataset;
-    if (act === 'state') { setState(it.id, v); } else if (act === 'day') askDay(it); else if (act === 'note') writeNote(it); else return false;
+    if (act === 'day') askDay(it); else if (act === 'note') writeNote(it); else if (act === 'paper') change(it.id, (i) => { i.c = v; }); else return false;
     return true;
   },
   menu: (it) => [...Object.entries(STATES).map(([s, [name]]) => ({ label: name, on: stateOf(it) === s, act: () => setState(it.id, s) })), null,
@@ -170,7 +180,7 @@ function grow(ta) { const fit = () => { ta.style.height = '0'; ta.style.height =
 const tints = (it) => TINTS.map((n) => `<button class="swatch${it.c === B.PINS[n] ? ' on' : ''}" data-act="tint" data-v="${n}" style="--c:${B.PINS[n]}" title="Colour"></button>`).join('') + '<i class="sep"></i>';
 const tint = (it, b) => { if (b.dataset.act !== 'tint') return false; change(it.id, (i) => recolour(i, (j) => { j.c = B.PINS[b.dataset.v]; })); return true; };
 const event = {
-  mend, format: 1, tilt: 3, def: { w: 440 }, bar: tints, act: tint,
+  mend, least, format: 1, tilt: 3, def: { w: 440 }, bar: tints, act: tint,
   body(it) {
     const day = dayOf(it) || now, n = +day.slice(8), btn = `<i class="fold" data-do="fold" title="${it.small ? 'Show everything' : 'Minimise'}">${line(it.small ? 'M7 12h10M12 7v10' : 'M7 12h10')}</i>`;
     if (it.small) return `${btn}${isLinked(it) ? `<i class="gmark${it.gcal.gone ? ' off' : ''}" data-do="gcal" title="${markHint(it)}">${line(I.day)}</i>` : ''}<div class="sm"><div class="day"><strong>${n}</strong><i>${monthOf(day).slice(0, 3)}</i></div><div><h2>${esc(it.text)}</h2>${it.gcal?.gone ? '<small>no longer in the calendar</small>' : ''}</div></div>`;
@@ -191,12 +201,13 @@ function writeDate(it, fresh) {
   B.fill(it, node, `<div class="dt dtf"><div class="mo"><i></i><i></i><input class="line" name="day" placeholder="9 January"${fresh ? ' autofocus' : ''}></div>
     <input class="line dn" name="text" value="${esc(it.text)}" placeholder="What is on this day?" maxlength="200" spellcheck="false"${fresh ? '' : ' autofocus'}><label><input type="checkbox" name="count"${it.count === false ? '' : ' checked'}> Count the days</label></div>`, (i, n) => {
     const v = values(n); i.day = readDay(i, v('day')); i.text = v('text'); if (n.querySelector('[name=count]').checked) delete i.count; else i.count = false;
+    i.w = Math.max(i.w, least(i));
   });
   const day = node.querySelector('[name=day]'); dayField(day, it.day);
   if (fresh) day.addEventListener('picked', () => node.querySelector('[name=text]').focus());
 }
 const date = {
-  mend, format: 1, tilt: 3, def: { w: 226 }, bar: tints, act: tint, open: (it) => writeDate(it),
+  mend, least, format: 1, tilt: 3, def: { w: 226 }, bar: tints, act: tint, open: (it) => writeDate(it),
   body(it) {
     const day = dayOf(it) || now, year = day.slice(0, 4) === now.slice(0, 4) || Math.abs(Date.parse(day) - Date.parse(now)) < 183 * 864e5 ? '' : `<small>${day.slice(0, 4)}</small>`;
     return `<div class="dt"><div class="mo"><i></i><i></i>${monthOf(day)}${year}</div><strong>${+day.slice(8)}</strong>${it.text ? `<h2>${esc(it.text)}</h2>` : ''}${it.count === false ? '' : `<div class="cd">${countdown(day, now)}${RING}</div>`}</div>`;

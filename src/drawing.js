@@ -167,7 +167,7 @@ export function initDrawing(board) {
   /** Butter paper is rolled out by dragging; a click gives a standard sheet. */
   let rolling = false;
   function roll(on = !rolling) {
-    rolling = on; document.body.classList.toggle('rolling', on); dock.querySelector('[data-add=butter]')?.classList.toggle('on', on);
+    rolling = on; document.body.classList.toggle('rolling', on); dock.querySelector('[data-add=diagram]')?.classList.toggle('on', on);
     if (on) board.select(null);
   }
   board.onGrab((e) => {

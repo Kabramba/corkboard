@@ -62,7 +62,7 @@ await part('undo', async () => {
   await a.key('z', { mods: 10, code: 'KeyZ' }); await sleep(1500); check('Ctrl+Shift+Z brings back what undo took', (await a.js('return document.querySelectorAll(".drawing .still").length')) === 2);
   await a.press('[data-add=diagram]'); await opened(a); let r = await where(a); await box(a, r); await a.press('[data-add=done]'); await closed(a); await sleep(700); const src = a.papers().at(-1).src;
   await a.key('z', { mods: 2 }); await sleep(500); const gone = a.papers().at(-1).src; await a.key('y', { mods: 2 }); await sleep(500); check('a drawing session undone by mistake comes back whole', gone === null && a.papers().at(-1).src === src && !!src);
-  await a.press('[data-add=butter]'); await a.dragTo([200, 500], [600, 800]); await opened(a); r = await where(a); await box(a, r); await a.press('[data-add=done]'); await closed(a); await sleep(400);
+  await a.behind('diagram', 'Butter paper'); await a.dragTo([200, 500], [600, 800]); await opened(a); r = await where(a); await box(a, r); await a.press('[data-add=done]'); await closed(a); await sleep(400);
   await a.click(r.cx, r.cy, 2); await opened(a); r = await where(a); await a.press('[data-add=line]'); await a.dragTo([r.x + 300, r.y + 200], [r.x + r.w + 90, r.y + 240]); await a.until('!document.querySelector("#enlarge").hidden'); await a.press('#enlarge'); await sleep(200);
   check('after Enlarge the old picture stays hidden', await a.js('const s = document.querySelector(".item.open .still"); return !s || getComputedStyle(s).visibility === "hidden"')); await a.press('[data-add=done]'); await closed(a);
   check('no errors in the page', !a.logs.length, a.logs.slice(0, 2).join(' | ')); await end(a);
@@ -115,7 +115,7 @@ await part('the editor crashes', async () => {
 });
 await part('butter paper on the move', async () => {
   const a = await go({ items: [{ id: 'ph', type: 'photo', x: 860, y: 150, w: 520, rot: 0, z: 2, seed: 1, text: '', asset: 'photo', ar: 0.667, f: [] }], yarns: [], looks: LOOK.looks });
-  const it = (id) => a.papers().find((i) => (id ? i.id === id : i.type === 'drawing')), ph = await a.el('[data-id=ph]'); await a.press('[data-add=butter]'); await a.dragTo([ph.x + 120, ph.y + 60], [ph.x + 380, ph.y + 240], 12); await opened(a);
+  const it = (id) => a.papers().find((i) => (id ? i.id === id : i.type === 'drawing')), ph = await a.el('[data-id=ph]'); await a.behind('diagram', 'Butter paper'); await a.dragTo([ph.x + 120, ph.y + 60], [ph.x + 380, ph.y + 240], 12); await opened(a);
   await a.press('[data-add=box]'); await a.dragTo([ph.x + 160, ph.y + 100], [ph.x + 260, ph.y + 180], 8); await a.press('[data-add=done]'); await closed(a); await sleep(600);
   const n = () => JSON.parse(fs.readFileSync(path.join(a.vault, 'drawings', it().src + '.excalidraw'), 'utf8')).elements.length;
   const p = await a.el('[data-id=ph]'); await a.dragTo([p.x + 40, p.cy], [p.x - 200, p.cy + 30], 6); const b = await a.el('.on-butter'); // the photo still swings

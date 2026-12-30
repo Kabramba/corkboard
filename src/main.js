@@ -64,6 +64,7 @@ const DEF = {
      sticksTo      stickies cling to it                     cls(it)       extra class names
      belongs(it)   true: travels with the paper it covers most, and that paper cannot be turned beneath it
      resize(e, it, el)  its own way of resizing             left(it)      it is no longer selected
+     least(it)     how narrow it may be made
      mend(it)      repair one read from a file              copied(it)    tidy up a fresh copy                     tilt          how crooked a new one lands, in degrees
      def           what a new one starts with                fixed         it cannot be removed or copied
      menu(it, e, target)  entries for the right-click menu        tap(it, node) a click that was not a drag
@@ -517,11 +518,12 @@ async function pdfPicker(file, pos, link) {
 
 /* ---------- dock ---------- */
 const BAR = [
-  ['sticky', 'Sticky'], ['mini', 'Mini'], ['card', 'Title card'], ['scrap', 'Paper'], ['code', 'Code reel'], 0,
+  ['sticky', 'Sticky'], ['mini', 'Mini'], ['card', 'Title card'], ['scrap', 'Paper'], 0,
   ['photo', 'Photo'], ['pdf', 'PDF pages'], ['file', 'From file'], 0, ['yarn', 'Yarn'],
 ];
 const barPicks = {}; // buttons on the board's own bar that belong to a feature
-const barMenus = {}; // what a right-click on a button offers: () => entries
+// What a right-click on a button offers: () => entries. A click gives the plain one, a right-click has its special kinds, the plain one first.
+const barMenus = { scrap: () => [{ label: 'Paper', icon: LOGOS.paper, act: () => edit(addItem('scrap')) }, { label: 'Code reel', icon: LOGOS.code, act: () => edit(addItem('code')) }] };
 let barPick = null;
 /** The bottom bar shows whichever list of buttons it is given; null brings the board's own back. */
 function setBar(list, onPick) {
@@ -552,6 +554,7 @@ dock.addEventListener('contextmenu', (e) => {
   e.preventDefault();
   const b = e.target.closest('button'), more = !barPick && barMenus[b?.dataset.add]; if (!more || isFrozen()) return;
   setTool(null);
+  if (e.button === 2) b.blur(); // the keys go to the board afterwards, not to this button
   const r = b.getBoundingClientRect(); openMenu(r.left + r.width / 2, r.top - 12, more(), { up: true });
 });
 fileIn.onchange = () => handleFiles([...fileIn.files]);
@@ -761,10 +764,10 @@ function dragItem(e, it, el, carried) {
   });
 }
 function resizeItem(e, it, el) {
-  const a = (it.rot * Math.PI) / 180, w0 = it.w, sx = e.clientX, sy = e.clientY, fs0 = it.fs;
+  const a = (it.rot * Math.PI) / 180, w0 = it.w, sx = e.clientX, sy = e.clientY, fs0 = it.fs, least = hooks(it)?.least?.(it) ?? 70;
   drag(e, (ev) => {
     const d = ((ev.clientX - sx) * Math.cos(a) + (ev.clientY - sy) * Math.sin(a)) / V.s;
-    it.w = clamp(w0 + d, 70, 2400);
+    it.w = clamp(w0 + d, least, 2400);
     if (it.type === 'mini' || it.type === 'sticky') it.fs = +(fs0 * (it.w / w0)).toFixed(1);
     place(el, it); el.style.setProperty('--w', it.w + 'px'); el.style.setProperty('--fs', it.fs + 'px');
     drawYarn(); positionBar();
@@ -999,8 +1002,10 @@ function initFeatures() {
     boardCard = initBoardCard(board);
     drawing = initDrawing(board); chips = initChips(board); cards = initCards(board); const line = initTimeline(board); google = initGoogle(board, cards, line);
     const start = (stock) => { const it = drawing.add(stock); saveNow(); drawing.open(it); };
-    board.addButtons('code', [['diagram', 'Diagram', LOGOS.diagram, () => start('white')], ['butter', 'Butter paper', LOGOS.butter, () => drawing.roll()]]);
-    board.addButtons('card', [['task', 'To-do', LOGOS.task, () => cards.make('task')], ['timeline', 'Timeline', LOGOS.timeline, () => line.add()]]);
+    board.addButtons('scrap', [['diagram', 'Diagram', LOGOS.diagram, () => start('white')]]);
+    board.addMenu('diagram', () => [{ label: 'Diagram', icon: LOGOS.diagram, act: () => start('white') }, { label: 'Butter paper', icon: LOGOS.butter, act: () => drawing.roll() }]);
+    board.addButtons('card', [['chiplet', 'Chiplet', LOGOS.chiplet, () => chips.make()]]);
+    board.addMenu('chiplet', () => [{ label: 'Plain chiplet', icon: LOGOS.plain, act: () => chips.make() }, { label: 'To-do', icon: LOGOS.task, act: () => cards.make('task') }, { label: 'Timeline', icon: LOGOS.timeline, act: () => line.add() }]);
   }
 }
 
@@ -1009,7 +1014,7 @@ function welcome() {
   const cx = innerWidth / 2, cy = innerHeight / 2;
   if (!boardCard) addItem('card', { text: '# My Corkboard\nPin anything. Move everything.' }, toWorld(cx, cy - 300));
   addItem('sticky', { text: 'Double-click me to write.\n\nStick me on a page and I travel with it.' }, toWorld(cx - 330, cy - 120));
-  addItem('scrap', { text: '## Things to try\n- [x] Paste a screenshot (Ctrl+V)\n- [ ] Drop a PDF and tear out a page\n- [ ] Drop any other file\n- [ ] Right-click **Title card** for events and dates\n- [ ] Pick **Yarn**, then drag from pin to pin\n\n> [!tip] Pins\n> Click a pin to change its colour, drag to move it, right-click to pull it out.\n\nNotes understand ==Markdown==, like [[Obsidian]].' }, toWorld(cx + 20, cy - 110));
+  addItem('scrap', { text: '## Things to try\n- [x] Paste a screenshot (Ctrl+V)\n- [ ] Drop a PDF and tear out a page\n- [ ] Drop any other file\n- [ ] Right-click **Title card** for events and dates\n- [ ] Right-click **Chiplet** for to-dos and timelines\n- [ ] Pick **Yarn**, then drag from pin to pin\n\n> [!tip] Pins\n> Click a pin to change its colour, drag to move it, right-click to pull it out.\n\nNotes understand ==Markdown==, like [[Obsidian]].' }, toWorld(cx + 20, cy - 110));
   addItem('code', { lang: 'js', w: 380, text: 'function pin(thing, board) {\n  board.push({ ...thing, tilt: Math.random() * 6 - 3 });\n  return board;\n}' }, toWorld(cx + 420, cy - 60));
   addItem('mini', { text: 'tiny!' }, toWorld(cx - 380, cy + 170));
   select(null);

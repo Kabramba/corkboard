@@ -85,7 +85,7 @@ try {
   await a.js('document.querySelector("#zoom").click()'); await sleep(300);
   r = await a.el('.item.drawing'); await a.dragTo([r.cx, r.cy + 90], [r.cx - 330, r.cy + 90 + 300]); await a.click(1500, 760); await sleep(700); // out of the photo's way
   let ph = await a.el('[data-id=ph]');
-  await a.press('[data-add=butter]'); await a.dragTo([ph.x - 30, ph.y - 25], [ph.x + ph.w + 30, ph.y + ph.h + 25], 16);
+  await a.behind('diagram', 'Butter paper'); await a.dragTo([ph.x - 30, ph.y - 25], [ph.x + ph.w + 30, ph.y + ph.h + 25], 16);
   check('dragging rolls out a sheet and opens it', await opened()); r = await a.el('.item.open');
   check('as big as it was dragged', Math.abs(r.w - ph.w - 60) < 3 && Math.abs(r.h - ph.h - 50) < 3, `${r.w} x ${r.h}`);
   check('with just the basic tools on the bottom bar', (await a.js('return [...document.querySelectorAll("#dock button")].map((b) => b.textContent).join()')) === 'Select,Box,Diamond,Circle,Arrow,Line,Pencil,Text,Eraser,Colour,Done' && !(await a.js('return !!document.querySelector(".room")')));
@@ -110,7 +110,7 @@ try {
   await a.click(b2.cx, b2.cy); const h = await a.el('.on-butter .resize'), s0 = drawing(1); await a.dragTo([h.cx, h.cy], [h.cx + 100, h.cy - 120]); await sleep(1800);
   const s1 = drawing(1); check('a new size keeps the scale of the tracing', Math.abs(s1.w / s1.rect[2] - s0.w / s0.rect[2]) < 1e-3 && s1.w > s0.w + 80 && s1.rect[3] < s0.rect[3] - 80 && !s1.stale, `${s0.w} -> ${s1.w}`);
   await a.click(1500, 760); await sleep(300); await shot('12-resized');
-  await a.press('[data-add=butter]'); await a.click(500, 420); check('a click rolls out a standard sheet', await opened()); r = await a.el('.item.open');
+  await a.behind('diagram', 'Butter paper'); await a.click(500, 420); check('a click rolls out a standard sheet', await opened()); r = await a.el('.item.open');
 
   console.log('leaving in the middle');
   await a.press('[data-add=circle]'); await a.dragTo([r.x + 50, r.y + 50], [r.x + 200, r.y + 150]); await sleep(150);

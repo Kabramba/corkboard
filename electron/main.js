@@ -16,6 +16,8 @@ if (process.platform === 'win32') app.setAppUserModelId('io.github.kabramba.cork
 
 const TEST = !!process.env.CORK_TEST; // automated runs keep the window off-screen
 if (TEST) app.commandLine.appendSwitch('password-store', 'basic'); // and their hands off the owner's keyring
+// With a touchpad on Wayland, Chromium scrolls about 12 times too far unless it is told not to. Whatever else was asked for on the command line stays.
+app.commandLine.appendSwitch('enable-features', [...new Set([...app.commandLine.getSwitchValue('enable-features').split(',').filter(Boolean), 'WaylandUnscaledTouchpadScrolling'])].join(','));
 const LEAVE_MS = 3000; // how long a board may take to save before it is asked about
 const REPO = 'https://github.com/Kabramba/corkboard';
 const ICON = path.join(__dirname, 'icon.png');

@@ -18,7 +18,8 @@ export const wide = (text, font) => { pen.font = font; return pen.measureText(te
 /** Makes a chiplet as wide as what is written on it. */
 function fit(it) {
   const name = wide(it.text, it.font === 'mono' ? '700 16px "JetBrains Mono"' : '700 17.5px "Courier Prime"'), note = wide(it.note || '', '15px Excalifont');
-  it.w = Math.round(Math.min(440, Math.max(170, 108 + Math.max(name, note))));
+  const [min, beside] = it.type === 'chiplet' ? [130, 66] : [170, 108];
+  it.w = Math.round(Math.min(440, Math.max(min, beside + Math.max(name, note))));
 }
 const isChip = (it) => it?.type === 'file' || it?.type === 'folder';
 
@@ -103,11 +104,11 @@ function menu(it) {
 }
 const type = {
   mend(it) { // what was read from a file may be anything
-    if (typeof it.to !== 'string') it.to = '';
-    if (typeof it.text !== 'string' || !it.text) it.text = title(it.to) || 'File';
+    if (it.type !== 'chiplet' && typeof it.to !== 'string') it.to = '';
+    if (typeof it.text !== 'string' || !it.text) it.text = title(it.to || '') || (it.type === 'chiplet' ? 'Chiplet' : 'File');
     if ('note' in it && typeof it.note !== 'string') { if (Number.isFinite(it.note)) it.note = String(it.note); else delete it.note; }
   },
-  format: 1, tilt: 3, menu, open: (it) => open(it),
+  format: 1, tilt: 3, menu, open: (it) => open(it), least: () => 170,
   body: (it) => `<div class="chip">${it.type === 'folder' ? folderIcon(it.project) : chipIcon(kindOf(it.to || it.text))}<div><b class="cname f-${it.font === 'mono' ? 'mono' : 'plain'}">${esc(it.text)}</b><span class="cnote">${esc((it.note || '').slice(0, NOTE_MAX))}</span></div>${it.copy ? '<i class="ccopy">copy</i>' : ''}</div>`,
   bar: (it) => ['plain', 'mono'].map((f) => `<button data-act="cfont" data-v="${f}" class="f-${f}${(it.font === 'mono') === (f === 'mono') ? ' on' : ''}">${f === 'mono' ? 'Mono' : 'Plain'}</button>`).join('') + '<i class="sep"></i><button data-act="cnote">Note</button><i class="sep"></i>',
   act(it, b) {
@@ -118,8 +119,25 @@ const type = {
   drawn(el, it) { el.classList.toggle('gone', state.get(it.to) === 'gone'); el.title = it.to || ''; },
 };
 
+/* ---------- a plain one ---------- */
+/** Only a name and a note, and nothing behind it. */
+function writePlain(it, fresh) {
+  const row = (cls, name, value, max, hint) => `<${cls}><input class="line" name="${name}" value="${esc(value || '')}" maxlength="${max}" placeholder="${hint}" spellcheck="false"></${cls[0]}>`;
+  B.fill(it, B.els.get(it.id).querySelector('.chip > div'), row(`b class="cname f-${it.font === 'mono' ? 'mono' : 'plain'}"`, 'name', it.text, 200, 'Name') + row('i class="cnote"', 'note', it.note, NOTE_MAX, `Note, up to ${NOTE_MAX} letters`), (now, n) => {
+    const [name, note] = ['name', 'note'].map((k) => n.querySelector(`[name=${k}]`).value.trim());
+    if (fresh && !name && !note) return B.takeOff(now.id);
+    now.text = name || now.text || note; if (note && now.text !== note) now.note = note; else delete now.note;
+    fit(now);
+  });
+}
+const plain = {
+  mend: (it) => type.mend(it), format: 1, tilt: 3, def: { w: 270, font: 'plain' }, least: () => 130, bar: type.bar, act: type.act, open: (it) => writePlain(it),
+  body: (it) => `<div class="chip"><div><b class="cname f-${it.font === 'mono' ? 'mono' : 'plain'}">${esc(it.text)}</b><span class="cnote">${esc((it.note || '').slice(0, NOTE_MAX))}</span></div></div>`,
+  menu: (it) => [{ label: 'Change the words', act: () => writePlain(it) }],
+};
+
 export function initChips(board) {
-  B = board; say = board.toast; board.types.file = type; board.types.folder = type;
+  B = board; say = board.toast; Object.assign(board.types, { file: type, folder: type, chiplet: plain });
   board.onMenu((it) => (it.from && !isChip(it) && it.type !== 'code' ? [{ label: 'Make it a chiplet', act: () => toChip(it) }] : []));
   const pick = async (what, more) => { let n = 0; for (const l of await links.pick(what)) { const [x, y] = board.toWorld(innerWidth / 2, innerHeight / 2 - 60); add(l, [x + n * 26, y + n++ * 84], more); } };
   board.addMenu('file', () => [{ label: 'File as a chiplet…', act: () => pick('file') }, { label: 'Folder…', act: () => pick('folder', { project: false }) }, { label: 'Project folder…', act: () => pick('folder', { project: true }) }]);
@@ -130,5 +148,7 @@ export function initChips(board) {
     /** What was dropped, as a link: { to, name, dir?, project? }, or null when it has no place on this computer. */
     link: async (file) => (await links.dropped([file]).catch(() => []))[0] || null,
     add, start: () => look(true),
+    /** A new plain one, with the cursor in its name. */
+    make() { const it = B.quietly(() => B.addItem('chiplet', { f: [{ id: B.uid(), k: 'pin', x: .955, y: .24, c: (Math.random() * 4) | 0 }] })); writePlain(it, true); return it; },
   };
 }

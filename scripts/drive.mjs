@@ -50,6 +50,11 @@ export async function app(S, V, { env = {}, args = [], bin = EL, dir = process.e
   const press = async (sel) => { const r = await el(sel); if (!r) throw new Error('nothing to press: ' + sel); await click(r.cx, r.cy); };
   const until = async (code, ms = 6000) => { for (let t = Date.now(); Date.now() - t < ms; await sleep(40)) if (await js('return !!(' + code + ')').catch(() => false)) return true; return false; };
   const drafts = () => { try { return fs.readdirSync(path.join(vault, 'drawings')).filter((f) => /^draft-[^.]*\.json$/.test(f)); } catch { return []; } };
-  return { el, press, until, drafts, js, send, shot: shotTo, click, dragTo, wheel, key, mouse, stop, quit, saved, papers, vault, home, child, logs, asked };
+  /** Something behind a right-click on a button of the bar. */
+  const behind = async (button, label) => {
+    const b = await el(`[data-add=${button}]`); for (const type of ['mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, x: b.cx, y: b.cy, button: 'right', buttons: type === 'mousePressed' ? 2 : 0, clickCount: 1 });
+    await sleep(200); await js(`[...document.querySelectorAll('.glassmenu button')].find((b) => b.innerText.trim().startsWith(${JSON.stringify(label)})).click()`); await sleep(120);
+  };
+  return { behind, el, press, until, drafts, js, send, shot: shotTo, click, dragTo, wheel, key, mouse, stop, quit, saved, papers, vault, home, child, logs, asked };
 }
 export const FRAMES = `window.__frames = (ms) => new Promise((done) => { const d = []; let t0 = 0, last = 0; const f = (n) => { if (!t0) t0 = n; else d.push(n - last); last = n; if (n - t0 < ms) requestAnimationFrame(f); else { d.sort((a, b) => a - b); done({ n: d.length, med: +d[d.length >> 1].toFixed(1), p95: +d[Math.floor(d.length * .95)].toFixed(1), max: +d.at(-1).toFixed(1) }); } }; requestAnimationFrame(f); });`;

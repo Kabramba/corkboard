@@ -225,3 +225,14 @@ Built on 30 December, after the owner's yes to `ical.js` 2.2.1 (MPL-2.0, no depe
 ### Checks
 
 Unit tests for the pieces without a page. `scripts/check-cards.mjs` drives the real app with mouse and keyboard through sections 3 to 8. All checks of 2.0 stay green. A review by a fresh reviewer after the build, and its findings fixed before the owner gets it.
+
+## After the first try (30 December 2026)
+
+The owner tried 2.1.0-beta.1 and asked for these changes:
+
+- **The bar has ten buttons.** A click gives the plain one, a right-click its special kinds: Title card (event, date, Google), Chiplet (to-do, timeline), Paper (code reel), Diagram (butter paper), From file (file, folder, project).
+- **Icons** follow the first four (sticky, mini, title card, paper): flat paper, one plain shape, no outlines, nothing that moves under the pointer. *From file* is the folder of the folder chiplets; *Diagram* is the owner's own drawing with smooth edges.
+- **Plain chiplets** (`chiplet { text, note, font }`): a name and a note, with nothing behind them.
+- **To-dos** come in six paper colours (`c`). Tick, state, pin and thread keep the colours of the state. The state is changed on the chiplet itself or by right-click, no longer from the bar above it.
+- **No card can be made so narrow that a word or a month on it breaks** (`least` in `src/cards.js`); squashed ones are widened when a board is opened.
+- **Touchpads on Wayland:** the app itself switches on `WaylandUnscaledTouchpadScrolling`, so it no longer depends on the launcher.
