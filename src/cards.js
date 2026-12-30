@@ -3,7 +3,9 @@ import { today, num, addDays, long, by, short, countdown, nextTime, parseDay, pa
 import { googleUrl, icsFile, REPEAT, REMIND } from './gcal.mjs';
 import { readFile } from './reading.js';
 import { dayField, pickDay, closeMonth } from './month.js';
-import { wide } from './chips.js';
+import { wide } from './families/item.js';
+import { Card } from './families/card.js';
+import { Chiplet } from './families/chiplet.js';
 import { esc } from './mode.js';
 
 let B, now = today();
@@ -88,15 +90,18 @@ function writeNote(it) {
   const el = B.els.get(it.id).querySelector('.content'), box = document.createElement('div'); box.className = 'tnotes'; el.append(box);
   B.fill(it, box, `<textarea class="line" name="note" placeholder="Notes" maxlength="20000" spellcheck="false">${esc(it.note || '')}</textarea>`, (i, n) => { put(i, 'note', n.querySelector('textarea').value.trim()); i.w = Math.max(i.w, Math.round(lineOf(i))); });
 }
-/** The papers a to-do can be written on. Its tick and its state keep their own colours, so they say the same on all of them. */
-const PAPERS = ['#fff6e3', '#ffdde5', '#dbecfc', '#dcf2d4', '#ffdfbd', '#e8dcff'];
-const task = {
-  mend, least, format: 1, tilt: 3, def: { w: 230, state: 'todo' },
+/** A chiplet whose icon is a box to tick. Its tick and its state keep their own colours, so they say the same on every paper. */
+class Todo extends Chiplet {
+  def = { w: 230, state: 'todo' };
+  mend(it) { mend(it); }
+  least(it) { return least(it); }
+  fit(it) { fitTask(it); }
+  cls() { return ''; }
   body(it) {
     const s = stateOf(it), day = dayOf(it);
     return `<div class="todo is-${s}"><i class="box" data-do="box">${line('M7 16L13 22L24 8', '0 0 30 30')}</i><div><b class="tname">${esc(it.text)}</b><div class="tmeta"><i class="state" data-do="state">${STATES[s][0].toLowerCase()}</i>${
       day ? `<i class="tday${s !== 'done' && day < now ? ' late' : ''}" data-do="day">${byWords(day)}</i>` : ''}${it.note ? `<i class="tmark" data-do="note" title="${esc(it.note.slice(0, 600))}">${line('M5 6.5h14M5 12h14M5 17.500h8')}</i>` : ''}${isLinked(it) ? `<i class="tmark gmark${it.gcal.gone ? ' off' : ''}" data-do="gcal" title="${markHint(it)}">${line(I.day)}</i>` : ''}</div></div></div>`;
-  },
+  }
   tap(it, node) {
     const what = node.closest?.('[data-do]')?.dataset.do, all = Object.keys(STATES), s = stateOf(it);
     if (what === 'box') setState(it.id, s === 'done' ? 'todo' : 'done');
@@ -104,18 +109,19 @@ const task = {
     if (what === 'day') askDay(it);
     if (what === 'note') writeNote(it);
     if (what === 'gcal') openDay(it);
-  },
-  copied: (it) => { delete it.gcal; },
-  open: (it, e) => { if (!e?.target.closest('[data-do]')) writeTask(it); },
-  bar: (it) => '<button data-act="day">Day</button><button data-act="note">Notes</button><i class="sep"></i>' + PAPERS.map((c) => `<button class="swatch${(it.c || PAPERS[0]) === c ? ' on' : ''}" data-act="paper" data-v="${c}" style="--c:${c}" title="Colour"></button>`).join('') + '<i class="sep"></i>',
+  }
+  copied(it) { delete it.gcal; }
+  open(it, e) { if (!e?.target.closest('[data-do]')) writeTask(it); }
+  /** Its state is changed on the paper itself, or by a right-click. */
+  bar(it) { return '<button data-act="day">Day</button><button data-act="note">Notes</button><i class="sep"></i>' + this.colours(it); }
   act(it, b) {
-    const { act, v } = b.dataset;
-    if (act === 'day') askDay(it); else if (act === 'note') writeNote(it); else if (act === 'paper') change(it.id, (i) => { i.c = v; }); else return false;
+    const { act } = b.dataset;
+    if (act === 'day') askDay(it); else if (act === 'note') writeNote(it); else return false;
     return true;
-  },
-  menu: (it) => [...Object.entries(STATES).map(([s, [name]]) => ({ label: name, on: stateOf(it) === s, act: () => setState(it.id, s) })), null,
-    ...(isLinked(it) ? [] : [{ label: it.day ? 'Change the day' : 'Give it a day', act: () => askDay(it) }]), { label: it.note ? 'Read the notes' : 'Write notes', act: () => writeNote(it) }, ...(isLinked(it) ? [] : [{ label: 'Change the words', act: () => writeTask(it) }]), ...calendar(it)],
-};
+  }
+  menu(it) { return [...Object.entries(STATES).map(([s, [name]]) => ({ label: name, on: stateOf(it) === s, act: () => setState(it.id, s) })), null,
+    ...(isLinked(it) ? [] : [{ label: it.day ? 'Change the day' : 'Give it a day', act: () => askDay(it) }]), { label: it.note ? 'Read the notes' : 'Write notes', act: () => writeNote(it) }, ...(isLinked(it) ? [] : [{ label: 'Change the words', act: () => writeTask(it) }]), ...calendar(it)]; }
+}
 
 /* ---------- events ---------- */
 const FOLDED = 60; // px between the day and the end of a minimised card that are not its name
@@ -179,20 +185,27 @@ function writeEvent(it, fresh) {
 function grow(ta) { const fit = () => { ta.style.height = '0'; ta.style.height = Math.max(ta.scrollHeight, 30) + 'px'; B.drawYarn(); }; fit(); ta.addEventListener('input', fit); }
 const tints = (it) => TINTS.map((n) => `<button class="swatch${it.c === B.PINS[n] ? ' on' : ''}" data-act="tint" data-v="${n}" style="--c:${B.PINS[n]}" title="Colour"></button>`).join('') + '<i class="sep"></i>';
 const tint = (it, b) => { if (b.dataset.act !== 'tint') return false; change(it.id, (i) => recolour(i, (j) => { j.c = B.PINS[b.dataset.v]; })); return true; };
-const event = {
-  mend, least, format: 1, tilt: 3, def: { w: 440 }, bar: tints, act: tint,
+/** A card that stands on a day, in one of five colours. */
+class DayCard extends Card {
+  mend(it) { mend(it); }
+  least(it) { return least(it); }
+  bar(it) { return tints(it); }
+  act(it, b) { return tint(it, b); }
+}
+class EventCard extends DayCard {
+  def = { w: 440 };
   body(it) {
     const day = dayOf(it) || now, n = +day.slice(8), btn = `<i class="fold" data-do="fold" title="${it.small ? 'Show everything' : 'Minimise'}">${line(it.small ? 'M7 12h10M12 7v10' : 'M7 12h10')}</i>`;
     if (it.small) return `${btn}${isLinked(it) ? `<i class="gmark${it.gcal.gone ? ' off' : ''}" data-do="gcal" title="${markHint(it)}">${line(I.day)}</i>` : ''}<div class="sm"><div class="day"><strong>${n}</strong><i>${monthOf(day).slice(0, 3)}</i></div><div><h2>${esc(it.text)}</h2>${it.gcal?.gone ? '<small>no longer in the calendar</small>' : ''}</div></div>`;
     const link = safeLink(it.link), year = day.slice(0, 4) === now.slice(0, 4) || by(day, now) === long(day, day) ? '' : ' ' + day.slice(0, 4);
     return `${btn}<div class="ev"><div class="day"><b>${weekday(day).slice(0, 3)}</b><strong>${n}</strong><i>${monthOf(day)}${year}</i></div><div><h2>${esc(it.text)}</h2>${row('time', esc(timeWords(it)))}${row('place', esc(it.place || ''))}${row('people', esc(it.people || ''))}${
       row('link', link ? `<a href="${esc(link)}">${esc(linkWords(link))}</a>` : esc(it.link || ''))}${row('bell', REMIND[it.remind] || '')}${row('again', REPEAT[it.repeat] || (it.repeat === 'other' ? 'Repeats' : ''))}${isLinked(it) ? row('day', `<a data-do="gcal"${it.gcal.gone ? ' class="off"' : ''} title="${markHint(it)}">${mark(it)}</a>`) : ''}${it.note ? `<div class="nt">${esc(it.note)}</div>` : ''}</div></div>`;
-  },
-  tap(it, node) { const what = node.closest?.('[data-do]')?.dataset.do; if (what === 'fold') change(it.id, (i) => fold(i, !i.small)); if (what === 'gcal') openDay(it); },
-  copied: (it) => { delete it.gcal; },
-  open: (it, e) => { if (!e?.target.closest('[data-do]')) writeEvent(it); },
-  menu: (it) => [{ label: isLinked(it) ? 'Write your own notes' : 'Change it', act: () => writeEvent(it) }, { label: it.small ? 'Show everything' : 'Minimise', act: () => change(it.id, (i) => fold(i, !i.small)) }, ...(safeLink(it.link) ? [{ label: 'Open the link', act: () => window.open(it.link, '_blank', 'noopener') }] : []), ...calendar(it)],
-};
+  }
+  tap(it, node) { const what = node.closest?.('[data-do]')?.dataset.do; if (what === 'fold') change(it.id, (i) => fold(i, !i.small)); if (what === 'gcal') openDay(it); }
+  copied(it) { delete it.gcal; }
+  open(it, e) { if (!e?.target.closest('[data-do]')) writeEvent(it); }
+  menu(it) { return [{ label: isLinked(it) ? 'Write your own notes' : 'Change it', act: () => writeEvent(it) }, { label: it.small ? 'Show everything' : 'Minimise', act: () => change(it.id, (i) => fold(i, !i.small)) }, ...(safeLink(it.link) ? [{ label: 'Open the link', act: () => window.open(it.link, '_blank', 'noopener') }] : []), ...calendar(it)]; }
+}
 
 /* ---------- dates ---------- */
 const RING = '<svg viewBox="0 0 150 40" preserveAspectRatio="none" aria-hidden="true"><path d="M9 21C6 5 40 3 78 4C122 5 146 10 143 22C141 36 104 37 70 36C32 35 5 31 11 15"/></svg>';
@@ -206,14 +219,15 @@ function writeDate(it, fresh) {
   const day = node.querySelector('[name=day]'); dayField(day, it.day);
   if (fresh) day.addEventListener('picked', () => node.querySelector('[name=text]').focus());
 }
-const date = {
-  mend, least, format: 1, tilt: 3, def: { w: 226 }, bar: tints, act: tint, open: (it) => writeDate(it),
+class DateCard extends DayCard {
+  def = { w: 226 };
+  open(it) { writeDate(it); }
   body(it) {
     const day = dayOf(it) || now, year = day.slice(0, 4) === now.slice(0, 4) || Math.abs(Date.parse(day) - Date.parse(now)) < 183 * 864e5 ? '' : `<small>${day.slice(0, 4)}</small>`;
     return `<div class="dt"><div class="mo"><i></i><i></i>${monthOf(day)}${year}</div><strong>${+day.slice(8)}</strong>${it.text ? `<h2>${esc(it.text)}</h2>` : ''}${it.count === false ? '' : `<div class="cd">${countdown(day, now)}${RING}</div>`}</div>`;
-  },
-  menu: (it) => [{ label: 'Change the day', act: () => askDay(it, '.mo', false) }, { label: it.text ? 'Change the words' : 'Write something on it', act: () => writeDate(it) }, { label: 'Count the days', on: it.count !== false, act: () => change(it.id, (i) => { if (i.count === false) delete i.count; else i.count = false; }) }],
-};
+  }
+  menu(it) { return [{ label: 'Change the day', act: () => askDay(it, '.mo', false) }, { label: it.text ? 'Change the words' : 'Write something on it', act: () => writeDate(it) }, { label: 'Count the days', on: it.count !== false, act: () => change(it.id, (i) => { if (i.count === false) delete i.count; else i.count = false; }) }]; }
+}
 
 /* ---------- out to a calendar ---------- */
 const calendar = (it) => (isLinked(it) ? [null, { label: 'Open in Google Calendar', act: () => openDay(it) }, { label: 'Make it my own card', act: () => change(it.id, (i) => { i.gcal = null; if (i.repeat === 'other') delete i.repeat; }) }] : !isDay(it.day) ? [] : [null, { label: 'Add to Google Calendar', act: () => { sent.at = Date.now(); if (it.gcal === null) B.amend((i) => i.id === it.id, (i) => { if (i.gcal === null) delete i.gcal; }); window.open(googleUrl(it), '_blank', 'noopener'); } },
@@ -237,7 +251,7 @@ const KINDS = [
 
 export function initCards(board) {
   const more = []; // what else a right-click on Title card offers
-  B = board; Object.assign(board.types, { task, event, date });
+  B = board; Object.assign(board.types, { task: new Todo(), event: new EventCard(), date: new DateCard() });
   board.addMenu('card', () => [...KINDS, ...more.flatMap((fn) => fn())]);
   board.onReset(closeMonth);
   // Papers that say "tomorrow" or "12 days left" have to be right after midnight too.

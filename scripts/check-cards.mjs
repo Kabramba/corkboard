@@ -44,7 +44,7 @@ const shot = async (a, n) => process.env.SHOTS && (await sleep(500), 1) && a.sho
     await a.press('[data-act=cfont][data-v=mono]'); S = await a.S(); ok('Mono', of(S, 'file')[0].font === 'mono' && (await a.js('return !!document.querySelector(".cname.f-mono")')));
     await a.press('[data-act=cnote]'); await a.type('x'.repeat(60)); await a.key('Enter', { text: '\r' }); S = await a.S(); ok('a note stops at 40 letters', of(S, 'file')[0].note?.length === 40, of(S, 'file')[0].note);
     await a.right(`[data-id="${d.id}"] .chip`); ok('no code reel for a Word file', !(await a.menu('code reel')) && (await a.menu('Keep a copy'))); await a.key('Escape'); ok('Escape closes the menu', !(await a.menu('Open')));
-    await a.right(`[data-id="${d.id}"] .chip`); await a.choose('Change the name'); await a.key('a', { mods: 2 }); await a.type('My thesis'); await a.key('Enter', { text: '\r' }); S = await a.S(); ok('it can be called something else', of(S, 'file')[0].text === 'My thesis' && of(S, 'file')[0].to === '~/uni/Thesis draft.docx');
+    await a.right(`[data-id="${d.id}"] .chip`); await a.choose('Change the words'); await a.key('a', { mods: 2 }); await a.type('My thesis'); await a.key('Enter', { text: '\r' }); S = await a.S(); ok('it can be called something else', of(S, 'file')[0].text === 'My thesis' && of(S, 'file')[0].to === '~/uni/Thesis draft.docx');
     await a.right(`[data-id="${d.id}"] .chip`); await a.choose('Keep a copy'); S = await a.S(); ok('a copy in the board folder', of(S, 'file')[0].to === 'files/Thesis draft.docx' && fs.existsSync(path.join(a.vault, 'files', 'Thesis draft.docx')));
     await drop(a, [m], 300, 420); S = await a.S(); const f = of(S, 'file')[1]; ok('a code file is a chiplet too', f?.text === 'fit_drift.m');
     await a.right(`[data-id="${f.id}"] .chip`); await a.choose('Extract into a code reel'); await sleep(300); S = await a.S(); const [c] = of(S, 'code');
@@ -89,7 +89,7 @@ await part('to-dos', { items: [base({ id: 'l', type: 'task', x: 700, y: 500, w: 
   await a.behind('chiplet', 'To-do'); await a.type('Book the lab'); await enter(a); let S = await a.S(), t = of(S, 'task')[1];
   ok('type, Enter, there it is', t?.text === 'Book the lab' && t.state === 'todo' && !t.day, of(S, 'task')); const q = `[data-id="${t.id}"]`;
   await a.press(q + ' .box'); S = await a.S(); ok('a click on the box: done', of(S, 'task')[1].state === 'done' && of(S, 'task')[1].f[0].c === 3, of(S, 'task')[1]);
-  await a.press(q + ' .state'); await a.press(q + ' .state'); S = await a.S(); ok('a click on the state goes round', of(S, 'task')[1].state === 'doing' && (await a.js('return document.querySelector("#itembar .on").textContent')) === 'Doing');
+  await a.press(q + ' .state'); await a.press(q + ' .state'); S = await a.S(); ok('a click on the state goes round', of(S, 'task')[1].state === 'doing' && (await a.js(`return document.querySelector('${q} .state').textContent`)) === 'doing');
   await a.press('#itembar [data-act=day]'); await sleep(150); ok('the month sheet', await a.js('return !!document.querySelector(".month .on, .month .now")')); await shot(a, 'month');
   await a.type('soon'); await enter(a); ok('words that are no day are not taken', await a.js('return !!document.querySelector(".mtype.bad")'));
   await a.key('a', { mods: 2 }); await a.type('tomorrow'); await enter(a); S = await a.S(); ok('a day by typing', of(S, 'task')[1].day === D.addDays(T, 1) && (await a.js(`return document.querySelector('${q} .tday').textContent`)) === 'tomorrow');
@@ -258,7 +258,7 @@ await part('ends', { items: [base({ id: 'ev', type: 'event', x: 300, y: 80, w: 4
     fs.rmSync(N.h, { recursive: true, force: true });
   }
   await part('two board cards', { items: [base({ id: 'b1', type: 'board', x: 100, y: 100, w: 700, text: 'One', named: 'board' }), base({ id: 'b2', type: 'board', x: 100, y: 400, w: 700, text: 'Two', named: 'board' })] }, async (a) => {
-    ok('only one stays, the other becomes a title card', (await a.js('return document.querySelectorAll(".item.board").length + " " + document.querySelector("[data-id=b2]").className')).startsWith('1 item card') && (await title(a)) === 'One');
+    ok('only one stays, the other becomes a title card', (await a.js('return document.querySelectorAll(".item.board").length + " " + document.querySelector("[data-id=b2]").classList.contains("card")')) === '1 true' && (await title(a)) === 'One');
   });
 }
 
@@ -331,6 +331,30 @@ await part('ends', { items: [base({ id: 'ev', type: 'event', x: 300, y: 80, w: 4
   }
   site.close(); fs.rmSync(H.h, { recursive: true, force: true });
 }
+
+/* ---------- the families: what kinds share, and what the newest ones can do ---------- */
+await part('chiplets are one family', { items: [base({ id: 'c', type: 'chiplet', x: 200, y: 300, w: 240, text: 'Plan', font: 'plain', f: [pin('p', 0, .95, .2)] }), base({ id: 't', type: 'task', x: 700, y: 300, w: 230, text: 'Do it', state: 'todo', f: [pin('q', 4, .95, .2)] }), base({ id: 'l', type: 'timeline', x: 200, y: 560, w: 700, show: 'all', f: [pin('o', 5, .03, .17)] }), base({ id: 'odd', type: 'chiplet', x: 700, y: 180, w: 240, text: 'Odd', icon: 'data:text/html;base64,AAAA', link: 'javascript:alert(1)', c: 'url(x)' })] }, async (a) => {
+  const get = async (id) => (await a.S()).items.find((i) => i.id === id), inks = () => a.js('return [...document.querySelectorAll("#itembar [data-act=col]")].map((b) => b.dataset.v).join()'), pick = async (sel) => { const r = await a.el(sel); await a.click(r.x + r.w * .6, r.y + 12); await sleep(150); };
+  await pick('[data-id=c]'); const all = await inks(); await a.press('#itembar [data-act=col][data-v="#dbecfc"]'); ok('a plain chiplet in another colour', (await get('c')).c === '#dbecfc');
+  await a.press('[data-act=cicon]'); await a.until('document.querySelector(".icons")'); await a.type('rocket'); await enter(a); ok('an icon, found by its name', (await get('c')).icon === 'symbol:rocket' && await a.js('return !!document.querySelector("[data-id=c] .cicon svg")'));
+  await a.right('[data-id=c]'); await a.choose('Another icon'); await a.type('👩‍🔬'); await enter(a); ok('an emoji made of several signs stays whole', (await get('c')).icon === 'emoji:👩‍🔬');
+  await pick('[data-id=t]'); const t = await inks(); await pick('[data-id=l]'); ok('to-dos and timelines have the same colours', all.split(',').length === 6 && t === all && (await inks()) === all, [all, t]);
+  await a.press('#itembar [data-act=col][data-v="#dcf2d4"]'); ok('and a timeline takes one', (await get('l')).c === '#dcf2d4');
+  const odd = await get('odd'); ok('what is no icon, no link and no colour is not used', !odd.icon && !odd.link && !/url/.test(await a.js('return document.querySelector("[data-id=odd]").style.getPropertyValue("--c")')), odd);
+  await a.behind('chiplet', 'Web link'); await sleep(200); await a.type('example.org/a/b?c=1'); await enter(a); const w = (await a.S()).items.at(-1); ok('a web link is called after its site', w.link === 'https://example.org/a/b?c=1' && w.text === 'example.org' && await a.js(`return !!document.querySelector('[data-id="${w.id}"] .cicon')`), w);
+  await a.right(`[data-id="${w.id}"]`); await a.choose('A double-click opens'); await a.choose('Nothing'); ok('and can be let go of', !(await get(w.id)).link);
+});
+await part('code reels and minis', { items: [base({ id: 'r', type: 'code', x: 200, y: 160, w: 520, fs: 13, font: 'mono', lang: 'python', text: 'def f(x):\n    return x', f: [pin('p')] }), base({ id: 'm', type: 'mini', x: 900, y: 300, w: 112, fs: 14, font: 'hand', c: '#ffb3c7', text: 'one' })] }, async (a) => {
+  const get = async (id) => (await a.S()).items.find((i) => i.id === id); let r = await a.el('[data-id=r] .lns');
+  ok('lines have numbers and colours', await a.js('return document.querySelectorAll("[data-id=r] .ln").length === 2 && !!document.querySelector("[data-id=r] .flow")'));
+  await a.click(r.cx, r.cy, 2); await sleep(200); await enter(a); await a.type('def g():'); await enter(a); await a.type('pass'); await sleep(150);
+  const fit = await a.js('const t = document.querySelector(".reel textarea"), l = document.querySelector(".typing .lns"), a = getComputedStyle(t), b = getComputedStyle(l.querySelector("span")); return [t.scrollHeight - l.offsetHeight, a.fontSize === b.fontSize && a.lineHeight === b.lineHeight && a.fontFamily === b.fontFamily && a.whiteSpace === b.whiteSpace]');
+  ok('what is written lies exactly over the colours', Math.abs(fit[0]) <= 1 && fit[1], fit); await a.key('Escape'); const code = (await get('r')).text; ok('indents look after themselves', code === 'def f(x):\n    return x\n    def g():\n        pass', code);
+  await a.press('#itembar [data-v=khaki]'); ok('Khaki', (await get('r')).theme === 'khaki' && await a.js('return !!document.querySelector("[data-id=r].reel-khaki")'));
+  r = await a.el('[data-id=m]'); await a.click(r.cx, r.cy); await sleep(150); const h = await a.el('[data-id=m] .resize'); await a.dragTo([h.cx, h.cy], [h.cx + 120, h.cy - 90]); let m = await get('m'); ok('a mini becomes a strip', m.w > 200 && m.h < 40 && m.fs === 14 && await a.js('return !!document.querySelector("[data-id=m].strip")'), m);
+  r = await a.el('[data-id=m]'); await a.click(r.cx, r.cy, 2); await sleep(150); await a.type('one line that is a good deal longer than it was before'); await a.key('Escape'); const e = await a.el('[data-id=m]'); m = await get('m'); ok('and stays one line, however long', e.h < 42 && m.w > 260, [e.h, m.w]);
+  r = await a.el('[data-id=m]'); await a.click(r.cx, r.cy); await sleep(150); await a.press('#itembar [data-act=shape]'); m = await get('m'); ok('and square again', !m.h);
+});
 
 console.log(`\n${n - bad} of ${n} ok`);
 process.exit(bad ? 1 : 0);

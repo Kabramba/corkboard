@@ -84,14 +84,18 @@ try {
   console.log('butter paper');
   await a.js('document.querySelector("#zoom").click()'); await sleep(300);
   r = await a.el('.item.drawing'); await a.dragTo([r.cx, r.cy + 90], [r.cx - 330, r.cy + 90 + 300]); await a.click(1500, 760); await sleep(700); // out of the photo's way
-  let ph = await a.el('[data-id=ph]');
+  let ph = await a.el('[data-id=ph]'); const start = ph;
   await a.behind('diagram', 'Butter paper'); await a.dragTo([ph.x - 30, ph.y - 25], [ph.x + ph.w + 30, ph.y + ph.h + 25], 16);
-  check('dragging rolls out a sheet and opens it', await opened()); r = await a.el('.item.open');
-  check('as big as it was dragged', Math.abs(r.w - ph.w - 60) < 3 && Math.abs(r.h - ph.h - 50) < 3, `${r.w} x ${r.h}`);
-  check('with just the basic tools on the bottom bar', (await a.js('return [...document.querySelectorAll("#dock button")].map((b) => b.textContent).join()')) === 'Select,Box,Diamond,Circle,Arrow,Line,Pencil,Text,Eraser,Colour,Done' && !(await a.js('return !!document.querySelector(".room")')));
-  await a.press('[data-add=colour]'); await sleep(150); await a.press('#colours [data-k=stroke][data-v="#e03131"]'); await a.key('Escape'); check('Esc closes the colours first', (await a.js('return document.querySelector("#colours").hidden')) && (await mode()) === 'drawing');
-  await a.press('[data-add=pencil]'); await a.dragTo([ph.x + 100, ph.y + 100], [ph.x + 380, ph.y + 250], 24); await sleep(300); await shot('9-tracing');
-  await a.press('[data-add=done]'); await closed(); await sleep(400); await shot('10-traced');
+  check('dragging rolls out a sheet and opens it', await opened()); await sleep(500); r = await a.el('.item.open'); ph = await a.el('[data-id=ph]'); const k = ph.w / start.w;
+  check('as big as it was dragged', Math.abs(r.w - (start.w + 60) * k) < 4 && Math.abs(r.h - (start.h + 50) * k) < 4, `${r.w} x ${r.h}, ${k.toFixed(2)} times`);
+  check('the whole editor, with the board showing through', await a.js('const e = document.querySelector(".room.over"); return !!e && getComputedStyle(document.querySelector("#viewport")).visibility === "visible"'));
+  check('three pens and no pictures', await a.js('return !document.querySelector(".room [data-testid=toolbar-image]") && !document.querySelector(".room .color-picker__top-picks")'));
+  await a.key('p'); await sleep(150); check('Black, Red and Blue', (await a.js('return [...new Set([...document.querySelectorAll(".room-pens button")].map((b) => b.dataset.pen))].filter((n) => n !== "None").join()')) === 'Black,Red,Blue');
+  await a.press('[data-pen=Red]'); const on = (u, v) => [ph.x + ph.w * u, ph.y + ph.h * v]; await a.dragTo(on(.25, .25), on(.75, .7), 24); await sleep(300); await shot('9-tracing');
+  await a.key('r'); const w0 = await a.el('[data-id=ph]'); await a.dragTo([r.x + r.w + 40, r.cy], [r.x + r.w + 90, r.cy + 20], 6); await sleep(200); const w1 = await a.el('[data-id=ph]');
+  check('a press beside the sheet moves everything along', Math.abs(w1.x - w0.x - 50) < 2 && Math.abs(w1.y - w0.y - 20) < 2, `${w1.x - w0.x}, ${w1.y - w0.y}`);
+  await a.press('[data-add=done]'); await closed(); await sleep(900); await shot('10-traced');
+  { const t = drawing(1), e = scene(t).elements, o = a.papers().find((i) => i.id === 'ph'), z = t.w / t.rect[2], x = t.x + (e[0].x - t.rect[0]) * z, back = await a.el('[data-id=ph]'); check('one red line, exactly where it was drawn', e.length === 1 && e[0].strokeColor === '#e03131' && Math.abs(x - o.x - o.w * .25) < 4, `${x} and ${o.x + o.w * .25}`); check('and the board is back where it was', Math.abs(back.x - start.x) < 1 && Math.abs(back.w - start.w) < 1); }
   const b0 = await a.el('.on-butter'); ph = await a.el('[data-id=ph]');
   await a.click(b0.cx, b0.cy); await sleep(200); check('butter paper has no way to turn it', (await a.js('return getComputedStyle(document.querySelector(".on-butter .rotate")).display')) === 'none');
   await a.press('[data-act=lift]'); await sleep(300); await shot('11-lifted'); check('Lift shows what is underneath', await a.js('return !!document.querySelector(".on-butter.peek")'));
@@ -110,10 +114,10 @@ try {
   await a.click(b2.cx, b2.cy); const h = await a.el('.on-butter .resize'), s0 = drawing(1); await a.dragTo([h.cx, h.cy], [h.cx + 100, h.cy - 120]); await sleep(1800);
   const s1 = drawing(1); check('a new size keeps the scale of the tracing', Math.abs(s1.w / s1.rect[2] - s0.w / s0.rect[2]) < 1e-3 && s1.w > s0.w + 80 && s1.rect[3] < s0.rect[3] - 80 && !s1.stale, `${s0.w} -> ${s1.w}`);
   await a.click(1500, 760); await sleep(300); await shot('12-resized');
-  await a.behind('diagram', 'Butter paper'); await a.click(500, 420); check('a click rolls out a standard sheet', await opened()); r = await a.el('.item.open');
+  await a.behind('diagram', 'Butter paper'); await a.click(500, 420); check('a click rolls out a standard sheet', await opened()); await sleep(500); r = await a.el('.item.open');
 
   console.log('leaving in the middle');
-  await a.press('[data-add=circle]'); await a.dragTo([r.x + 50, r.y + 50], [r.x + 200, r.y + 150]); await sleep(150);
+  await a.key('o'); await a.dragTo([r.x + 50, r.y + 50], [r.x + 200, r.y + 150]); await sleep(150);
   a.quit();
   for (let i = 0; i < 60 && a.child.exitCode === null; i++) await sleep(100);
   check('quitting ends the app', a.child.exitCode !== null);

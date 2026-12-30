@@ -18,3 +18,5 @@ export function freeze(on) { frozen = on; document.body.inert = on; }
 export const isFrozen = () => frozen;
 /** Text that goes into the page as text. */
 export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+/** A colour from a board's file, or nothing: it could also be the address of a picture. */
+export const colour = (c) => (typeof c === 'string' && /^#[0-9a-f]{3,8}$/i.test(c) ? c : '');

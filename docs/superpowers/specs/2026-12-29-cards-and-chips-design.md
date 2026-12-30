@@ -236,3 +236,19 @@ The owner tried 2.1.0-beta.1 and asked for these changes:
 - **To-dos** come in six paper colours (`c`). Tick, state, pin and thread keep the colours of the state. The state is changed on the chiplet itself or by right-click, no longer from the bar above it.
 - **No card can be made so narrow that a word or a month on it breaks** (`least` in `src/cards.js`); squashed ones are widened when a board is opened.
 - **Touchpads on Wayland:** the app itself switches on `WaylandUnscaledTouchpadScrolling`, so it no longer depends on the launcher.
+
+## Five families (30 December 2026)
+
+After the second try the owner named what a board is made of: **sticky notes, title cards, paper, chiplets, diagrams**, families that share their paper, colours and behaviour, with more kinds to come. Chiplets have an icon, a name, a note and a double-click, and the same colours; code reels are a code page in Gray and Khaki; a mini can be a strip; butter paper opens the whole editor with three pens and a sheet that ends.
+
+**Ways to build it**
+
+| | How | Verdict |
+|---|---|---|
+| **1** | **One class per kind, one object of each, items stay plain data** | **Chosen**: behaviour is inherited in one place, and undo, saving and sharing stay as they were |
+| 2 | Every item is an object of its class | Each undo and each save would have to take them apart and build them again |
+| 3 | Plain tables of functions that copy from each other, as before | What a kind does not say itself is nowhere to be seen; that is how colours ended up on to-dos only |
+
+For butter paper: its own small editor was taken out, and the drawing room got a see-through mode. One editor to look after instead of two.
+
+What it became is described in `docs/ARCHITECTURE.md`, `docs/FEATURES.md` and `docs/DESIGN.md`. From here on those are kept up to date; this file is the record of how it was decided.

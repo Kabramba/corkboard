@@ -1,23 +1,27 @@
 /* Chiplets and cards: paper, somewhere between Excalidraw and the real thing. The looks were chosen by the owner, see docs/superpowers/specs/2026-12-29-cards-and-chips-design.md */
-:is(.file, .folder, .chiplet, .task, .timeline) > .paper > .content { padding: 0; min-height: 0; font: 400 15px/1.25 var(--hand); text-align: left; }
-.chip { position: relative; display: flex; align-items: center; gap: 13px; height: 74px; padding: 0 20px 0 14px; }
+/* The chiplet family: one paper, one white rim, one set of colours (TINTS in families/chiplet.js). --rim is how much of a sticker a kind is. */
+.of-chiplet { --rim: 2.5px; }
+.of-chiplet > .paper { background: var(--c, #fff6e3); border: var(--rim) solid #fff; border-radius: 20px; }
+.of-chiplet > .paper > .content { margin: calc(-1 * var(--rim)); padding: 0; min-height: 0; font: 400 15px/1.25 var(--hand); text-align: left; }
+.of-chiplet.selected::before { border-radius: 24px; }
+.task { --rim: 5px; } .timeline { --rim: 4px; }
+.folder { --rim: 0px; } .folder > .paper { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), inset 0 -2px 0 rgba(120, 85, 45, .2); }
+
+/* icon, name, note */
+.chip { position: relative; display: flex; align-items: center; gap: 13px; min-height: 58px; padding: 8px 42px 8px 21px; }
+.with-icon .chip { height: 74px; padding: 0 20px 0 14px; } .with-icon .chip:has(.filling, .filling input) { height: auto; min-height: 74px; }
 .chip > div { min-width: 0; flex: 1; }
 .ci { flex: none; } .ci text { font: 700 11.5px var(--mono); letter-spacing: -.02em; }
+.cicon { flex: none; display: grid; place-items: center; width: 56px; height: 58px; font-style: normal; }
+.cicon svg { width: 46px; height: 46px; fill: none; stroke: #6a5746; stroke-width: 1.45; stroke-linecap: round; stroke-linejoin: round; }
+.cicon span { font: 38px/1 "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif; } .item .cicon img { width: 50px; height: 50px; object-fit: contain; }
 .cname, .cnote { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cname { font-size: 17.5px; line-height: 1.3; } .cname.f-mono { font-size: 16px; }
-.cnote { font: 15px/1.35 var(--hand); color: #7d7164; }
+.cnote { font: 15px/1.35 var(--hand); color: color-mix(in oklab, #7d7164 88%, #000); }
 .cnote:empty { display: none; }
 .ccopy { position: absolute; right: 13px; bottom: 7px; font: 11.5px var(--hand); color: #a5927c; }
-
-/* files: between cut paper and sticker */
-:is(.file, .chiplet) > .paper { background: #fdf7e8; border: 2.5px solid #fff; border-radius: 19px; }
-:is(.file, .chiplet) .chip { margin: -2.5px; }
-.chiplet .chip { height: auto; min-height: 58px; padding: 8px 42px 8px 21px; } .chiplet .filling { padding: 3px 0; } .chiplet .filling .cnote { display: block; margin-top: 4px; font-style: normal; } .chiplet .filling > * { overflow: visible; }
-/* folders: cut paper */
-.folder > .paper { background: #fbf7ec; border-radius: 18px; box-shadow: inset 0 1px 0 #fff, inset 0 -2px 0 rgba(120, 85, 45, .2); }
-:is(.file, .folder).gone > .paper { opacity: .62; }
-:is(.file, .folder).gone .cname { text-decoration: line-through; text-decoration-color: #c9493b; }
-:is(.file, .folder, .chiplet, .task, .timeline).selected::before { border-radius: 24px; }
+.chip .filling { padding: 5px 0; } .chip .filling > * { overflow: visible; } .chip .filling > * + * { margin-top: 4px; }
+.gone > .paper { opacity: .62; } .gone .cname { text-decoration: line-through; text-decoration-color: #c9493b; }
 
 /* writing on a paper */
 input.line { width: 100%; padding: 0; border: 0; outline: 0; background: none; font: inherit; color: inherit; letter-spacing: inherit; text-align: inherit; user-select: text; box-shadow: 0 1.5px 0 #c9a36a; }
@@ -26,8 +30,7 @@ input.line::placeholder { color: #a5927c; opacity: 1; font-weight: 400; }
 .filling textarea.line { display: block; width: 100%; min-height: 0; padding: 0; border: 0; outline: 0; resize: none; background: none; font: inherit; line-height: 1.35; color: inherit; user-select: text; box-shadow: 0 1.5px 0 #c9a36a; }
 .filling { cursor: default; }
 
-/* to-dos: a sticker */
-.task > .paper { background: var(--c, #fff6e3); border: 5px solid #fff; border-radius: 21px; }
+/* to-dos */
 .todo { display: flex; align-items: flex-start; gap: 16px; min-height: 64px; padding: 12px 22px 8px 13px; }
 .todo > div { flex: 1; min-width: 0; }
 .todo i { font-style: normal; }
@@ -87,9 +90,8 @@ input.line::placeholder { color: #a5927c; opacity: 1; font-weight: 400; }
 .month footer { display: flex; gap: 4px; margin-top: 7px; } .month footer button { flex: 1; padding: 6px 4px; border-radius: 10px; font-size: 12.5px; }
 .mtype { width: 100%; margin-bottom: 9px; padding: 7px 11px; border: 0; outline: 0; border-radius: 11px; background: rgba(255, 240, 218, .12); color: inherit; font: 13.5px var(--sans); user-select: text; } .mtype::placeholder { color: inherit; opacity: .55; } .mtype.bad { box-shadow: inset 0 0 0 1.5px #ff9a8c; }
 
-/* the timeline: between a sticker and pencil */
-.timeline > .paper { background: #fef8ea; border: 4px solid #fff; border-radius: 21px; }
-.timeline > .paper > .content { position: relative; margin: -4px; line-height: 1; }
+/* the timeline: drawn on it with a pencil */
+.timeline > .paper > .content { position: relative; line-height: 1; }
 .timeline > .paper svg { display: block; }
 .timeline [data-point] { cursor: ew-resize; } .timeline g[data-point] > :not(title) { pointer-events: all; }
 .pin.point { margin: -9px; }
@@ -123,3 +125,11 @@ body.timing, body.timing * { cursor: ew-resize !important; }
 .gpick footer { flex: none; display: flex; align-items: center; gap: 8px; margin-top: 6px; padding: 7px 4px 0 12px; border-top: 1px solid rgba(255, 240, 218, .13); } .gpick footer small { flex: 1; } .gpick footer button { padding: 6px 10px; border-radius: 10px; font-size: 12.5px; } .gpick footer button:hover { background: rgba(255, 240, 218, .14); }
 .cals ol { margin: 12px 0 10px; padding-left: 20px; font-size: 14px; line-height: 1.5; } .cals li { margin-bottom: 4px; } .cals ol a { color: var(--accent); cursor: pointer; text-decoration: underline; }
 .cals .calin { margin-bottom: 8px; } .calsay { min-height: 1.4em; margin: 2px 0; font-size: 13.5px; } .calsay.bad { color: #b63d30; } .cals .warn { background: #c9493b; color: #fff; } .cals .opt { cursor: default; }
+
+/* the sheet an icon is chosen from */
+.glassmenu.icons { width: 318px; padding: 11px 9px 8px; overflow: hidden; display: flex; flex-direction: column; } .icons .mtype { margin: 0 2px 4px; width: calc(100% - 4px); flex: none; }
+.igrid { height: 292px; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: rgba(255, 240, 218, .28) transparent; } .igrid p { margin: 18px 12px; opacity: .7; }
+.igrid > div { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 1px; padding: 0 3px; }
+.igrid button { display: grid; place-items: center; height: 35px; border-radius: 10px; outline: none; } .igrid button:is(:hover, :focus) { background: rgba(255, 240, 218, .14); } .igrid .on { box-shadow: inset 0 0 0 1.5px rgba(255, 240, 218, .6); }
+.igrid svg { width: 23px; height: 23px; fill: none; stroke: #f3ece2; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; } .igrid span { font: 21px/1 "Noto Color Emoji", "Segoe UI Emoji", sans-serif; }
+.icons footer { display: flex; gap: 4px; margin-top: 6px; padding-top: 7px; border-top: 1px solid rgba(255, 240, 218, .13); } .icons footer button { flex: 1; padding: 6px 4px; border-radius: 10px; font-size: 12.5px; }

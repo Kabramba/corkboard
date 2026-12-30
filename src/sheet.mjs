@@ -10,6 +10,11 @@ export function toStudio(V, it) {
   const k = scaleOf(it), zoom = V.s * k;
   return { scrollX: (V.x + V.s * it.x) / zoom - it.rect[0], scrollY: (V.y + V.s * it.y) / zoom - it.rect[1], zoom };
 }
+/** The other way round: where the board has to be when it is the drawing that moves. */
+export function toBoard(c, it) {
+  const s = c.zoom / scaleOf(it);
+  return { s, x: (c.scrollX + it.rect[0]) * c.zoom - s * it.x, y: (c.scrollY + it.rect[1]) * c.zoom - s * it.y };
+}
 /** Screen point -> drawing point, for the same view. */
 export const toDrawing = (V, it, px, py) => { const c = toStudio(V, it); return [px / c.zoom - c.scrollX, py / c.zoom - c.scrollY]; };
 

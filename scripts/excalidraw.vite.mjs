@@ -1,7 +1,5 @@
-// Build settings for the drawing editor, and the build of its test page.
-//   npx vite build --config scripts/studio-check.vite.mjs --outDir <folder>
+// Build settings for the drawing editor.
 // vite.config.mjs needs `plugins: [excalidraw()]` from here for the app itself.
-import { defineConfig } from 'vite';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -47,9 +45,3 @@ export function excalidraw({ cjk = false } = {}) {
     },
   };
 }
-
-export default defineConfig({
-  root: path.join(ROOT, 'scripts'), base: './', plugins: [excalidraw()], logLevel: 'warn',
-  build: { target: 'esnext', emptyOutDir: true, reportCompressedSize: false, chunkSizeWarningLimit: 1e6,
-    rollupOptions: { input: path.join(ROOT, 'scripts/studio-check.html') } },
-});

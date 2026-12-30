@@ -1,9 +1,8 @@
 // File and folder chiplets: they say that something exists, take pins and threads, and open it on a double-click.
 import { kindOf, extOf, title } from './kinds.mjs';
 import { chipIcon, folderIcon } from './chip-icons.mjs';
-import { esc } from './mode.js';
+import { Chiplet, NOTE_MAX } from './families/chiplet.js';
 
-export const NOTE_MAX = 40;
 const links = window.desk?.links;
 /** Asks the app about a link. What went wrong comes back in words; `undefined` means it was said already. */
 async function ask(name, ...args) {
@@ -13,14 +12,6 @@ async function ask(name, ...args) {
 }
 let say = () => {}, B;
 
-const pen = document.createElement('canvas').getContext('2d');
-export const wide = (text, font) => { pen.font = font; return pen.measureText(text).width; };
-/** Makes a chiplet as wide as what is written on it. */
-function fit(it) {
-  const name = wide(it.text, it.font === 'mono' ? '700 16px "JetBrains Mono"' : '700 17.5px "Courier Prime"'), note = wide(it.note || '', '15px Excalifont');
-  const [min, beside] = it.type === 'chiplet' ? [130, 66] : [170, 108];
-  it.w = Math.round(Math.min(440, Math.max(min, beside + Math.max(name, note))));
-}
 const isChip = (it) => it?.type === 'file' || it?.type === 'folder';
 
 /* ---------- is it still there? ---------- */
@@ -62,14 +53,9 @@ async function tell(id) {
 /* ---------- on the board ---------- */
 function add(link, pos, more) {
   const it = { text: link.name, to: link.to, font: 'plain', ...(link.dir ? { project: !!link.project } : {}), ...more };
-  fit(it); state.set(link.to, 'ok');
+  linked.fit(it); state.set(link.to, 'ok');
   return B.addItem(link.dir ? 'folder' : 'file', { ...it, f: [{ id: B.uid(), k: 'pin', x: .955, y: .2, c: (Math.random() * 4) | 0 }] }, pos);
 }
-const change = (it, fn) => { fn(it); fit(it); B.refresh(it); B.commit(); };
-const write = {
-  name: (it) => B.fillLine(it, B.els.get(it.id).querySelector('.cname'), { value: it.text, max: 200, hint: 'Name' }, (now, v) => { if (v) now.text = v; fit(now); }),
-  note: (it) => B.fillLine(it, B.els.get(it.id).querySelector('.cnote'), { value: it.note, max: NOTE_MAX, hint: `Up to ${NOTE_MAX} letters` }, (now, v) => { if (v) now.note = v; else delete now.note; fit(now); }),
-};
 async function reel(it) {
   const { id, to } = it, r = await ask('code', to), now = B.byId(id); if (!r || !now) return;
   if (r.error !== undefined) { if (r.error) say(r.error); return; }
@@ -86,7 +72,7 @@ async function toChip(it) {
 async function find(it) {
   const others = B.S().items.filter((o) => isChip(o) && state.get(o.to) === 'gone').map((o) => o.to), moved = (await ask('find', it.to, others, it.type === 'folder')) || {};
   let n = 0;
-  for (const o of B.S().items) if (isChip(o) && moved[o.to]) { if (o.text === title(o.to)) o.text = title(moved[o.to]); o.to = moved[o.to]; state.set(o.to, 'ok'); fit(o); B.renderItem(o); n++; }
+  for (const o of B.S().items) if (isChip(o) && moved[o.to]) { if (o.text === title(o.to)) o.text = title(moved[o.to]); o.to = moved[o.to]; state.set(o.to, 'ok'); linked.fit(o); B.renderItem(o); n++; }
   if (n) { B.drawYarn(); B.commit(); if (n > 1) say(`Found ${n} that had moved together.`); }
 }
 function menu(it) {
@@ -97,47 +83,34 @@ function menu(it) {
     ...(dir && !it.project ? [] : [{ label: 'Open with', sub: () => programs(it) }]),
     { label: 'Show in its folder', act: () => ask('reveal', it.to) }, null,
     ...(k.lang && !dir ? [{ label: 'Extract into a code reel', act: () => reel(it) }] : []),
-    ...(dir ? [{ label: it.project ? 'Make it a plain folder' : 'Make it a project', act: () => change(it, (i) => { i.project = !i.project; }) }]
-      : it.copy ? [] : [{ label: 'Keep a copy in the board', act: async () => { const { id } = it, to = await ask('keep', it.to), now = B.byId(id); if (to && now) { state.set(to, 'ok'); change(now, (i) => { i.to = to; i.copy = true; }); } } }]),
-    null, { label: 'Change the name', act: () => write.name(it) }, { label: it.note ? 'Change the note' : 'Write a note', act: () => write.note(it) },
+    ...(dir ? [{ label: it.project ? 'Make it a plain folder' : 'Make it a project', act: () => linked.change(it, (i) => { i.project = !i.project; }) }]
+      : it.copy ? [] : [{ label: 'Keep a copy in the board', act: async () => { const { id } = it, to = await ask('keep', it.to), now = B.byId(id); if (to && now) { state.set(to, 'ok'); linked.change(now, (i) => { i.to = to; i.copy = true; }); } } }]),
+    null, { label: 'Change the words', act: () => linked.write(it) }, ...linked.iconMenu(it),
   ];
 }
-const type = {
-  mend(it) { // what was read from a file may be anything
-    if (it.type !== 'chiplet' && typeof it.to !== 'string') it.to = '';
-    if (typeof it.text !== 'string' || !it.text) it.text = title(it.to || '') || (it.type === 'chiplet' ? 'Chiplet' : 'File');
-    if ('note' in it && typeof it.note !== 'string') { if (Number.isFinite(it.note)) it.note = String(it.note); else delete it.note; }
-  },
-  format: 1, tilt: 3, menu, open: (it) => open(it), least: () => 170,
-  body: (it) => `<div class="chip">${it.type === 'folder' ? folderIcon(it.project) : chipIcon(kindOf(it.to || it.text))}<div><b class="cname f-${it.font === 'mono' ? 'mono' : 'plain'}">${esc(it.text)}</b><span class="cnote">${esc((it.note || '').slice(0, NOTE_MAX))}</span></div>${it.copy ? '<i class="ccopy">copy</i>' : ''}</div>`,
-  bar: (it) => ['plain', 'mono'].map((f) => `<button data-act="cfont" data-v="${f}" class="f-${f}${(it.font === 'mono') === (f === 'mono') ? ' on' : ''}">${f === 'mono' ? 'Mono' : 'Plain'}</button>`).join('') + '<i class="sep"></i><button data-act="cnote">Note</button><i class="sep"></i>',
-  act(it, b) {
-    if (b.dataset.act === 'cfont') { change(it, (i) => { i.font = b.dataset.v; }); B.select(it.id); return true; }
-    if (b.dataset.act === 'cnote') { write.note(it); return true; }
-    return false;
-  },
-  drawn(el, it) { el.classList.toggle('gone', state.get(it.to) === 'gone'); el.title = it.to || ''; },
-};
-
-/* ---------- a plain one ---------- */
-/** Only a name and a note, and nothing behind it. */
-function writePlain(it, fresh) {
-  const row = (cls, name, value, max, hint) => `<${cls}><input class="line" name="${name}" value="${esc(value || '')}" maxlength="${max}" placeholder="${hint}" spellcheck="false"></${cls[0]}>`;
-  B.fill(it, B.els.get(it.id).querySelector('.chip > div'), row(`b class="cname f-${it.font === 'mono' ? 'mono' : 'plain'}"`, 'name', it.text, 200, 'Name') + row('i class="cnote"', 'note', it.note, NOTE_MAX, `Note, up to ${NOTE_MAX} letters`), (now, n) => {
-    const [name, note] = ['name', 'note'].map((k) => n.querySelector(`[name=${k}]`).value.trim());
-    if (fresh && !name && !note) return B.takeOff(now.id);
-    now.text = name || now.text || note; if (note && now.text !== note) now.note = note; else delete now.note;
-    fit(now);
-  });
+/** A file on this computer, or a folder: the double-click opens it with what it belongs to. */
+class Linked extends Chiplet {
+  narrow = 170;
+  ownIcon(it) { return it.type === 'folder' ? folderIcon(it.project) : chipIcon(kindOf(it.to || it.text)); }
+  more(it) { return it.copy ? '<i class="ccopy">copy</i>' : ''; }
+  unnamed(it) { return title(it.to || '') || 'File'; }
+  mend(it) { if (typeof it.to !== 'string') it.to = ''; super.mend(it); }
+  drawn(el, it) { el.classList.toggle('gone', state.get(it.to) === 'gone'); el.title = it.to || ''; }
+  open(it) { return open(it); }
+  menu(it) { return menu(it); }
 }
-const plain = {
-  mend: (it) => type.mend(it), format: 1, tilt: 3, def: { w: 270, font: 'plain' }, least: () => 130, bar: type.bar, act: type.act, open: (it) => writePlain(it),
-  body: (it) => `<div class="chip"><div><b class="cname f-${it.font === 'mono' ? 'mono' : 'plain'}">${esc(it.text)}</b><span class="cnote">${esc((it.note || '').slice(0, NOTE_MAX))}</span></div></div>`,
-  menu: (it) => [{ label: 'Change the words', act: () => writePlain(it) }],
-};
+const linked = new Linked();
+
+/** The plain chiplet. It can be given a file or a folder to open, and is a chiplet of that from then on: name, note, colour, icon and threads stay. */
+class Plain extends Chiplet {
+  leads(it) {
+    const to = async (what, project) => { const [l] = await links.pick(what); if (l) this.change(it, (i) => { delete i.link; Object.assign(i, { type: l.dir ? 'folder' : 'file', to: l.to, ...(l.dir ? { project } : {}) }); state.set(l.to, 'ok'); }); };
+    return [{ label: 'A file…', act: () => to('file') }, { label: 'A folder…', act: () => to('folder', false) }, { label: 'A project…', act: () => to('folder', true) }];
+  }
+}
 
 export function initChips(board) {
-  B = board; say = board.toast; Object.assign(board.types, { file: type, folder: type, chiplet: plain });
+  B = board; say = board.toast; Object.assign(board.types, { file: linked, folder: linked, chiplet: new Plain() });
   board.onMenu((it) => (it.from && !isChip(it) && it.type !== 'code' ? [{ label: 'Make it a chiplet', act: () => toChip(it) }] : []));
   const pick = async (what, more) => { let n = 0; for (const l of await links.pick(what)) { const [x, y] = board.toWorld(innerWidth / 2, innerHeight / 2 - 60); add(l, [x + n * 26, y + n++ * 84], more); } };
   board.addMenu('file', () => [{ label: 'File as a chiplet…', act: () => pick('file') }, { label: 'Folder…', act: () => pick('folder', { project: false }) }, { label: 'Project folder…', act: () => pick('folder', { project: true }) }]);
@@ -148,7 +121,7 @@ export function initChips(board) {
     /** What was dropped, as a link: { to, name, dir?, project? }, or null when it has no place on this computer. */
     link: async (file) => (await links.dropped([file]).catch(() => []))[0] || null,
     add, start: () => look(true),
-    /** A new plain one, with the cursor in its name. */
-    make() { const it = B.quietly(() => B.addItem('chiplet', { f: [{ id: B.uid(), k: 'pin', x: .955, y: .24, c: (Math.random() * 4) | 0 }] })); writePlain(it, true); return it; },
+    /** A new plain one, with the cursor in its first field; `link`: it asks for a web address too. */
+    make(link = false) { const it = B.quietly(() => B.addItem('chiplet', { f: [{ id: B.uid(), k: 'pin', x: .955, y: .24, c: (Math.random() * 4) | 0 }] })); B.kind(it).write(it, { fresh: true, link }); return it; },
   };
 }

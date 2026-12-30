@@ -83,3 +83,11 @@ body.room .excalidraw .sidebar.room-side { inset: 12px 12px 12px auto; height: a
 .room-stocks .stock-graph { background: linear-gradient(rgba(70, 120, 160, .45) 1px, transparent 1px) 0 0 / 6px 6px, linear-gradient(90deg, rgba(70, 120, 160, .45) 1px, transparent 1px) 0 0 / 6px 6px, #fbfcf8; } .room-stocks .stock-kraft { background: #d9b98c; }
 .room-stocks button.on { outline: 2px solid #c9493b; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { body.room .excalidraw .sidebar.room-side, .room-btn.nudge { animation: none; } }
+
+/* butter paper: the same room without walls, the board shows through */
+.room.over.spill .excalidraw__canvas:not(.interactive) { mask: linear-gradient(#000, #000) var(--rx) var(--ry) / var(--rw) var(--rh) no-repeat, linear-gradient(rgba(0, 0, 0, .3), rgba(0, 0, 0, .3)); } /* what sticks out of the sheet is faint */
+.room-pens h3 { margin: 0 0 .4rem; font-size: .75rem; font-weight: 400; }
+.room-pens > div { display: flex; gap: 9px; padding: 1px 2px; }
+body.room .excalidraw .room-pens button { width: 27px; height: 27px; padding: 0; border: 0; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12), 0 1px 3px rgba(80, 52, 20, .25); cursor: pointer; }
+body.room .excalidraw .room-pens button.none { background: linear-gradient(135deg, #fffdf8 46%, #d98074 46% 54%, #fffdf8 54%); }
+body.room .excalidraw .room-pens button.on { outline: 2px solid #c9493b; outline-offset: 2px; }

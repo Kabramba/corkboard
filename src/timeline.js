@@ -4,7 +4,8 @@ import { layout, dayAt, roomFor } from './line.mjs';
 import { today, num, addDays, long, short } from './days.mjs';
 import { membersOf, withoutDead } from './model.mjs';
 import { DATED, STATES, THREAD, dayOf, lastOf, shift, theirs, isLinked, pinOf, stateOf, setState, setDay, askDay, make } from './cards.js';
-import { wide } from './chips.js';
+import { SEP, wide } from './families/item.js';
+import { Chiplet } from './families/chiplet.js';
 import { esc } from './mode.js';
 
 let B;
@@ -152,23 +153,30 @@ function press(e, tl, el, target) {
   });
   return true;
 }
-const timeline = {
-  format: 1, tilt: 0, def: { w: 900, show: 'all' }, body: face, drawn: pins, press,
+/** A chiplet in its paper and its colours only: what is on it comes from the cards that are tied to it. */
+class Timeline extends Chiplet {
+  tilt = 0; def = { w: 900, show: 'all' };
+  mend() {}
+  fit() {}
+  cls() { return ''; }
+  body(tl) { return face(tl); }
+  drawn(el, tl) { pins(el, tl); }
+  press(e, tl, el, target) { return press(e, tl, el, target); }
   tied(tl, y, end) { // a card's own pin on the timeline's own pin: the card takes its place
     const from = y[end === 'a' ? 'b' : 'a'], card = B.byId(from[0]), S = B.S();
     if (card && y[end][1] === card.id && S.yarns.some((o) => o !== y && isTie(o, tl.id, card.id))) { S.yarns = S.yarns.filter((o) => o !== y); return; } // its own point: it is tied to that already
     if (!isDated(card) || !card.f.some((f) => f.id === from[1]) || !tl.f.some((f) => f.id === y[end][1])) return;
     if (dayOf(card)) return join(tl, card, y);
     S.yarns = S.yarns.filter((o) => o !== y); putOn(tl.id, card.id);
-  },
-  open(tl, e) { const id = e?.target.closest('[data-point]')?.dataset.point; if (id) visit(id); },
+  }
+  open(tl, e) { const id = e?.target.closest('[data-point]')?.dataset.point; if (id) visit(id); }
   resize(e, tl) {
     const a = (tl.rot * Math.PI) / 180, w0 = tl.w, sx = e.clientX, sy = e.clientY, { id } = tl;
     B.drag(e, (ev) => { const it = B.byId(id); if (!it) return; it.w = Math.round(Math.max(360, Math.min(6000, w0 + ((ev.clientX - sx) * Math.cos(a) + (ev.clientY - sy) * Math.sin(a)) / B.V().s))); B.refresh(it); }, () => B.commit());
     return true;
-  },
-  bar: (tl) => [['all', 'Everything'], ['today', 'From today']].map(([v, n]) => `<button data-act="show" data-v="${v}"${(tl.show === 'today') === (v === 'today') ? ' class="on"' : ''}>${n}</button>`).join('') + '<i class="sep"></i>',
-  act(tl, b) { if (b.dataset.act !== 'show') return false; tl.show = b.dataset.v; B.refresh(tl); B.buildBar(); B.commit(); return true; },
+  }
+  bar(tl) { return [['all', 'Everything'], ['today', 'From today']].map(([v, n]) => `<button data-act="show" data-v="${v}"${(tl.show === 'today') === (v === 'today') ? ' class="on"' : ''}>${n}</button>`).join('') + SEP + this.colours(tl); }
+  act(tl, b) { if (b.dataset.act !== 'show') return false; tl.show = b.dataset.v; B.refresh(tl); B.buildBar(); B.commit(); return true; }
   menu(tl, e, target) {
     const el = B.els.get(tl.id), id = target.closest?.('[data-point]')?.dataset.point, card = B.byId(id);
     if (card) return [{ title: card.text || long(dayOf(card)) }, { label: 'Show its card', act: () => visit(id) }, ...(isLinked(card) ? [] : [{ label: 'Change the day', act: () => askDay(card, undefined, false) }]), { label: 'Take it off the timeline', act: () => takeOff(tl, id) },
@@ -177,11 +185,11 @@ const timeline = {
     return [{ title: long(day) }, ...[['event', 'New event'], ['task', 'New to-do'], ['date', 'New date card']].map(([t, label]) => ({ label, act: () => fresh(again(), t, x) })), null,
       { label: 'Everything', on: tl.show !== 'today', act: () => show('all') }, { label: 'From today', on: tl.show === 'today', act: () => show('today') }];
     function show(v) { const t = again(); t.show = v; B.refresh(t); B.buildBar(); B.commit(); }
-  },
-};
+  }
+}
 
 export function initTimeline(board) {
-  B = board; board.types.timeline = timeline;
+  B = board; board.types.timeline = new Timeline();
   board.onCommit(settle); board.onReset(() => { held = null; drawn.clear(); for (const tl of lines()) B.renderItem(tl); if (lines().length) B.drawYarn(); }); // now that every card has its height
   board.onMenu((it) => {
     if (!isDated(it)) return [];

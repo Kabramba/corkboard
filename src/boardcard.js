@@ -2,7 +2,8 @@
 // Every board has exactly one. Its text is the name of the board; `named` is the name of the folder it was given for, so that a folder
 // that was renamed somewhere else is noticed and wins.
 import { BACKS, backOf, tile } from './backs.js';
-import { wide } from './chips.js';
+import { wide } from './families/item.js';
+import { Card } from './families/card.js';
 import { esc } from './mode.js';
 
 const W = 760, H = 200, desk = window.desk;
@@ -47,21 +48,21 @@ const write = (it) => B.fillLine(it, B.els.get(it.id).querySelector('h1'), { val
 const set = (fn) => { const it = card(); if (!it) return; fn(it); B.refresh(it); B.commit(); show(); };
 const ICON = (d) => `<svg viewBox="0 0 26 20" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
-const type = {
-  mend(it) { if (typeof it.text !== 'string') it.text = ''; if ('pic' in it && typeof it.pic !== 'string') delete it.pic; },
-  format: 1, tilt: 0, fixed: true, def: { w: W, back: 'cork' },
-  body: (it) => `<div class="bcard">${it.pic ? `<img draggable="false" src="${esc(B.assetSrc(it.pic))}" alt="">` : ''}<h1 style="font-size:calc(var(--w) * ${size(it).toFixed(4)})">${esc(it.text)}</h1></div>`,
-  open: (it) => write(it),
+class BoardCard extends Card {
+  mend(it) { if (typeof it.text !== 'string') it.text = ''; if ('pic' in it && typeof it.pic !== 'string') delete it.pic; }
+  tilt = 0; fixed = true; def = { w: W, back: 'cork' };
+  body(it) { return `<div class="bcard">${it.pic ? `<img draggable="false" src="${esc(B.assetSrc(it.pic))}" alt="">` : ''}<h1 style="font-size:calc(var(--w) * ${size(it).toFixed(4)})">${esc(it.text)}</h1></div>`; }
+  open(it) { write(it); }
   async menu(it) {
     const now = backOf(it.back), css = await Promise.all(Object.keys(BACKS).map(async (id) => `background-image:url(${await tile(id)});background-color:${BACKS[id].colour}`));
     return [{ label: 'Change the name', icon: ICON('M4 16l1-4L16 2l3 3L8 15ZM13 17h9'), act: () => write(card()) },
       { label: it.pic ? 'Another picture behind it' : 'Picture behind it', icon: ICON('M3 3H23V17H3ZM3 14l6-5 4 4 3-2 7 5M17 7.5h.01'), act: picture }, ...(it.pic ? [{ label: 'Take the picture away', icon: ICON('M3 3H23V17H3ZM9.5 7l7 6M16.5 7l-7 6'), act: () => set((i) => { delete i.pic; }) }] : []),
       null, { title: 'Background' }, { tiles: Object.entries(BACKS).map(([id, b], n) => ({ label: b.name, css: css[n], on: id === now, act: () => set((i) => { i.back = id; }) })) }];
-  },
-};
+  }
+}
 
 export function initBoardCard(board) {
-  B = board; board.types.board = type;
+  B = board; board.types.board = new BoardCard();
   setTimeout(async () => { for (const id of Object.keys(BACKS)) { await tile(id); await new Promise((r) => (window.requestIdleCallback || setTimeout)(r)); } }, 4000); // so that its menu opens at once
   board.onReset(show); board.onCommit(show);
   return {

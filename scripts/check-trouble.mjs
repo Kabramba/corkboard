@@ -62,8 +62,8 @@ await part('undo', async () => {
   await a.key('z', { mods: 10, code: 'KeyZ' }); await sleep(1500); check('Ctrl+Shift+Z brings back what undo took', (await a.js('return document.querySelectorAll(".drawing .still").length')) === 2);
   await a.press('[data-add=diagram]'); await opened(a); let r = await where(a); await box(a, r); await a.press('[data-add=done]'); await closed(a); await sleep(700); const src = a.papers().at(-1).src;
   await a.key('z', { mods: 2 }); await sleep(500); const gone = a.papers().at(-1).src; await a.key('y', { mods: 2 }); await sleep(500); check('a drawing session undone by mistake comes back whole', gone === null && a.papers().at(-1).src === src && !!src);
-  await a.behind('diagram', 'Butter paper'); await a.dragTo([200, 500], [600, 800]); await opened(a); r = await where(a); await box(a, r); await a.press('[data-add=done]'); await closed(a); await sleep(400);
-  await a.click(r.cx, r.cy, 2); await opened(a); r = await where(a); await a.press('[data-add=line]'); await a.dragTo([r.x + 300, r.y + 200], [r.x + r.w + 90, r.y + 240]); await a.until('!document.querySelector("#enlarge").hidden'); await a.press('#enlarge'); await sleep(200);
+  await a.behind('diagram', 'Butter paper'); await a.dragTo([200, 500], [600, 800]); await opened(a); await sleep(500); r = await where(a); await box(a, r); await a.press('[data-add=done]'); await closed(a); await sleep(900); r = await a.el('.on-butter');
+  await a.click(r.cx, r.cy, 2); await opened(a); await sleep(500); r = await where(a); await a.key('l'); await a.dragTo([r.x + 300, r.y + 200], [r.x + r.w + 90, r.y + 240]); await a.until('!document.querySelector("#enlarge").hidden'); await a.press('#enlarge'); await sleep(200);
   check('after Enlarge the old picture stays hidden', await a.js('const s = document.querySelector(".item.open .still"); return !s || getComputedStyle(s).visibility === "hidden"')); await a.press('[data-add=done]'); await closed(a);
   check('no errors in the page', !a.logs.length, a.logs.slice(0, 2).join(' | ')); await end(a);
 });
@@ -115,14 +115,14 @@ await part('the editor crashes', async () => {
 });
 await part('butter paper on the move', async () => {
   const a = await go({ items: [{ id: 'ph', type: 'photo', x: 860, y: 150, w: 520, rot: 0, z: 2, seed: 1, text: '', asset: 'photo', ar: 0.667, f: [] }], yarns: [], looks: LOOK.looks });
-  const it = (id) => a.papers().find((i) => (id ? i.id === id : i.type === 'drawing')), ph = await a.el('[data-id=ph]'); await a.behind('diagram', 'Butter paper'); await a.dragTo([ph.x + 120, ph.y + 60], [ph.x + 380, ph.y + 240], 12); await opened(a);
-  await a.press('[data-add=box]'); await a.dragTo([ph.x + 160, ph.y + 100], [ph.x + 260, ph.y + 180], 8); await a.press('[data-add=done]'); await closed(a); await sleep(600);
+  const it = (id) => a.papers().find((i) => (id ? i.id === id : i.type === 'drawing')), ph = await a.el('[data-id=ph]'); await a.behind('diagram', 'Butter paper'); await a.dragTo([ph.x + 120, ph.y + 60], [ph.x + 380, ph.y + 240], 12); await opened(a); await sleep(500);
+  let o = await a.el('.item.open'); await a.key('r'); await a.dragTo([o.x + 40, o.y + 40], [o.x + 140, o.y + 120], 8); await a.press('[data-add=done]'); await closed(a); await sleep(900);
   const n = () => JSON.parse(fs.readFileSync(path.join(a.vault, 'drawings', it().src + '.excalidraw'), 'utf8')).elements.length;
   const p = await a.el('[data-id=ph]'); await a.dragTo([p.x + 40, p.cy], [p.x - 200, p.cy + 30], 6); const b = await a.el('.on-butter'); // the photo still swings
   await a.dragTo([b.cx, b.cy], [b.cx + 40, b.cy + 260], 10); await sleep(2500); const g = await a.el('.on-butter');
   check('a tracing picked up while its photo still swings stays where it is put', Math.abs(g.cy - b.cy - 260) < 12 && Math.abs(g.cx - b.cx - 40) < 12, `${Math.round(g.cx - b.cx)}, ${Math.round(g.cy - b.cy)}`);
-  await a.click(g.cx, g.cy, 2); await opened(a); await sleep(400); await a.press('[data-add=circle]'); await a.dragTo([g.cx + 20, g.cy + 10], [g.cx + 80, g.cy + 60], 8); await sleep(1500);
-  await a.js(`const p = CanvasRenderingContext2D.prototype, real = p.save; p.save = function () { if (this.canvas.closest?.('#studio')) throw new Error('as if it crashed'); return real.apply(this, arguments); }; setTimeout(() => { p.save = real; }, 500);`); await a.press('[data-add=box]'); await a.dragTo([g.cx - 80, g.cy - 50], [g.cx - 20, g.cy - 10], 8);
+  await a.click(g.cx, g.cy, 2); await opened(a); await sleep(500); o = await a.el('.item.open'); await a.key('o'); await a.dragTo([o.cx + 20, o.cy + 10], [o.cx + 80, o.cy + 60], 8); await sleep(1500);
+  await a.js(`const p = CanvasRenderingContext2D.prototype, real = p.save; p.save = function () { if (this.canvas.closest?.('#studio')) throw new Error('as if it crashed'); return real.apply(this, arguments); }; setTimeout(() => { p.save = real; }, 500);`); await a.key('r'); await a.dragTo([o.cx - 80, o.cy - 50], [o.cx - 20, o.cy - 10], 8);
   const gone = await closed(a); await sleep(1500); check('and a crash while tracing keeps the tracing', gone && n() >= 2 && !a.drafts().length && /stopped working/.test(await a.js('return document.querySelector("#toast")?.textContent || ""')), `${n()} shapes`); await end(a);
 });
 await part('the room', async () => {

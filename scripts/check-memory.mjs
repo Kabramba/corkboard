@@ -12,7 +12,7 @@ await a.send('Performance.enable'); await look('before any drawing');
 await a.press('[data-add=diagram]');
 for (let i = 1; i <= ROUNDS; i++) {
   await a.until('document.querySelector(".drawing-now")', 9000); const r = await a.el('.item.open');
-  await a.press('[data-add=box]'); await a.dragTo([r.x + 30 + i * 12, r.y + 40], [r.x + 90 + i * 12, r.y + 100], 4);
+  await a.key('r'); await a.dragTo([r.x + 30 + i * 12, r.y + 40], [r.x + 90 + i * 12, r.y + 100], 4);
   if (i === 1) await look('open, first time');
   await a.press('[data-add=done]'); await a.until('!document.querySelector("#studio")', 9000);
   if (i === 1 || i % 10 === 0) await look(`closed, round ${i}`);

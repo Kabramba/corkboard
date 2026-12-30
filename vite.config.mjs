@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite';
 import fs from 'node:fs';
-import { excalidraw } from './scripts/studio-check.vite.mjs';
+import { excalidraw } from './scripts/excalidraw.vite.mjs';
 // licences.txt: everything the app is built from, for the link in Settings
 const licences = { name: 'corkboard-licences', enforce: 'post', generateBundle: { order: 'post', handler(_, bundle) {
   const list = bundle['licences.md'];

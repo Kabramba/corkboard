@@ -48,22 +48,22 @@ Every release is installed and started on fresh Ubuntu, Fedora and Windows machi
 
 | | |
 |---|---|
-| **Sticky notes** | Two sizes, six colours, slightly wavy. They cling to the page they sit on and travel with it. |
+| **Sticky notes** | Six colours, slightly wavy. They cling to the page they sit on and travel with it. The big one is square; a **mini** takes any shape, down to a strip with one line on it. |
 | **The board card** | Every board's name, in the biggest letters there are. Right-click it for the board's settings: a picture behind the name, and a background of cork, dark cork, white cork or felt. |
 | **Title cards** | Index cards with a coloured top edge. |
 | **Event and date cards** | Right-click **Title card**. An event holds a time, a place, people, a link and notes, and folds up to its day and name. A date counts down. |
-| **Chiplets** | A small label with a name and a short note. Right-click **Chiplet** for a to-do or a timeline. |
-| **To-dos** | A box to tick, a state, a day if you want one, and six colours. |
+| **Chiplets** | A small label with an icon, a name and a short note, in six colours. A double-click opens what is behind it: a web page, a file, a folder or a project. Icons are symbols, emoji or your own SVG. Right-click **Chiplet** for a web link, a to-do or a timeline. |
+| **To-dos** | A box to tick, a state, and a day if you want one. |
 | **Timelines** | Tie an event, a date or a to-do to a timeline and it takes its place on its day. Drag a point and the day on its card changes. |
 | **Files, folders and projects** | Drop any file: it becomes a small chiplet with an icon for its kind, and a double-click opens the real thing. A project folder opens in your code editor. |
 | **Paper scraps** | Torn-edge paper that renders Markdown the way Obsidian does: headings, lists, checkboxes, tables, callouts, `==highlights==`, `[[links]]`, code blocks. |
 | **Equations** | LaTeX, inline with `$…$` and as blocks with `$$`. |
 | **Photos** | Paste, drop or pick an image and it lands as a glossy print. |
 | **PDF pages** | Drop a PDF, click the pages you want, and they are torn out onto the board. |
-| **Code reels** | Tractor-feed paper with syntax highlighting. Right-click **Paper** to get one and paste code, or right-click a code file on the board and choose **Extract into a code reel**. |
+| **Code reels** | The page of a code editor, on gray or khaki paper: line numbers, colours while you type, indents and brackets that look after themselves. Right-click **Paper** to get one, or right-click a code file on the board and choose **Extract into a code reel**. |
 | **Diagrams** | Open one and it fills the window: endless paper with [Excalidraw](https://github.com/excalidraw/excalidraw)'s own drawing tools and frames. Close it and it is a sheet on the board again, whether it holds three shapes or five hundred. White, graph or kraft paper. Drop an `.excalidraw` file or paste a Mermaid block and it becomes a sheet. **Save a copy** as a picture or an Excalidraw file. |
 | **Icon packs** | 69 hand-drawn icons for systems, flow charts, electronics and structures. Add any `.excalidrawlib` pack, or keep your own shapes as icons. |
-| **Butter paper** | See-through tracing paper. Roll it out over a photo, trace, and the tracing travels with the photo. |
+| **Butter paper** | See-through tracing paper with the same drawing tools as a diagram, and three pens: black, red and blue. Roll it out over a photo or a page, trace, and the tracing travels along. When it gets too small, **Enlarge** it. |
 | **Pins, tape and yarn** | Pin things up, tape papers together so they move as one, and run thread from pin to pin. |
 | **Looks** | Frame parts of the board, then play them full screen. The view glides from one to the next. |
 
@@ -87,6 +87,8 @@ Notes come in five typefaces: Inter, Excalifont (hand), Lora (serif), Courier Pr
 | Tape | Drag the middle to move, drag an end to stretch and turn |
 | Join two papers | Stretch a piece of tape from one onto the other |
 | Yarn | Pick **Yarn**, then drag from one pin to another. Drag a thread up to tighten it, down to slacken it |
+| Shape a mini | Drag its corner. Hold Shift to make its words bigger with it |
+| Give a chiplet an icon | Click it and choose **Icon**, or right-click it |
 | Get more choices | Right-click a paper. A button in the dock with a small corner mark has more behind a right-click too |
 | Put something on a timeline | Pick **Yarn** and drag from the card's pin to the timeline's own pin, or right-click the card |
 | Add to a timeline | Right-click the line at the day you want |
@@ -150,7 +152,7 @@ npm run dist:win # on Windows: build the installer into release/
 
 ## Contributing
 
-Bug reports, ideas and pull requests are all welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how the code is laid out and how to get a change merged. Forks are welcome too: the licence is MIT, so you can take Corkboard in your own direction.
+Bug reports, ideas and pull requests are all welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to get a change merged, [docs/](docs/ARCHITECTURE.md) how Corkboard is built and how it should look, and [AGENTS.md](AGENTS.md) is where AI agents start. Forks are welcome too: the licence is MIT, so you can take Corkboard in your own direction.
 
 ## Built with
 

@@ -1,11 +1,13 @@
-// The drawing room: a diagram opened to the full window, with Excalidraw's own tools, endless paper and the icon packs.
-// In here Excalidraw owns the view, the menus and the keys; the board waits behind it. Like studio.js it never reads or writes files.
+// The drawing room: Excalidraw's own editor over the full window, with the icon packs. In here Excalidraw owns the view, the menus and the keys.
+// A diagram has endless paper that hides the board. Butter paper (`film`) has none: the board shows through and moves along, there is only as much
+// room as the sheet has, three pens and no pictures. Like studio.js this file never reads or writes files.
 import { createElement as h, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import { Excalidraw, MainMenu, Sidebar, convertToExcalidrawElements, exportToCanvas, hashElementsVersion, restoreElements, serializeLibraryAsJSON } from '@excalidraw/excalidraw';
 import { DEFAULTS, INK, alive, box, importFile, keeper, loadFonts, readable, still, svg, fallen, tidy, watch, withData } from './studio.js';
 import { PACKS, skeleton } from './icons.mjs';
+import { INKS, inked } from './inks.mjs';
 import './room.css';
 
 export { render, renderSvg, importFile, fromMermaid, exportAs } from './studio.js';
@@ -47,12 +49,14 @@ function Icon({ it, put, drop }) {
 }
 
 /* ---------- the room ---------- */
-// scene, files: the drawing. view: where to look first. on: { changed, done, stock, area, icons, copy, nudge }.
+// scene, files: the drawing. view: where to look first. on: { changed, done, stock, area, icons, copy, say, view, slide }.
+// film = { rect }: butter paper, and the part of the drawing its sheet covers. on.view(view) is told when the drawing moves, so that the board can follow,
+// and on.slide(e) gets a press beside the sheet.
 // icons = { mine, packs }: what the owner added. Returns the same kind of thing as studio.js, without a sheet to stay on.
-export async function open(host, { scene = null, files = {}, view, stock = 'white', area = false, tool = 'select', prefs = {}, icons = {}, wheelZoom = false, on = {} }) {
+export async function open(host, { scene = null, files = {}, view, stock = 'white', area = false, tool = 'select', prefs = {}, icons = {}, wheelZoom = false, film = null, on = {} }) {
   await loadFonts();
   const el = document.createElement('div'), paper = document.createElement('div'), mount = document.createElement('div');
-  el.className = 'room'; paper.className = 'room-paper'; mount.className = 'room-mount'; el.append(paper, mount); host.append(el);
+  el.className = film ? 'room over' : 'room'; paper.className = 'room-paper'; mount.className = 'room-mount'; el.append(...(film ? [] : [paper]), mount); host.append(el);
 
   let api, app = null, kept = null, open = true, keyNow, bounds, off = [], put = 0;
   const S = () => api.getAppState();
@@ -68,14 +72,27 @@ export async function open(host, { scene = null, files = {}, view, stock = 'whit
   /* the paper: endless, and it moves with the drawing */
   const dress = () => { paper.className = `room-paper on-${ui.stock}`; };
   function lay(x, y, z) {
+    if (film) { on.view?.({ scrollX: x, scrollY: y, zoom: z }); return edge(x, y, z); }
     let g = 20 * z; while (g < 12) g *= 5; // the squares merge into bigger ones instead of turning grey
     paper.style.cssText = `--x:${(x * z).toFixed(2)}px;--y:${(y * z).toFixed(2)}px;--g:${g.toFixed(3)}px`;
   }
 
+  /* a sheet with an end: what sticks out of it is faint */
+  function edge(x = S().scrollX, y = S().scrollY, z = S().zoom.value) {
+    const [X, Y, W, H] = film.rect, b = kept && studio.bounds(), out = !!b && (b[0] < X - 2 || b[1] < Y - 2 || b[2] > X + W + 2 || b[3] > Y + H + 2);
+    el.classList.toggle('spill', out); if (out) for (const [k, v] of [['--rx', (X + x) * z], ['--ry', (Y + y) * z], ['--rw', W * z], ['--rh', H * z]]) el.style.setProperty(k, v.toFixed(1) + 'px');
+  }
+  const beside = (e) => { const r = el.getBoundingClientRect(), s = S(), z = s.zoom.value, x = (e.clientX - r.left) / z - s.scrollX, y = (e.clientY - r.top) / z - s.scrollY, [X, Y, W, H] = film.rect; return x < X || y < Y || x > X + W || y > Y + H; };
+  if (film) listen(el, 'pointerdown', (e) => { // a new line cannot begin where there is no paper: such a press moves everything along
+    if (!app || e.button || !(e.target instanceof HTMLCanvasElement) || !beside(e) || ['selection', 'hand', 'lasso', 'laser'].includes(S().activeTool.type) || S().multiElement) return;
+    e.preventDefault(); e.stopImmediatePropagation(); on.slide?.(e);
+  }, true);
+  const fits = (elements) => (film ? inked(elements) : elements);
+
   /* icons */
   function insert(it) { // each a little further along, so ten clicks do not make one pile
     const n = put++ % 8, r = el.getBoundingClientRect();
-    app.addElementsFromPasteOrLibrary({ elements: it.elements, files: null, position: { clientX: r.left + (r.width - 320) / 2 + n * 34, clientY: r.top + r.height / 2 + n * 26 } });
+    app.addElementsFromPasteOrLibrary({ elements: fits(it.elements), files: null, position: { clientX: r.left + (r.width - 320) / 2 + n * 34, clientY: r.top + r.height / 2 + n * 26 } });
     api.setActiveTool({ type: 'selection' });
   }
   const mineNow = (list) => { tell({ mine: list }); on.icons?.({ mine: list, packs: ui.packs }); };
@@ -118,6 +135,7 @@ export async function open(host, { scene = null, files = {}, view, stock = 'whit
   }
   function Menu() {
     const u = useUi();
+    if (film) return h(MainMenu, null, h(MainMenu.DefaultItems.SearchMenu), h(MainMenu.Item, { onSelect: () => on.copy?.() }, 'Save a copy…'), h(MainMenu.DefaultItems.Help), h(MainMenu.DefaultItems.ClearCanvas));
     return h(MainMenu, null,
       h(MainMenu.ItemCustom, { className: 'room-stocks' }, h('span', null, 'Paper'), Object.entries(STOCKS).map(([k, n]) => h('button', { key: k, type: 'button', title: n, 'data-stock': k, className: `stock-${k}${u.stock === k ? ' on' : ''}`, onClick: () => { tell({ stock: k }); dress(); on.stock?.(k); } }))),
       h(MainMenu.Separator),
@@ -125,6 +143,15 @@ export async function open(host, { scene = null, files = {}, view, stock = 'whit
       h(MainMenu.Item, { selected: u.area, disabled: !u.picked, onSelect: () => { const b = box(selected()); if (b) { tell({ area: true }); on.area?.(b); } } }, 'Show only what’s selected'),
       h(MainMenu.Separator),
       h(MainMenu.DefaultItems.SearchMenu), h(MainMenu.Item, { onSelect: () => on.copy?.() }, 'Save a copy…'), h(MainMenu.DefaultItems.Help), h(MainMenu.DefaultItems.ClearCanvas));
+  }
+  /** The three pens, in the place of Excalidraw's own colours. */
+  function Pens({ elements, appState, updateData, title, prop, now }) {
+    const ids = appState.selectedElementIds, all = elements.filter((e) => ids[e.id] && !e.isDeleted && e.type !== 'frame').map((e) => e[prop]), same = all.every((c) => c === all[0]), at = all.length ? same && all[0] : appState[now];
+    return h('div', { className: 'room-pens' }, h('h3', null, title), h('div', null, [...(prop === 'backgroundColor' ? [['None', 'transparent']] : []), ...Object.entries(INKS)].map(([name, c]) => h('button', { key: c, type: 'button', title: name, 'data-pen': name, className: (c === at ? 'on ' : '') + (c === 'transparent' ? 'none' : ''), style: { '--c': c }, onClick: () => updateData({ [now]: c }) }))));
+  }
+  function takePens() {
+    for (const [name, title, prop, now] of [['changeStrokeColor', 'Pen', 'strokeColor', 'currentItemStrokeColor'], ['changeBackgroundColor', 'Fill', 'backgroundColor', 'currentItemBackgroundColor']])
+      app.actionManager.registerAction({ ...app.actionManager.actions[name], PanelComponent: (p) => h(Pens, { ...p, title, prop, now }) });
   }
   function Room() {
     const inside = useMemo(() => [h(Menu, { key: 'm' }), h(Sidebar, { key: 'i', name: 'icons', docked: true, className: 'room-side' }, h(Sidebar.Header, null, h('strong', null, 'Icons')), h(Icons))], []);
@@ -135,6 +162,7 @@ export async function open(host, { scene = null, files = {}, view, stock = 'whit
   const mine = (e) => host.contains(e.target) || e.target === document.body || e.target === document;
   const isField = (t) => t?.matches?.('input,textarea,[contenteditable=true]');
   listen(window, 'keydown', (e) => {
+    if (film && open && mine(e) && !isField(e.target) && !e.ctrlKey && !e.metaKey && !e.altKey && /^[sgi]$/i.test(e.key)) return e.stopImmediatePropagation(); // they open the colours it does not have
     if (!open || !mine(e) || !(e.ctrlKey || e.metaKey) || e.altKey) return;
     const k = e.key.toLowerCase();
     if (k === 's' || k === 'o' || (k === 'e' && e.shiftKey)) { e.preventDefault(); e.stopImmediatePropagation(); if (k === 's') on.saveNow?.(); } // it is saved all the time
@@ -144,16 +172,21 @@ export async function open(host, { scene = null, files = {}, view, stock = 'whit
     if (isField(document.activeElement) || !mine(e)) return;
     e.stopImmediatePropagation(); e.preventDefault(); paste(e.clipboardData);
   }, true);
+  const nopics = () => on.say?.('Butter paper takes lines and words, no pictures. Put the picture on the board, and the butter paper over it.');
+  /** Shapes that were copied somewhere else, in the pens of butter paper. */
+  function penned(text) { try { const d = JSON.parse(text); return Array.isArray(d?.elements) ? JSON.stringify({ ...d, elements: inked(d.elements), files: {} }) : text; } catch { return text; } }
   function paste(data, at) {
     const p = app.lastViewportPosition, text = data.getData('text/plain'), clean = new DataTransfer(); // without the web page version: pictures in it would be fetched from the web
     area_()?.focus({ preventScroll: true });
     if (at) [p.x, p.y] = at; else if (!(document.elementFromPoint(p.x, p.y) instanceof HTMLCanvasElement)) { const r = el.getBoundingClientRect(); p.x = r.left + r.width / 2; p.y = r.top + r.height / 2; }
-    for (const f of data.files) clean.items.add(f);
-    if (text) clean.setData('text/plain', tidy(text));
+    for (const f of data.files) if (!film || !f.type.startsWith('image/')) clean.items.add(f); else nopics();
+    if (text) clean.setData('text/plain', film ? penned(tidy(text)) : tidy(text));
+    if (film && !clean.items.length) return undefined;
     return app.pasteFromClipboard(new ClipboardEvent('paste', { clipboardData: clean }));
   }
   listen(window, 'drop', (e) => {
-    if (!mine(e) || e.dataTransfer.getData(LIB)) return; // an icon: Excalidraw knows what to do
+    const icon = e.dataTransfer.getData(LIB); if (!mine(e) || (icon && !film)) return; // an icon: Excalidraw knows what to do
+    if (icon) { e.stopImmediatePropagation(); e.preventDefault(); for (const i of readLibrary(icon)) app.addElementsFromPasteOrLibrary({ elements: inked(i.elements), files: null, position: { clientX: e.clientX, clientY: e.clientY } }); return; }
     e.stopImmediatePropagation(); e.preventDefault(); drop([...e.dataTransfer.files], e.dataTransfer.getData('text/plain'), e.clientX, e.clientY);
   }, true);
   async function drop(list, text, cx, cy) {
@@ -161,8 +194,9 @@ export async function open(host, { scene = null, files = {}, view, stock = 'whit
       if (/\.excalidrawlib$/i.test(f.name)) { await takePack(f).then(() => api.toggleSidebar({ name: 'icons', force: true }), () => on.say?.(`${f.name} is not an icon pack.`)); continue; }
       const found = await importFile(f).then((l) => l.at(-1), () => null); // Excalidraw itself would replace our drawing with it
       if (!open) return;
-      if (found) { app.addElementsFromPasteOrLibrary({ elements: readable(found.scene.elements), files: withData(found.files), position: { clientX: cx, clientY: cy } }); continue; }
+      if (found) { app.addElementsFromPasteOrLibrary({ elements: fits(readable(found.scene.elements)), files: film ? null : withData(found.files), position: { clientX: cx, clientY: cy } }); continue; }
       if (!f.type.startsWith('image/')) continue;
+      if (film) { nopics(); continue; }
       const one = new DataTransfer(); one.items.add(f); await paste(one, [cx, cy]);
     }
     if (!list.length && text) { const one = new DataTransfer(); one.setData('text/plain', text); paste(one, [cx, cy]); }
@@ -172,7 +206,7 @@ export async function open(host, { scene = null, files = {}, view, stock = 'whit
   function onChange(all, s) {
     tell({ picked: Object.keys(s.selectedElementIds).length > 0 });
     const k = hashElementsVersion(all);
-    if (k !== keyNow) { keyNow = k; bounds = undefined; on.changed?.(); }
+    if (k !== keyNow) { keyNow = k; bounds = undefined; if (film) edge(); on.changed?.(); }
   }
   function endTyping() { const ta = editor(); if (ta) flushSync(() => ta.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))); }
 
@@ -183,9 +217,9 @@ export async function open(host, { scene = null, files = {}, view, stock = 'whit
       elements: structuredClone(readable(alive(scene))), files: { ...withData(scene?.files), ...files },
       appState: { ...DEFAULTS, currentItemRoundness: 'round', currentItemStrokeColor: INK[stock] || INK.white, ...prefs, ...start, viewBackgroundColor: 'transparent' },
     },
-    excalidrawAPI: (a) => { api = a; }, theme: 'light', langCode: 'en', name: 'Diagram', aiEnabled: false, isCollaborating: false, validateEmbeddable: false,
+    excalidrawAPI: (a) => { api = a; }, theme: 'light', langCode: 'en', name: film ? 'Butter paper' : 'Diagram', aiEnabled: false, isCollaborating: false, validateEmbeddable: false,
     handleKeyboardGlobally: true, autoFocus: true, detectScroll: false,
-    UIOptions: { canvasActions: { changeViewBackgroundColor: false, export: false, loadScene: false, saveToActiveFile: false, saveAsImage: false, toggleTheme: false } },
+    UIOptions: { tools: { image: !film }, canvasActions: { changeViewBackgroundColor: false, export: false, loadScene: false, saveToActiveFile: false, saveAsImage: false, toggleTheme: false } },
     renderTopRightUI: (mobile, s) => h(Corner, { shown: s.openSidebar?.name === 'icons' }),
     onScrollChange: (x, y, z) => lay(x, y, z.value),
     onLibraryChange: (items) => { // 'Add to library' in Excalidraw's own menu ends up with your icons too
@@ -213,6 +247,9 @@ export async function open(host, { scene = null, files = {}, view, stock = 'whit
     still: (r, px) => still(kept.solid(), api.getFiles(), r, px),
     svg: (r) => svg(kept.solid(), api.getFiles(), r),
     focus: () => (editor() || area_())?.focus({ preventScroll: true }),
+    /** For butter paper: the board has moved, or the sheet was enlarged. */
+    setView(v) { const s = S(); if (Math.abs(s.scrollX - v.scrollX) + Math.abs(s.scrollY - v.scrollY) > .01 || Math.abs(s.zoom.value / v.zoom - 1) > 1e-6) flushSync(() => api.updateScene({ appState: { scrollX: v.scrollX, scrollY: v.scrollY, zoom: { value: v.zoom } } })); },
+    setRect(r) { film.rect = r; edge(); },
     view: () => { const s = S(); return { scrollX: s.scrollX, scrollY: s.scrollY, zoom: s.zoom.value }; },
     prefs: () => { const s = S(); return Object.fromEntries(KEPT.map((k) => [k, s[k]])); },
     nudge: (v) => tell({ nudge: v }),
@@ -228,7 +265,7 @@ export async function open(host, { scene = null, files = {}, view, stock = 'whit
     },
   };
   try {
-    dress(); lay(view.scrollX, view.scrollY, view.zoom);
+    if (!film) { dress(); lay(view.scrollX, view.scrollY, view.zoom); }
     await new Promise((ok, no) => {
       const late = setTimeout(() => no(new Error('The drawing room did not start')), 10000);
       ready = () => { ready = null; clearTimeout(late); ok(); };
@@ -239,9 +276,11 @@ export async function open(host, { scene = null, files = {}, view, stock = 'whit
     api.registerAction({ name: 'corkboard', label: '', trackEvent: false, perform: () => false, keyTest: (e, s, all, a) => { app = a; return false; } });
     area_().dispatchEvent(new KeyboardEvent('keydown', { key: 'F24', bubbles: true }));
     if (!app) throw new Error('This version of Excalidraw is not supported');
+    if (film) takePens();
     kept = keeper(api, scene); keyNow = hashElementsVersion(api.getSceneElementsIncludingDeleted()); ready = true;
     if (tool !== 'select') api.setActiveTool({ type: tool });
   } catch (e) { close(); throw e; }
+  if (film) edge();
   off.push(watch(mount, () => open && on.fallen?.()));
   return studio;
 }

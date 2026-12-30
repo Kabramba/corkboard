@@ -5,6 +5,7 @@ const CHIP = '<rect x="1" y="3.5" width="28" height="17" rx="5.5" fill="#fff"/><
 export const LOGOS = {
   chiplet: svg(CHIP + '<rect x="6" y="8.600" width="6.800" height="6.800" rx="1.900" fill="#dc9c45"/>'),
   plain: svg(CHIP),
+  link: svg(CHIP + '<circle cx="9.400" cy="12" r="3.500" fill="none" stroke="#5b93dc" stroke-width="1.500"/><path d="M5.900 12H12.900M9.400 8.500C7.300 10.500 7.300 13.500 9.400 15.500 11.500 13.500 11.500 10.500 9.400 8.500" fill="none" stroke="#5b93dc" stroke-width="1.200"/>'),
   task: svg(CHIP + '<rect x="5.600" y="8" width="8" height="8" rx="2.300" fill="#8fca8f"/><path d="M7.600 12.100l1.600 1.700 2.700-3.600" fill="none" stroke="#fff" stroke-width="1.500" stroke-linecap="round" stroke-linejoin="round"/>'),
   timeline: svg(CHIP + '<path d="M6 12H24" stroke="#dcb878" stroke-width="2" stroke-linecap="round"/><circle cx="10.500" cy="12" r="2.900" fill="#5b93dc"/><circle cx="19.500" cy="12" r="2.900" fill="#5fae72"/>'),
   paper: svg('<path d="M4 1.500 9 .3 15.500 1.600 21 .2 26 1.200 25 9.500 26 17 24.800 23.600 16 22.500 11 23.800 4 22.900 5.200 13Z" fill="#fbfaf4"/>'),

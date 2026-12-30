@@ -1,7 +1,7 @@
 DRAWING TOOLS
 
 The drawing tools inside diagrams and butter paper are Excalidraw (https://github.com/excalidraw/excalidraw). Building Corkboard changes four lines of it:
-they keep it offline, start its font worker, and fix a memory leak (see scripts/studio-check.vite.mjs).
+they keep it offline, start its font worker, and fix a memory leak (see scripts/excalidraw.vite.mjs).
 
 MIT License
 Copyright (c) 2020 Excalidraw

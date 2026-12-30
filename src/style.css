@@ -45,10 +45,12 @@ html, body { margin: 0; height: 100%; overflow: hidden; font-family: var(--sans)
 .f-plain { font-family: var(--plain); } .f-mono { font-family: var(--mono); }
 .empty { opacity: .4; font-style: italic; }
 
-.sticky .paper, .mini .paper { min-height: var(--w); border-bottom-right-radius: 55% 7px;
+.sticky .paper, .mini .paper { min-height: var(--h, var(--w)); border-bottom-right-radius: 55% 7px;
   background: linear-gradient(176deg, color-mix(in srgb, var(--c) 90%, #000) 0, var(--c) 11%, var(--c) 72%, color-mix(in srgb, var(--c) 93%, #000)); }
 .sticky .content { padding: 26px 18px 18px; line-height: 1.3; }
-.mini .content { padding: 20px 9px 8px; line-height: 1.2; }
+.mini .content { padding: 20px 9px 8px; line-height: 1.2; min-height: 0; }
+/* a mini as a strip: one line, in the middle */
+.mini.strip .content { display: grid; align-content: center; min-height: var(--h); padding: 5px .85em; } .mini.strip .paper { border-bottom-right-radius: 10px 4px; }
 
 .card .paper { background: #fdfbf3; border-radius: 4px; border-top: 6px solid var(--c, #c9493b); }
 .card .content { padding: 26px 30px 30px; text-align: center; }
@@ -56,14 +58,27 @@ html, body { margin: 0; height: 100%; overflow: hidden; font-family: var(--sans)
 
 .scrap .paper { background: #f8f5ec; }
 
-.code .paper { padding: 0 26px;
-  background:
-    radial-gradient(circle at 13px 14px, rgba(60, 35, 10, .55) 0 4.5px, transparent 5px) left top / 26px 28px repeat-y,
-    radial-gradient(circle at 13px 14px, rgba(60, 35, 10, .55) 0 4.5px, transparent 5px) right top / 26px 28px repeat-y,
-    repeating-linear-gradient(#fbfbf5 0 4.35em, #e6f1e1 4.35em 8.7em); font-size: var(--fs); }
-.code .content { padding: 18px 12px; border-inline: 1px dashed rgba(0, 0, 0, .18); font-size: 1em; }
-.code pre { margin: 0; white-space: pre-wrap; font: inherit; line-height: 1.45; background: none !important; }
-.code code.hljs { background: none; padding: 0; font-family: inherit; }
+/* a code reel: only the page of an editor, on paper. One flat colour, coloured line numbers, bold for what builds the code and slanted for what is said
+   about it. Both themes are light, and every colour reads at 4.5 : 1 or better on its page. */
+.code { --page: #f2f2f0; --ink: #4b585f; --store: #3c4b50; --flow: #657400; --str: #1f7972; --num: #c72c77; --com: #637171; --fun: #1f72ac; --typ: #bc4614; --dim: #237791; }
+.code.reel-khaki { --page: #f4ead0; --ink: #47545a; --store: #39464c; --flow: #606e00; --str: #1e746d; --num: #bf2a72; --com: #5e6c6c; --fun: #1e6da5; --typ: #b54314; --dim: #21738c; }
+.code .paper { background: var(--page); }
+.code .content { padding: 0; min-height: 0; color: var(--ink); line-height: 1.55; font-variant-ligatures: none; }
+.reel { --gut: calc(var(--n) * 1ch + 2.6em); padding: 0 0 1em; }
+.reel header { display: flex; justify-content: space-between; gap: 1.5em; padding: 1em 1.4em .55em; font: 500 .86em/1.4 var(--sans); color: var(--com); }
+.reel header b { overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; } .reel header i { margin-left: auto; font-style: normal; }
+.lnw { position: relative; } .lns { counter-reset: ln; }
+.ln { display: grid; grid-template-columns: var(--gut) minmax(0, 1fr); counter-increment: ln; }
+.ln::before { content: counter(ln); padding-right: 1.2em; text-align: right; color: var(--dim); }
+.ln > span { padding: 0 1.2em 0 0; } .ln > span, .reel textarea { white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 4; }
+.typing .ln.now { background: color-mix(in oklab, var(--ink) 7%, transparent); } .typing .ln.now::before { color: var(--store); }
+.item .reel textarea { position: absolute; inset: 0 0 0 var(--gut); width: auto; height: 100%; padding: 0 1.2em 0 0; background: none; color: transparent; caret-color: var(--ink); }
+.reel textarea::selection { background: color-mix(in oklab, var(--fun) 24%, transparent); }
+.reel :is(.hljs-keyword, .hljs-type, .hljs-selector-tag, .hljs-strong) { color: var(--store); font-weight: 700; } .reel :is(.flow, .hljs-meta, .hljs-meta .hljs-keyword, .hljs-operator, .hljs-doctag) { color: var(--flow); font-weight: 400; }
+.reel :is(.hljs-string, .hljs-regexp, .hljs-addition, .hljs-char, .hljs-link) { color: var(--str); } .reel :is(.hljs-number, .hljs-literal, .hljs-symbol, .hljs-bullet) { color: var(--num); }
+.reel :is(.hljs-comment, .hljs-quote) { color: var(--com); font-style: italic; } .reel .hljs-emphasis { font-style: italic; } .reel .hljs-subst { color: var(--ink); }
+.reel :is(.hljs-title, .hljs-section, .hljs-built_in, .hljs-attr, .hljs-attribute, .hljs-variable, .hljs-template-variable, .hljs-property, .hljs-params .hljs-variable) { color: var(--fun); }
+.reel :is(.hljs-title.class_, .hljs-tag .hljs-name, .hljs-name, .hljs-selector-class, .hljs-selector-id, .hljs-deletion) { color: var(--typ); }
 
 .photo .paper { padding: 11px 11px 14px; background: #fdfdfb; border-radius: 2px; }
 .photo .content, .pdf .content { padding: 0; min-height: 0; position: relative; }
@@ -85,13 +100,11 @@ html, body { margin: 0; height: 100%; overflow: hidden; font-family: var(--sans)
 /* butter paper: see-through, so its shadow may not fall inside it */
 .drawing.on-butter { filter: none; transition: opacity .18s, translate .18s, scale .22s cubic-bezier(.3, 1.5, .5, 1); }
 /* oiled film: one even, pale honey tint and a breath of gloss, smooth in the middle. Only its edges have dried out: they are a little
-   nibbled (flaky() in sheet.mjs, different on every sheet) and carry a few pale flakes. What lies under it is softened a touch, so the
-   cork's speckle does not look like a pattern on the sheet; opened for tracing, everything under it is perfectly sharp. */
-.drawing.on-butter .paper, .rollout { background: linear-gradient(115deg, rgba(255, 252, 238, 0), rgba(255, 252, 238, .12) 28%, rgba(255, 252, 238, .02) 52%, rgba(255, 252, 238, .08)), rgba(253, 240, 206, .42); box-shadow: inset 0 0 8px rgba(190, 136, 52, .13); }
+   nibbled (flaky() in sheet.mjs, different on every sheet) and carry a few pale flakes. Everything under it
+   stays perfectly sharp and easy to read, on the board as well as while tracing. */
+.drawing.on-butter .paper, .rollout { background: linear-gradient(115deg, rgba(255, 252, 238, 0), rgba(255, 252, 238, .05) 28%, rgba(255, 252, 238, 0) 52%, rgba(255, 252, 238, .03)), rgba(252, 226, 168, .11); box-shadow: inset 0 0 10px rgba(190, 136, 52, .22); }
 .drawing.on-butter, .rollout { border-radius: 2px; box-shadow: 0 0 1.5px -.5px rgba(70, 38, 4, .5), 0 1px 3px -1px rgba(50, 26, 0, .3), 0 5px 9px -7px rgba(40, 20, 0, .34); }
-.drawing.on-butter .paper { backdrop-filter: blur(1px); }
 .drawing.on-butter .paper::after { background: none; opacity: 1; border: 26px solid transparent; border-image: url(./paper/flake.webp) 52 / 26px round; }
-body.plain .on-butter .paper, .on-butter:is(.open, .peek) .paper { backdrop-filter: none; }
 .drawing.on-butter.lifted { box-shadow: 8px 20px 18px rgba(40, 20, 0, .24); }
 .drawing.on-butter .handle.rotate { display: none; }
 .drawing.on-butter.peek { opacity: .14; translate: 0 -3px; pointer-events: none; }
@@ -106,7 +119,7 @@ body.rolling :is(#viewport, .item, .pin, .tape) { cursor: crosshair !important; 
 .flight { z-index: 9; will-change: clip-path, transform; } .flight .ink { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; will-change: transform; }
 .sheetpaper { background: url(./paper/fibre.webp) 0 0 / 300px, #fdfcf7; } .flight.on-graph .sheetpaper { background-color: #fbfcf8; } .flight.on-kraft .sheetpaper { background-color: #d9b98c; }
 #studio.waiting { opacity: 0; pointer-events: none; }
-body.room :is(#dock, #zoom, #itembar, #enlarge) { display: none; }
+body.room :is(#dock, #zoom, #itembar), body.room:not(.film) #enlarge { display: none; }
 body.room-full #viewport { visibility: hidden; }
 .note { position: absolute; left: 10px; bottom: 10px; padding: 4px 9px; border-radius: 7px; font: 600 12px var(--sans); color: #fff; background: #c9493b; z-index: 3; }
 
@@ -193,25 +206,11 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .sw-card { width: 30px; height: 20px; margin: 2px 0; border-top: 3px solid #c9493b; }
 .sw-scrap { clip-path: polygon(0 6%, 20% 0, 45% 7%, 70% 1%, 100% 5%, 96% 40%, 100% 70%, 95% 100%, 60% 94%, 30% 100%, 0 95%, 5% 55%); }
 /* the drawn logos (logos.mjs) */
-#dock button > svg:not(.ic) { display: block; overflow: visible; filter: drop-shadow(1px 1.5px 1.5px rgba(0, 0, 0, .38)); }
-#dock .ic { width: 24px; height: 24px; display: block; fill: none; stroke: #f3ece2; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-#dock .dot { display: block; width: 22px; height: 22px; margin: 1px; border-radius: 50%; background: var(--f); border: 5px solid var(--s); box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .55); }
-body[data-mode=drawing] #dock button { min-width: 50px; padding-inline: 8px; }
-body[data-mode=drawing] #dock button.on { background: rgba(255, 255, 255, .2); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14); }
-#dock button.go, body[data-mode=drawing] #dock button.go { background: var(--red); box-shadow: var(--red-rim); }
-#dock button.go .ic { stroke: #fff; stroke-width: 2.2; }
+#dock button > svg { display: block; overflow: visible; filter: drop-shadow(1px 1.5px 1.5px rgba(0, 0, 0, .38)); }
 body[data-mode=drawing] :is(#chip, #hint) { display: none; }
 #studio { position: fixed; inset: 0; z-index: 10; }
 #enlarge { position: fixed; z-index: 21; transform: translateX(-50%); padding: 6px 12px; border-radius: 9px; font-size: 12.5px; font-weight: 600; color: #fff; background: #c9493b; box-shadow: 0 4px 14px rgba(0, 0, 0, .35); }
-#colours { position: fixed; z-index: 22; transform: translateX(-50%); padding: 10px 14px; border-radius: 16px; background: var(--glass); backdrop-filter: var(--frost); color: #f3ece2; box-shadow: var(--rim); }
-#colours[hidden], #enlarge[hidden] { display: none; }
-#colours div { display: flex; align-items: center; gap: 7px; padding: 5px 0; }
-#colours span { width: 66px; font-size: 12px; opacity: .75; }
-#colours button { width: 24px; height: 24px; padding: 0; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .45); }
-#colours button.none { background: linear-gradient(135deg, transparent 46%, #e03131 46% 54%, transparent 54%); }
-#colours button.w { display: grid; place-items: center; width: 34px; border-radius: 7px; background: none; box-shadow: none; }
-#colours button.w i { width: 20px; background: currentColor; border-radius: 3px; }
-#colours button.on { outline: 2px solid #ffd66b; outline-offset: 2px; }
+#enlarge[hidden] { display: none; }
 #itembar .swatch.stock-graph { background: linear-gradient(rgba(70, 120, 160, .5) 1px, transparent 1px) 0 0 / 5px 5px, linear-gradient(90deg, rgba(70, 120, 160, .5) 1px, transparent 1px) 0 0 / 5px 5px, #fbfcf8 !important; }
 #itembar .swatch.on { outline: 2px solid #ffd66b; outline-offset: 1px; }
 #itembar button { height: 30px; min-width: 30px; padding: 0 8px; border-radius: 10px; font-size: 13px; }
