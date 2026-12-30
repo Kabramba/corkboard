@@ -344,6 +344,15 @@ await part('chiplets are one family', { items: [base({ id: 'c', type: 'chiplet',
   await a.behind('chiplet', 'Web link'); await sleep(200); await a.type('example.org/a/b?c=1'); await enter(a); const w = (await a.S()).items.at(-1); ok('a web link is called after its site', w.link === 'https://example.org/a/b?c=1' && w.text === 'example.org' && await a.js(`return !!document.querySelector('[data-id="${w.id}"] .cicon')`), w);
   await a.right(`[data-id="${w.id}"]`); await a.choose('A double-click opens'); await a.choose('Nothing'); ok('and can be let go of', !(await get(w.id)).link);
 });
+{
+  const H = home(); process.env.CORK_PICK = H.put('uni/plan.xlsx'); // what the dialog answers
+  await part('a plain chiplet that opens a file', { items: [base({ id: 'c', type: 'chiplet', x: 300, y: 300, w: 240, text: 'The plan', note: 'mine', c: '#dcf2d4', icon: 'symbol:star', font: 'plain', f: [pin('p', 0, .95, .2)] }), base({ id: 'n', type: 'card', x: 800, y: 300, w: 240, fs: 19, font: 'serif', text: 'tied', c: '#c9493b', f: [pin('q')] })], yarns: [{ id: 'y', a: ['c', 'p'], b: ['n', 'q'], c: '#d7352a' }] }, async (a) => {
+    await a.right('[data-id=c]'); await a.choose('A double-click opens'); await a.choose('A file'); await sleep(400); const S = await a.S(), c = S.items.find((i) => i.id === 'c');
+    ok('it is a chiplet of that file now, and all of it stayed', c.type === 'file' && /plan\.xlsx$/.test(c.to) && c.text === 'The plan' && c.note === 'mine' && c.c === '#dcf2d4' && c.icon === 'symbol:star' && S.yarns.length === 1, c);
+    const r = await a.el('[data-id=c]'); await a.click(r.x + r.w / 2, r.cy, 2); await sleep(500); ok('and a double-click opens it', a.opened().some((l) => JSON.stringify(l).includes('plan.xlsx')), a.opened());
+  }, { home: H.h });
+  delete process.env.CORK_PICK; fs.rmSync(H.h, { recursive: true, force: true });
+}
 await part('code reels and minis', { items: [base({ id: 'r', type: 'code', x: 200, y: 160, w: 520, fs: 13, font: 'mono', lang: 'python', text: 'def f(x):\n    return x', f: [pin('p')] }), base({ id: 'm', type: 'mini', x: 900, y: 300, w: 112, fs: 14, font: 'hand', c: '#ffb3c7', text: 'one' })] }, async (a) => {
   const get = async (id) => (await a.S()).items.find((i) => i.id === id); let r = await a.el('[data-id=r] .lns');
   ok('lines have numbers and colours', await a.js('return document.querySelectorAll("[data-id=r] .ln").length === 2 && !!document.querySelector("[data-id=r] .flow")'));
