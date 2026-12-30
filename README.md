@@ -48,7 +48,7 @@ Every release is installed and started on fresh Ubuntu, Fedora and Windows machi
 
 | | |
 |---|---|
-| **Sticky notes** | Six colours, slightly wavy. They cling to the page they sit on and travel with it. The big one is square; a **mini** takes any shape, down to a strip with one line on it. |
+| **Sticky notes** | Six colours, slightly wavy. They cling to the page they sit on and travel with it. The big one is square; a **mini** is smaller and livelier, and takes any shape, down to a strip with one line on it. |
 | **The board card** | Every board's name, in the biggest letters there are. Right-click it for the board's settings: a picture behind the name, and a background of cork, dark cork, white cork or felt. |
 | **Title cards** | Index cards with a coloured top edge. |
 | **Event and date cards** | Right-click **Title card**. An event holds a time, a place, people, a link and notes, and folds up to its day and name. A date counts down. |

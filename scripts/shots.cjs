@@ -31,9 +31,9 @@ const items = [
   it({ type: 'photo', x: 590, y: 300, w: 340, rot: 2.5, asset: 'photo', ar: 600 / 900, f: [pin('c', 0, 0.5, 0.05)] }),
   it({ type: 'pdf', x: 965, y: 425, w: 270, rot: -3, asset: 'page', ar: 1100 / 850, f: [{ id: 't', k: 'tape', x: 0.5, y: 0.01, c: 2, r: -3, l: 110 }] }),
   it({ type: 'code', x: 1090, y: 150, w: 450, font: 'mono', fs: 11.5, lang: 'js', rot: -1, f: [pin('d', 3, 0.5, 0.06)], text: code }),
-  it({ type: 'mini', x: 395, y: 560, w: 118, font: 'hand', fs: 15, c: '#ffb3c7', rot: 6, text: 'cite\nthis!' }),
+  it({ type: 'mini', x: 395, y: 560, w: 118, font: 'hand', fs: 15, c: '#ff9bb7', rot: 6, text: 'cite\nthis!' }),
   it({ type: 'sticky', x: 1300, y: 540, w: 210, font: 'hand', fs: 20, c: '#b9eeb0', rot: 3, text: 'Figure 3 goes\nwith the photo\n→ yarn them' }),
-  it({ type: 'mini', x: 1160, y: 500, w: 118, font: 'hand', fs: 15, c: '#a9e2f5', rot: -5, text: 'p. 42' }),
+  it({ type: 'mini', x: 1160, y: 500, w: 118, font: 'hand', fs: 15, c: '#7adaf9', rot: -5, text: 'p. 42' }),
 ];
 
 // Drawings are files named after what is in them. The app makes their pictures itself, a moment after it has started.

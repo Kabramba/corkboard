@@ -3,11 +3,12 @@
 // the paper, its colours and the way they are written on.
 import { B, Item, SEP, colours, said, wide } from './item.js';
 import { iconOf } from '../symbols.mjs';
+import { shades } from '../hues.mjs';
 import { pickIcon } from '../icon-picker.js';
 import { esc } from '../mode.js';
 
 export const NOTE_MAX = 40;
-export const TINTS = ['#fff6e3', '#ffdde5', '#dbecfc', '#dcf2d4', '#ffdfbd', '#e8dcff'];
+const COLOURS = shades('chiplet');
 const web = (v) => (/^https?:\/\/\S+$/i.test(v || '') ? v : '');
 const asLink = (v) => web(/^[a-z][\w+.-]*:/i.test(v) || !/^[\w-]+(\.[\w-]+)+/.test(v) ? v : 'https://' + v);
 export const siteOf = (v) => { try { return new URL(v).host.replace(/^www\./, ''); } catch { return v; } };
@@ -19,7 +20,7 @@ export class Chiplet extends Item {
 
   /* what it looks like. `link` is an empty text while a web link still waits for its address. */
   missing(it) { return it.link === '' ? 'Web address' : 'Name'; }
-  colours(it) { return colours(TINTS, it.c || TINTS[0]); }
+  colours(it) { return colours(COLOURS, it.c || COLOURS[0]); }
   /** The icon the owner chose, or the one it has by itself. */
   icon(it) {
     const i = iconOf(it.icon) || ('link' in it ? iconOf('symbol:globe') : null); if (!i) return this.ownIcon(it);

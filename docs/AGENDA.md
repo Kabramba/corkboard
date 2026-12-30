@@ -24,7 +24,9 @@ One person who is deep in one big topic, and the AI they work with. The board is
 - [x] The five families: one class for each, everything on the board belongs to one
 - [x] Chiplets: the same colours for all, icons (symbols, emoji, SVG), web links
 - [x] Code reels as a real code page, Gray and Khaki
-- [x] Minis of any shape, down to one line
+- [x] Minis of any shape, down to one line, at most 80 % of a sticky, in livelier colours
+- [x] One set of six colours for stickies, minis and chiplets
+- [x] What is left blank stays on the board
 - [x] Butter paper with the whole editor, three pens, clearer
 - [ ] The owner has tried it and says it is good
 - [ ] Release 2.1

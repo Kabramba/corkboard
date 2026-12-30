@@ -6,8 +6,10 @@ What belongs where, in the owner's words: files and links are inside **chiplets*
 
 ## Sticky notes · `src/families/sticky.js`
 
-- **Sticky** is the big one: square, in six colours. Without a pin it *clings* to the paper beneath it and travels along (`stickyHome` and `group` in `main.js`). Making it bigger makes its writing bigger (`grows`).
-- **Mini** is the one that changes its shape. Until its corner is dragged it is square. `it.h` is there only once it has a shape of its own. Low enough for one line, it is a **strip** (`strip()`), with its words in the middle, and grows longer with what is written on it (`wrote`). Shift while dragging keeps the shape and makes the words bigger with it. *Strip* / *Square* in the bar does it in one click.
+- **Sticky** is the big one: square, in the six colours (`src/hues.mjs`). Without a pin it *clings* to the paper beneath it and travels along (`stickyHome` and `group` in `main.js`). Making it bigger makes its writing bigger (`grows`).
+- **Mini** is the one that changes its shape. Until its corner is dragged it is square. `it.h` is there only once it has a shape of its own. Low enough for one line, it is a **strip** (`strip()`), with its words in the middle, and grows longer with what is written on it. Shift while dragging keeps the shape and makes the words bigger with it. *Strip* / *Square* in the bar does it in one click.
+  - It is never wider or higher than `MOST`, 80 % of a new sticky. When words need more room, `wrote` makes it higher, then wider, and at last `squeeze` makes the letters smaller. If even the smallest do not fit, `it.full` lets the end fade out; nothing that was written is lost.
+  - Minis on older boards get their livelier shade when the board is opened (`mend`). Square ones that were bigger than the limit stay as they are until they are resized.
 
 Everything written on notes, scraps and title cards is Markdown: `writing(it)` in `src/markdown.js` (marked, KaTeX, cleaned by DOMPurify).
 
@@ -33,7 +35,7 @@ Events and dates share `DayCard`. None of them can be made narrower than its lon
 
 ## Chiplets · `src/families/chiplet.js`
 
-A chiplet is four things: **an icon, a short name, a note of at most 40 letters (`NOTE_MAX`), and what a double-click does.** All chiplets share one paper and one set of six colours (`TINTS`).
+A chiplet is four things: **an icon, a short name, a note of at most 40 letters (`NOTE_MAX`), and what a double-click does.** All chiplets share one paper and the six colours in their palest shade.
 
 - **Plain chiplet**: nothing behind it, or a **web page** (`it.link`, `http` and `https` only, opened in the browser). Right-click, *A double-click opens*, turns it into a chiplet of a file, a folder or a project: only `type` and `to` change, everything else stays (`Plain.leads`). *Web link* in the bar's menu makes one that asks for the address first; until it has one, `it.link` is an empty text, and the form asks for it again.
 - **Icon**: offered in the bar and by right-click, never while it is being made. `pickIcon` (`src/icon-picker.js`) offers our own symbols (`SYMBOLS` in `src/symbols.mjs`), emoji, or an SVG file. An SVG is cleaned by `readSvg` and only ever shown through `<img>`, where nothing inside it can run. `icon(it)` shows the chosen icon, or a globe for a link, or `ownIcon()`: the kind of file, or the folder.

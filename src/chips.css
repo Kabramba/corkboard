@@ -1,5 +1,5 @@
 /* Chiplets and cards: paper, somewhere between Excalidraw and the real thing. The looks were chosen by the owner, see docs/superpowers/specs/2026-12-29-cards-and-chips-design.md */
-/* The chiplet family: one paper, one white rim, one set of colours (TINTS in families/chiplet.js). --rim is how much of a sticker a kind is. */
+/* The chiplet family: one paper, one white rim, one set of colours (hues.mjs). --rim is how much of a sticker a kind is. */
 .of-chiplet { --rim: 2.5px; }
 .of-chiplet > .paper { background: var(--c, #fff6e3); border: var(--rim) solid #fff; border-radius: 20px; }
 .of-chiplet > .paper > .content { margin: calc(-1 * var(--rim)); padding: 0; min-height: 0; font: 400 15px/1.25 var(--hand); text-align: left; }

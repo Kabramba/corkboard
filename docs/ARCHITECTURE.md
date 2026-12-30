@@ -83,7 +83,7 @@ Methods. Each is handed the item; all have a default, so a kind only writes what
 | `menu(it)` | right-click; entries are `{ label, act, on?, sub? }`, `null` is a line |
 | `least(it)`, `resize(e, it, el)` | how narrow it may be; its own way of resizing (`true`: done) |
 | `press(e, it, el, target)`, `tap(it, node)` | a press it uses itself; a click that was not a drag |
-| `wrote(it, text)` | something was written on it, at every letter and at the end |
+| `wrote(it, text)` | what is written on it changed: at every letter (`text` is what it says so far), at the end, and with a new font or size |
 | `left(it)`, `copied(it)`, `tied(it, y, end)` | no longer chosen; a fresh copy; a thread was tied to it |
 | `belongs(it)` | it travels with the paper it covers most |
 
@@ -129,7 +129,7 @@ Every item has:
 | Type | What it has besides |
 |---|---|
 | `sticky`, `card`, `scrap` | `font`, `fs`, and `c` for the first two |
-| `mini` | the same, and `h` once it was given a shape of its own |
+| `mini` | the same, `h` once it was given a shape of its own, and `full` when there is more on it than fits |
 | `code` | `fs`, `lang` (empty: found out by itself), `theme: 'gray' \| 'khaki'`, `from` |
 | `photo`, `pdf` | `asset`, `ar` (height / width), `from` |
 | `chiplet` | `font: 'plain' \| 'mono'`, `note` (≤ 40), `c`, `icon`, `link` (an empty text: a web link that has no address yet) |

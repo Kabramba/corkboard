@@ -50,6 +50,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; font-family: var(--sans)
 .sticky .content { padding: 26px 18px 18px; line-height: 1.3; }
 .mini .content { padding: 20px 9px 8px; line-height: 1.2; min-height: 0; }
 /* a mini as a strip: one line, in the middle */
+/* more on it than even the smallest letters hold: the end fades out, and a double-click shows it all */
+.mini.full .content { max-height: max(176px, var(--w)); overflow: hidden; mask: linear-gradient(#000 calc(100% - 34px), transparent calc(100% - 6px)); } .item.mini textarea { max-height: calc(max(176px, var(--w)) - 28px); overflow-y: auto; }
 .mini.strip .content { display: grid; align-content: center; min-height: var(--h); padding: 5px .85em; } .mini.strip .paper { border-bottom-right-radius: 10px 4px; }
 
 .card .paper { background: #fdfbf3; border-radius: 4px; border-top: 6px solid var(--c, #c9493b); }
@@ -102,7 +104,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; font-family: var(--sans)
 /* oiled film: one even, pale honey tint and a breath of gloss, smooth in the middle. Only its edges have dried out: they are a little
    nibbled (flaky() in sheet.mjs, different on every sheet) and carry a few pale flakes. Everything under it
    stays perfectly sharp and easy to read, on the board as well as while tracing. */
-.drawing.on-butter .paper, .rollout { background: linear-gradient(115deg, rgba(255, 252, 238, 0), rgba(255, 252, 238, .05) 28%, rgba(255, 252, 238, 0) 52%, rgba(255, 252, 238, .03)), rgba(252, 226, 168, .11); box-shadow: inset 0 0 10px rgba(190, 136, 52, .22); }
+.drawing.on-butter .paper, .rollout { background: linear-gradient(115deg, rgba(255, 252, 238, 0), rgba(255, 252, 238, .05) 28%, rgba(255, 252, 238, 0) 52%, rgba(255, 252, 238, .03)), rgba(252, 226, 168, .16); box-shadow: inset 0 0 10px rgba(190, 136, 52, .22); }
 .drawing.on-butter, .rollout { border-radius: 2px; box-shadow: 0 0 1.5px -.5px rgba(70, 38, 4, .5), 0 1px 3px -1px rgba(50, 26, 0, .3), 0 5px 9px -7px rgba(40, 20, 0, .34); }
 .drawing.on-butter .paper::after { background: none; opacity: 1; border: 26px solid transparent; border-image: url(./paper/flake.webp) 52 / 26px round; }
 .drawing.on-butter.lifted { box-shadow: 8px 20px 18px rgba(40, 20, 0, .24); }
@@ -202,7 +204,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 #dock .sep, #itembar .sep { width: 1px; align-self: stretch; margin: 4px 5px; background: rgba(255, 255, 255, .16); }
 .sw { display: block; width: 24px; height: 24px; border-radius: 2px; background: #fbfaf4; box-shadow: 1px 2px 3px rgba(0, 0, 0, .4); position: relative; }
 .sw-sticky { background: #fdf08a; border-bottom-right-radius: 60% 5px; }
-.sw-mini { background: #ffb3c7; width: 15px; height: 15px; margin: 4.5px 0; }
+.sw-mini { background: #ff9bb7; width: 15px; height: 15px; margin: 4.5px 0; }
 .sw-card { width: 30px; height: 20px; margin: 2px 0; border-top: 3px solid #c9493b; }
 .sw-scrap { clip-path: polygon(0 6%, 20% 0, 45% 7%, 70% 1%, 100% 5%, 96% 40%, 100% 70%, 95% 100%, 60% 94%, 30% 100%, 0 95%, 5% 55%); }
 /* the drawn logos (logos.mjs) */

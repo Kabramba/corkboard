@@ -319,6 +319,7 @@ bar.addEventListener('click', (e) => {
   if (!it || kind(it)?.act(it, b)) return;
   if (act === 'font') it.font = v;
   if (act === 'fs') it.fs = clamp(+(it.fs * v).toFixed(1), 7, 90);
+  if (act === 'font' || act === 'fs') kind(it)?.wrote(it);
   if (act === 'col') it.c = v;
   const h = els.get(it.id).offsetHeight;
   if (act === 'pin') it.f.push({ id: uid(), k: 'pin', x: 0.15 + Math.random() * 0.7, y: Math.min(0.3, 14 / h), c: (Math.random() * PINS.length) | 0 });
@@ -482,7 +483,7 @@ function edit(it) {
   if (!own) { ta.value = it.text; ta.placeholder = T.hint; c.replaceChildren(ta); }
   ta.spellcheck = false; editing = it.id; bar.hidden = true;
   const tall = own?.fit || (() => { ta.style.height = '0'; ta.style.height = Math.max(ta.scrollHeight, Math.min(28, it.fs * 1.4)) + 'px'; });
-  const fit = () => { const w = it.w; T.wrote(it, ta.value); if (it.w !== w) { place(el, it); el.style.setProperty('--w', it.w + 'px'); } tall(); drawYarn(); };
+  const fit = () => { const { w, fs } = it; T.wrote(it, ta.value); if (it.w !== w || it.fs !== fs) { place(el, it); el.style.setProperty('--w', it.w + 'px'); el.style.setProperty('--fs', it.fs + 'px'); } tall(); drawYarn(); };
   fit(); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
   let typeT = 0; // what is being typed is on disk within a moment, without a step of undo for every pause
   const keep = () => { typeT = 0; if (editing === it.id && it.text !== ta.value) { it.text = ta.value; save(); } };

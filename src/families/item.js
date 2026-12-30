@@ -2,6 +2,7 @@
 // thing (to-do, code reel, butter paper…) is a class that extends its family, and there is one object of each kind. The things themselves are plain
 // data, because boards are saved, undone and shared as such: every method is handed the thing it is about.
 import { esc } from '../mode.js';
+import { hueOf } from '../hues.mjs';
 
 export let B = null; // the board, see `board` in main.js
 export const connect = (board) => { B = board; };
@@ -17,7 +18,7 @@ export const said = (text, missing) => (text ? esc(text) : `<span class="empty">
 /* ---------- parts of the bar over a chosen thing ---------- */
 export const SEP = '<i class="sep"></i>';
 /** A row of colours. They all work the same way, see `col` in main.js. */
-export const colours = (list, now) => list.map((c) => `<button class="swatch${c === now ? ' on' : ''}" data-act="col" data-v="${c}" style="--c:${c}" title="Colour"></button>`).join('') + SEP;
+export const colours = (list, now) => list.map((c) => `<button class="swatch${c === now ? ' on' : ''}" data-act="col" data-v="${c}" style="--c:${c}" title="${hueOf(c).replace(/^./, (l) => l.toUpperCase()) || 'Colour'}"></button>`).join('') + SEP;
 export const fonts = (now) => Object.entries(FONTS).map(([k, n]) => `<button data-act="font" data-v="${k}" class="f-${k}${now === k ? ' on' : ''}">${n}</button>`).join('') + SEP;
 export const sizes = `<button data-act="fs" data-v="0.88" title="Smaller text">A−</button><button data-act="fs" data-v="1.14" title="Bigger text">A+</button>${SEP}`;
 /** A photo or a page: a picture that fills its paper. */
@@ -59,7 +60,7 @@ export class Item {
   /** A press that it uses itself, and a click that was not a drag. */
   press() { return false; }
   tap() {}
-  /** It is no longer the chosen one; a fresh copy of it; something was written on it. */
+  /** It is no longer the chosen one; a fresh copy of it; what is written on it changed, or the size or the font of it. */
   left() {}
   copied() {}
   wrote() {}

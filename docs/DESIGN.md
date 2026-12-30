@@ -20,10 +20,22 @@ Everything on the cork should look as if it came out of the same drawer. A new k
 | Movement | things lift, sway a little and settle. Under a tenth of a second for anything that answers a click |
 | Edges | torn paper is torn by `torn()`, cut paper waves a little, chiplets are round, cards are straight |
 
+## The six colours
+
+**● Sticky notes, minis and chiplets share six colours: yellow, pink, blue, green, orange and purple.** Each of the three has its own shade of them, so a board looks like one set and every kind is still told apart at a glance: minis are the liveliest, stickies in the middle, chiplets the palest.
+
+| | Yellow | Pink | Blue | Green | Orange | Purple |
+|---|---|---|---|---|---|---|
+| **Mini** | `#fbe633` | `#ff9bb7` | `#7adaf9` | `#96ea88` | `#ffb556` | `#cba9ff` |
+| **Sticky** | `#fdf08a` | `#ffb3c7` | `#a9e2f5` | `#b9eeb0` | `#ffc98a` | `#d9c2ff` |
+| **Chiplet** | `#fff6e3` | `#ffdde5` | `#dbecfc` | `#dcf2d4` | `#ffdfbd` | `#e8dcff` |
+
+They are kept in one place, `HUES` in `src/hues.mjs`. A new kind that should belong to this set gets a column there, in the same order, not colours of its own. **● Title cards have a set of their own**, and so do threads, pins and the three pens of butter paper.
+
 ## The families
 
 ### Sticky notes
-One flat colour, hand font, right and lower edge slightly wavy. **●** The big sticky stays as it is. A mini may have any shape, down to one line of text.
+One flat colour, hand font, right and lower edge slightly wavy. **●** The big sticky stays as it is: always square, as big as wanted. **●** A mini may have any shape, down to one line of text, but is never wider or higher than 80 % of a new sticky (176 of 220). What does not fit gets smaller letters, not a bigger mini.
 
 ### Title cards
 **●** Firm white card with dark, bold serif. A coloured band on top. **● A date card has one black line, not two**, and two punched holes. **●** It never squashes or breaks a word. The board card has the biggest and boldest letters there are; a picture behind it is at 30 % strength.
@@ -49,9 +61,7 @@ Cream, torn on all sides, *Inter* for reading. **●** Papers are fine as they a
 They come from *Solarized Light*, which the owner uses, darkened until each reads at 4.5 : 1 or better on its page. Keep that when one is changed.
 
 ### Chiplets
-**●** Icon, small name, note of at most 40 letters. A rounded sticker with a thin white rim; how thick is `--rim`: 2.5 px on files and plain ones, 4 on timelines, 5 on to-dos, none on folders. **●** All of them have the same colours:
-
-`#fff6e3` cream (to begin with) · `#ffdde5` rose · `#dbecfc` sky · `#dcf2d4` mint · `#ffdfbd` peach · `#e8dcff` lilac
+**●** Icon, small name, note of at most 40 letters. A rounded sticker with a thin white rim; how thick is `--rim`: 2.5 px on files and plain ones, 4 on timelines, 5 on to-dos, none on folders. **●** All of them have the six colours, in their palest shade; yellow, almost cream, to begin with.
 
 - The name is in **Plain** (*Courier Prime*, bold; to begin with) or **Mono** (*JetBrains Mono*). The note is in the hand font, one shade lighter.
 - **●** Chiplets never show what is inside a file. They say that it exists.
