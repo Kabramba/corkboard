@@ -3,12 +3,12 @@
 
 /** What a file is to Corkboard. Exactly these ten: what a chiplet offers on a right-click depends on it. */
 export const TYPES = {
-  source: 'Source code: written by hand for a machine to read. Scripts, notebooks and settings files too',
+  source: 'Source code: written by hand for a machine to read. Scripts and notebooks too',
   text: 'Text to read: notes, logs, letters, references',
   image: 'A finished picture',
   page: 'Rendered as pages: PDF, documents, slides, books',
   creative: 'Made in a design or media program: artwork, 3D and circuit board designs, film and sound',
-  block: 'A piece that goes into something else: parts, fonts, packed archives, shortcuts',
+  block: 'A piece that goes into something else: parts, fonts, packed archives, shortcuts, and the settings of a program',
   data: 'Data: tables, databases, measurements, models',
   diagram: 'Boxes and lines: diagrams, schematics, plots',
   binary: 'Compiled code, programs, installers, disk images',
@@ -143,7 +143,7 @@ const GROUPS = [
   ['source', '3d', [
     ['scad', 'OpenSCAD model', 'openscad', 'SCAD'],
   ]],
-  ['source', 'data', [
+  ['block', 'data', [
     ['yaml', 'YAML settings', 'yaml', 'YAML', 'yaml'],
     ['yml', 'YAML settings', 'yaml', 'YAML', 'yaml'],
     ['toml', 'TOML settings', 'toml', 'TOML', 'ini'],
@@ -342,6 +342,7 @@ const GROUPS = [
     ['url', 'Web address', 'web-address', 'LINK'],
     ['lnk', 'Windows shortcut', 'shortcut', 'LINK'],
     ['desktop', 'Linux shortcut', 'shortcut', 'APP'],
+    ['wsh', 'Windows script settings', 'windows-console', 'WSH'],
   ]],
 
   ['data', 'table', [
@@ -407,7 +408,6 @@ const GROUPS = [
   ['data', 'program', [
     ['reg', 'Windows registry entries', 'registry', 'REG'],
     ['msc', 'Windows console', 'windows-console', 'MSC'],
-    ['wsh', 'Windows script settings', 'windows-console', 'WSH'],
   ]],
 
   ['diagram', 'drawing', [
@@ -499,10 +499,12 @@ const WHOLE = [
     ['gnumakefile', 'Make build rules', 'make', 'MAKE', 'makefile'],
     ['cmakelists.txt', 'CMake build rules', 'cmake', 'CMAK', 'cmake'],
     ['dockerfile', 'Docker image recipe', 'docker', 'DOCK', 'dockerfile'],
-    ['.dockerignore', 'What Docker leaves out', 'docker', 'DOCK', 'plaintext'],
     ['jenkinsfile', 'Jenkins build steps', 'jenkins', 'JENK', 'groovy'],
     ['gemfile', 'Ruby packages', 'ruby-gems', 'GEM', 'ruby'],
     ['rakefile', 'Ruby build rules', 'ruby-gems', 'RAKE', 'ruby'],
+  ]],
+  ['block', 'code', [
+    ['.dockerignore', 'What Docker leaves out', 'docker', 'DOCK', 'plaintext'],
     ['.gitignore', 'What Git leaves out', 'git', 'GIT', 'plaintext'],
     ['.gitattributes', 'How Git treats files', 'git', 'GIT', 'plaintext'],
     ['.gitmodules', 'Other projects inside this one', 'git', 'GIT', 'ini'],
@@ -512,7 +514,7 @@ const WHOLE = [
     ['.profile', 'Shell settings', 'shell-settings', 'SH', 'bash'],
     ['.vimrc', 'Vim settings', 'vim', 'VIM', 'plaintext'],
   ]],
-  ['source', 'data', [
+  ['block', 'data', [
     ['.env', 'Secrets and settings of a program', 'environment', 'ENV', 'ini'],
     ['.editorconfig', 'Editor settings', 'code-style', 'EDIT', 'ini'],
     ['.clang-format', 'Code style', 'code-style', 'STYL', 'yaml'],
