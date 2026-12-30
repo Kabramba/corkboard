@@ -74,7 +74,7 @@ A diagram is a sheet of white, graph or kraft paper. **● Butter paper is see-t
 - **Double-click opens or writes. Right-click offers the rest. Dragging moves.** The same for everything.
 - **● Threads always run between two pins.** A thread can end nowhere else.
 - What is written is kept when the cursor leaves it. Escape never throws writing away without a trace.
-- Nothing is deleted by itself. What is missing or gone is marked and stays.
+- **● Nothing disappears by itself.** A chiplet, to-do or event that is left blank stays where it is and says faintly what goes there (`said` in `src/families/item.js`), so that its owner can fetch the words from somewhere else. What is missing or gone is marked and stays. Only Delete, *Remove* and Ctrl+Z take something off the board.
 - One thing the owner did is one step of undo.
 - A question is asked only before something is lost or opened that was not made here. Everything else just happens, with a short line at the top when it needs saying.
 - Touchpads scroll the way they do everywhere else on the computer.

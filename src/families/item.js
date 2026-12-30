@@ -11,6 +11,9 @@ const pen = globalThis.document?.createElement('canvas').getContext('2d');
 /** How wide words are, in board pixels. */
 export const wide = (text, font) => { pen.font = font; return pen.measureText(text).width; };
 
+/** What is written, or a faint word for what is still missing. A thing that was left blank stays where it is, and this says what goes there. */
+export const said = (text, missing) => (text ? esc(text) : `<span class="empty">${missing}</span>`);
+
 /* ---------- parts of the bar over a chosen thing ---------- */
 export const SEP = '<i class="sep"></i>';
 /** A row of colours. They all work the same way, see `col` in main.js. */

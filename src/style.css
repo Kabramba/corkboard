@@ -43,7 +43,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; font-family: var(--sans)
 .content { padding: 20px 22px; font-size: var(--fs); line-height: 1.45; overflow-wrap: anywhere; min-height: 2.5em; }
 .f-sans { font-family: var(--sans); } .f-hand { font-family: var(--hand); } .f-serif { font-family: var(--serif); }
 .f-plain { font-family: var(--plain); } .f-mono { font-family: var(--mono); }
-.empty { opacity: .4; font-style: italic; }
+.empty { opacity: .4; font-style: italic; } .item :is(.cname, .cnote, .tname, h2) .empty { opacity: .45; font-style: normal; }
 
 .sticky .paper, .mini .paper { min-height: var(--h, var(--w)); border-bottom-right-radius: 55% 7px;
   background: linear-gradient(176deg, color-mix(in srgb, var(--c) 90%, #000) 0, var(--c) 11%, var(--c) 72%, color-mix(in srgb, var(--c) 93%, #000)); }

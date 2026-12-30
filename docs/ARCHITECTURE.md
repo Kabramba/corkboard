@@ -132,7 +132,7 @@ Every item has:
 | `mini` | the same, and `h` once it was given a shape of its own |
 | `code` | `fs`, `lang` (empty: found out by itself), `theme: 'gray' \| 'khaki'`, `from` |
 | `photo`, `pdf` | `asset`, `ar` (height / width), `from` |
-| `chiplet` | `font: 'plain' \| 'mono'`, `note` (≤ 40), `c`, `icon`, `link` |
+| `chiplet` | `font: 'plain' \| 'mono'`, `note` (≤ 40), `c`, `icon`, `link` (an empty text: a web link that has no address yet) |
 | `file`, `folder` | as `chiplet`, with `to` (the path), `copy`, `project` |
 | `task` | `state: 'todo' \| 'doing' \| 'done'`, `day`, `note`, `c`, `gcal` |
 | `event` | `day`, `end`, `from`, `to`, `place`, `people`, `link`, `remind`, `repeat`, `note`, `c`, `small` (folded up), `big` (its size before that), `gcal` |

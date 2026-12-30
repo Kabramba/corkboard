@@ -3,7 +3,7 @@ import { today, num, addDays, long, by, short, countdown, nextTime, parseDay, pa
 import { googleUrl, icsFile, REPEAT, REMIND } from './gcal.mjs';
 import { readFile } from './reading.js';
 import { dayField, pickDay, closeMonth } from './month.js';
-import { wide } from './families/item.js';
+import { said, wide } from './families/item.js';
 import { Card } from './families/card.js';
 import { Chiplet } from './families/chiplet.js';
 import { esc } from './mode.js';
@@ -56,7 +56,6 @@ const rectOf = (it, part) => (B.els.get(it.id).querySelector(part) || B.els.get(
 export async function askDay(it, part = '.tday', none) { if (theirs(it)) return undefined; const { id } = it, d = await pickDay(rectOf(it, part), it.day, { none }); if (d !== undefined) setDay(id, d); return d; }
 const put = (it, k, v) => { if (v) it[k] = v; else delete it[k]; };
 /** A new one is only kept once something was written on it. */
-const drop = (it) => B.takeOff(it.id);
 
 /** What was read from a file may be anything. What a card cannot be drawn with is put right or left out, the rest stays as it was. */
 const mend = (it) => {
@@ -80,11 +79,12 @@ function least(it) {
 
 /* ---------- to-dos ---------- */
 const lineOf = (it) => 172 + (dayOf(it) ? wide(byWords(dayOf(it)), '700 14.5px Excalifont') : 0) + (it.note ? 27 : 0) + (isLinked(it) ? 27 : 0); // what stands under the words
-const fitTask = (it) => { it.w = Math.round(Math.max(200, lineOf(it), Math.min(430, 96 + wide(it.text, '19px Excalifont')))); };
+const JOB = 'What has to be done?', EVENT = 'What is it?'; // what a blank one says
+const fitTask = (it) => { it.w = Math.round(Math.max(200, lineOf(it), Math.min(430, 96 + wide(it.text || JOB, '19px Excalifont')))); };
 const byWords = (day) => { const w = by(day, now); return /day|tomorrow/.test(w) ? w : 'by ' + w; };
-function writeTask(it, fresh) {
+function writeTask(it) {
   if (theirs(it)) return;
-  B.fillLine(it, B.els.get(it.id).querySelector('.tname'), { value: it.text, max: 300, hint: 'What has to be done?' }, (i, v) => { if (v) i.text = v; else if (fresh) return drop(i); fitTask(i); });
+  B.fillLine(it, B.els.get(it.id).querySelector('.tname'), { value: it.text, max: 300, hint: JOB }, (i, v) => { i.text = v; fitTask(i); });
 }
 function writeNote(it) {
   const el = B.els.get(it.id).querySelector('.content'), box = document.createElement('div'); box.className = 'tnotes'; el.append(box);
@@ -99,7 +99,7 @@ class Todo extends Chiplet {
   cls() { return ''; }
   body(it) {
     const s = stateOf(it), day = dayOf(it);
-    return `<div class="todo is-${s}"><i class="box" data-do="box">${line('M7 16L13 22L24 8', '0 0 30 30')}</i><div><b class="tname">${esc(it.text)}</b><div class="tmeta"><i class="state" data-do="state">${STATES[s][0].toLowerCase()}</i>${
+    return `<div class="todo is-${s}"><i class="box" data-do="box">${line('M7 16L13 22L24 8', '0 0 30 30')}</i><div><b class="tname">${said(it.text, JOB)}</b><div class="tmeta"><i class="state" data-do="state">${STATES[s][0].toLowerCase()}</i>${
       day ? `<i class="tday${s !== 'done' && day < now ? ' late' : ''}" data-do="day">${byWords(day)}</i>` : ''}${it.note ? `<i class="tmark" data-do="note" title="${esc(it.note.slice(0, 600))}">${line('M5 6.5h14M5 12h14M5 17.500h8')}</i>` : ''}${isLinked(it) ? `<i class="tmark gmark${it.gcal.gone ? ' off' : ''}" data-do="gcal" title="${markHint(it)}">${line(I.day)}</i>` : ''}</div></div></div>`;
   }
   tap(it, node) {
@@ -130,7 +130,7 @@ function fold(it, on) { // the middle of its upper edge stays where it is
   it.x += (was - it.w) / 2;
 }
 /** How wide a minimised card is. */
-export const smallWide = (text) => Math.round(Math.max(200, 82 + FOLDED + wide(text, '700 21px Lora')));
+export const smallWide = (text) => Math.round(Math.max(200, 82 + FOLDED + wide(text || EVENT, '700 21px Lora')));
 function recall(it, on) {
   if (!!it.small === on) return;
   if (on) { it.big = it.w; it.small = true; it.w = Math.min(it.w, smallWide(it.text)); } else { it.w = it.big > 0 ? it.big : 440; delete it.big; delete it.small; }
@@ -156,18 +156,17 @@ function writeOwn(it) {
   B.fill(it, box, `<textarea class="line" name="note" placeholder="Your own notes" maxlength="20000" spellcheck="false">${esc(it.note || '')}</textarea>`, (i, n) => put(i, 'note', n.querySelector('textarea').value.trim()));
   grow(box.querySelector('textarea'));
 }
-function writeEvent(it, fresh) {
+function writeEvent(it) {
   if (isLinked(it)) return writeOwn(it);
   const { id } = it, folded = !!it.small; if (folded) { fold(it, false); B.refresh(it); }
   const node = B.els.get(id).querySelector('.content'), lab = (icon, html) => `<label>${line(I[icon])}${html}</label>`;
-  B.fill(it, node, `<div class="evf"><input class="line evn" name="text" value="${esc(it.text)}" placeholder="What is it?" maxlength="200" spellcheck="false" autofocus>
+  B.fill(it, node, `<div class="evf"><input class="line evn" name="text" value="${esc(it.text)}" placeholder="${EVENT}" maxlength="200" spellcheck="false" autofocus>
     ${lab('day', '<input class="line" name="day" placeholder="9 January"><em>to</em><input class="line" name="end" placeholder="the same day">')}${lab('time', field(it, 'from', 'all day') + '<em>to</em>' + field(it, 'to', ''))}
     ${lab('place', field(it, 'place', 'Where?'))}${lab('people', field(it, 'people', 'With whom?'))}${lab('link', field(it, 'link', 'A link'))}
     ${lab('bell', select('remind', 'No reminder', REMIND, it.remind))}${lab('again', select('repeat', 'Once', REPEAT, it.repeat))}
     <textarea class="line" name="note" placeholder="Notes" maxlength="20000" spellcheck="false">${esc(it.note || '')}</textarea></div>`, (i, n) => {
     const v = values(n), day = readDay(i, v('day')), from = parseTime(v('from')), to = parseTime(v('to'));
-    if (fresh && !v('text') && !['place', 'people', 'link', 'note', 'from'].some(v)) return drop(i);
-    i.text = v('text') || i.text || 'Event'; shift(i, day);
+    i.text = v('text'); shift(i, day);
     if (v('end') !== n.querySelector('[name=end]').was) { // read from the first day on: “2 jan” after 28 December is next year's
       const end = parseDay(v('end'), day);
       if (!v('end') || end === day) delete i.end; else if (end > day) i.end = end; else B.toast(end ? `${long(end, day)} is before the first day, so the last one stays as it was.` : `“${v('end')}” is not a day Corkboard can read, so the last one stays as it was.`);
@@ -196,9 +195,9 @@ class EventCard extends DayCard {
   def = { w: 440 };
   body(it) {
     const day = dayOf(it) || now, n = +day.slice(8), btn = `<i class="fold" data-do="fold" title="${it.small ? 'Show everything' : 'Minimise'}">${line(it.small ? 'M7 12h10M12 7v10' : 'M7 12h10')}</i>`;
-    if (it.small) return `${btn}${isLinked(it) ? `<i class="gmark${it.gcal.gone ? ' off' : ''}" data-do="gcal" title="${markHint(it)}">${line(I.day)}</i>` : ''}<div class="sm"><div class="day"><strong>${n}</strong><i>${monthOf(day).slice(0, 3)}</i></div><div><h2>${esc(it.text)}</h2>${it.gcal?.gone ? '<small>no longer in the calendar</small>' : ''}</div></div>`;
+    if (it.small) return `${btn}${isLinked(it) ? `<i class="gmark${it.gcal.gone ? ' off' : ''}" data-do="gcal" title="${markHint(it)}">${line(I.day)}</i>` : ''}<div class="sm"><div class="day"><strong>${n}</strong><i>${monthOf(day).slice(0, 3)}</i></div><div><h2>${said(it.text, EVENT)}</h2>${it.gcal?.gone ? '<small>no longer in the calendar</small>' : ''}</div></div>`;
     const link = safeLink(it.link), year = day.slice(0, 4) === now.slice(0, 4) || by(day, now) === long(day, day) ? '' : ' ' + day.slice(0, 4);
-    return `${btn}<div class="ev"><div class="day"><b>${weekday(day).slice(0, 3)}</b><strong>${n}</strong><i>${monthOf(day)}${year}</i></div><div><h2>${esc(it.text)}</h2>${row('time', esc(timeWords(it)))}${row('place', esc(it.place || ''))}${row('people', esc(it.people || ''))}${
+    return `${btn}<div class="ev"><div class="day"><b>${weekday(day).slice(0, 3)}</b><strong>${n}</strong><i>${monthOf(day)}${year}</i></div><div><h2>${said(it.text, EVENT)}</h2>${row('time', esc(timeWords(it)))}${row('place', esc(it.place || ''))}${row('people', esc(it.people || ''))}${
       row('link', link ? `<a href="${esc(link)}">${esc(linkWords(link))}</a>` : esc(it.link || ''))}${row('bell', REMIND[it.remind] || '')}${row('again', REPEAT[it.repeat] || (it.repeat === 'other' ? 'Repeats' : ''))}${isLinked(it) ? row('day', `<a data-do="gcal"${it.gcal.gone ? ' class="off"' : ''} title="${markHint(it)}">${mark(it)}</a>`) : ''}${it.note ? `<div class="nt">${esc(it.note)}</div>` : ''}</div></div>`;
   }
   tap(it, node) { const what = node.closest?.('[data-do]')?.dataset.do; if (what === 'fold') change(it.id, (i) => fold(i, !i.small)); if (what === 'gcal') openDay(it); }
@@ -234,7 +233,7 @@ const calendar = (it) => (isLinked(it) ? [null, { label: 'Open in Google Calenda
   { label: 'Save as a calendar file', act: async () => { const n = await window.desk.call('saveCalendar', it.text, icsFile([it])); if (typeof n === 'string') B.toast(`Saved as ${n}.`); } }]);
 
 /* ---------- new ones ---------- */
-const START = { task: (it) => writeTask(it, true), event: (it) => writeEvent(it, true), date: (it) => writeDate(it, true) };
+const START = { task: writeTask, event: writeEvent, date: (it) => writeDate(it, true) };
 /** Puts a new, empty one on the board and starts writing on it; `then` can do more with it that belongs to the same step.
  *  `low`: its pin goes to the lower edge, for a thread that leaves downwards. */
 export function make(type, pos, more = {}, then, low) {

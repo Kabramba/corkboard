@@ -27,7 +27,7 @@ function pointsOf(tl) {
   const out = [];
   for (const id of membersOf(B.S().yarns, tl.id)) {
     const c = B.byId(id), day = isDated(c) && dayOf(c); if (!day) continue;
-    const name = c.text || (c.type === 'date' ? '' : 'Event'), box = c.type === 'task', state = box ? stateOf(c) : '';
+    const box = c.type === 'task', name = c.text || (c.type === 'date' ? '' : box ? 'To-do' : 'Event'), state = box ? stateOf(c) : '';
     out.push({ id, day, last: lastOf(c), name, box, state, pin: pinOf(c), up: above(tl, c), wide: Math.ceil(Math.max(name && wide(name, '17px Excalifont'), wide(short(day), '14px Excalifont'))) + 2 });
   }
   return out;

@@ -122,6 +122,6 @@ export function initChips(board) {
     link: async (file) => (await links.dropped([file]).catch(() => []))[0] || null,
     add, start: () => look(true),
     /** A new plain one, with the cursor in its first field; `link`: it asks for a web address too. */
-    make(link = false) { const it = B.quietly(() => B.addItem('chiplet', { f: [{ id: B.uid(), k: 'pin', x: .955, y: .24, c: (Math.random() * 4) | 0 }] })); B.kind(it).write(it, { fresh: true, link }); return it; },
+    make(link = false) { const it = B.quietly(() => B.addItem('chiplet', { f: [{ id: B.uid(), k: 'pin', x: .955, y: .24, c: (Math.random() * 4) | 0 }] })); B.kind(it).write(it, { link }); return it; },
   };
 }
