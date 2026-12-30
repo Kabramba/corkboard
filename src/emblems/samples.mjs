@@ -1,0 +1,53 @@
+import { INK, PAPER, CREAM, SAND, BROWN, GREY, MIST, RED, PINK, BLUSH, ORANGE, PEACH, YELLOW, LEMON, GREEN, MINT, TEAL, AQUA, BLUE, SKY, NAVY, PURPLE, LILAC, cut, line, dot, ring, oval, box, turn } from './kit.mjs';
+
+export default {
+  // a snake, curled up and looking at you
+  python: line('M17 29.5H37Q41.500 29.5 41.5 25.500T37 21.500H23Q18.500 21.5 18.5 17.500T23 13.500H30', GREEN, 5.4) + oval(31.5, 13, 5, 4, GREEN) + dot(32.5, 12, 1.2, PAPER) + line('M36.300 14.500L39.5 15.500', RED, 1.5) + line('M24 29.5H26M31 29.5H33M29 21.5H31', YELLOW, 2.4),
+  // a crab
+  rust: line('M20 25L15.5 28M21 28L17.5 32M39 25L43.5 28M38 28L41.5 32', ORANGE, 2.2) + line('M21 21Q15.5 20 16.5 14.500M38 21Q43.5 20 42.5 15.500', ORANGE, 2.6) + cut('M12.800 13.500A4.300 4.300 0 0 0 20.800 13L17 13.500L18 9A4.300 4.300 0 0 0 12.800 13.500ZM46.200 15.500A4.300 4.300 0 0 1 38.200 15L42 15.500L41 11A4.300 4.300 0 0 1 46.200 15.500Z', ORANGE)
+    + cut('M18.500 25C18.500 14.500 40.500 14.500 40.500 25C40.500 31.500 18.500 31.500 18.500 25Z', ORANGE) + dot(26, 21.5, 2.1, PAPER) + dot(33, 21.5, 2.1, PAPER) + dot(26.3, 21.8, 1) + dot(32.7, 21.8, 1) + line('M27.500 26Q29.500 27.500 31.500 26', INK, 1.3),
+  // an AND gate with its wires
+  verilog: line('M14.5 15H22M14.5 25H22M37 20H40', INK, 1.8) + cut('M21 10H28A10 10 0 0 1 28 30H21Z', BLUE) + dot(42, 20, 2.4, YELLOW) + dot(15.5, 15, 2, INK) + dot(15.5, 25, 2, INK),
+  // the sea
+  c: cut('M15 24C19 24 19 12 28 11C35 10.500 38 16 34.500 19C33 15.500 29 17 30 20.500C31 24 38 25 44.500 22V32H15Z', BLUE) + line('M17 28.5Q20.500 26 24 28.500T31 28.500T38 28.500T43 28', SKY, 1.7) + dot(38.5, 15.8, 1.2, SKY),
+  // a cup of coffee to go with no lid on it… and a script on the sleeve
+  javascript: cut('M20 12H39L36.500 32.500H22.500Z', YELLOW) + cut('M20.900 18.500H38.100L37.100 26.500H21.900Z', BROWN) + box(18.5, 9, 22, 4.2, INK, 1.8) + line('M27 20.500L25 22.500L27 24.500M32 20.500L34 22.500L32 24.500', PAPER, 1.5),
+  // a bolt and its nut
+  assembly: turn(-38, box(18, 17.8, 21, 5, GREY, 1) + line('M24 18V22.600M27.500 18V22.600M31 18V22.600M34.500 18V22.600', PAPER, 1.2) + cut('M13.500 14.500L16 13H19V27.500H16L13.500 26Z', NAVY)) + cut('M36 24.500L40.500 22L45 24.500V29.500L40.500 32L36 29.500Z', NAVY) + dot(40.5, 27, 2, PAPER),
+  // a pencil that has just made a heading
+  markdown: line('M19 13.500L17 27M25 13.500L23 27M15.500 18H27M14.800 23H26.300', INK, 2.2) + turn(38, box(33.5, 11, 5.6, 14.5, YELLOW, 0) + box(33.5, 8.5, 5.6, 3.4, PINK, 1.2) + cut('M33.500 25.500H39.100L36.300 31Z', CREAM) + cut('M35.300 29H37.300L36.300 31Z', INK), 36.3, 20),
+  // a cut-out apple, with nothing behind it
+  png: cut('M14.500 9H20.500V15H14.500ZM26.500 9H32.500V15H26.500ZM20.500 15H26.500V21H20.500ZM32.500 15H38.500V21H32.500ZM14.500 21H20.500V27H14.500ZM26.500 21H32.500V27H26.500ZM38.500 21H44.500V27H38.500ZM20.500 27H26.500V33H20.500ZM32.500 27H38.500V33H32.500Z', MIST) + cut('M29.500 15.500C25 12.500 20 15.500 20.500 21.500C21 27 25 31.500 29.500 29.500C34 31.500 38 27 38.500 21.500C39 15.500 34 12.500 29.500 15.500Z', RED) + cut('M30 13.500C30 10 33 8.500 35.500 9C35.500 12 33 13.800 30 13.500Z', GREEN),
+  // a photo with a white border, as it comes out of an instant camera
+  jpeg: turn(-6, box(16.5, 8.5, 25, 24.5, CREAM, 1.5) + box(18.7, 10.7, 20.6, 16, SKY, .6) + cut('M18.700 26.700V23L25 16L30 22L33 19L39.300 25V26.700Z', GREEN) + dot(34.5, 14.5, 2, YELLOW)),
+  // a document under seal: nobody changes it any more
+  pdf: line('M18 11H32M18 16H39M18 21H27', SAND, 2.2) + cut('M31.500 26L29.500 33.500L34 31.500L36.500 34L37.500 26.500ZM38 26L41 33L37 31.500Z', '#a83c2f') + cut('M35.500 16.500L38 17.700L40.700 17.500L41.800 20L44 21.600L43.300 24.300L44 27L41.500 28.200L40 30.500L37.300 29.900L34.700 30.800L33 28.600L30.500 27.500L30.700 24.700L29.500 22.200L31.600 20.500L32.600 17.900Z', RED) + ring(36.9, 23.7, 3.4, BLUSH, 1.4),
+  // a typewriter
+  word: box(21.5, 8, 14, 11, SKY, .8) + line('M24.500 11.500H30.500M24.500 14.500H32.500', BLUE, 1.4) + box(16.5, 16.3, 26, 4.4, NAVY, 2.2) + cut('M19 20H40L43.500 31.500Q43.500 33 42 33H17Q15.500 33 15.500 31.500Z', BLUE) + dot(23, 24.5, 1.3, PAPER) + dot(27.4, 24.5, 1.3, PAPER) + dot(31.7, 24.5, 1.3, PAPER) + dot(36, 24.5, 1.3, PAPER) + line('M23 29H36', PAPER, 1.9),
+  // a flip chart on its legs
+  powerpoint: line('M24 25L20 33M35 25L39 33', BROWN, 2.1) + box(17, 9.5, 25, 17, PEACH, 1.2) + box(15.5, 8, 21, 3.2, ORANGE, 1.4) + box(21, 19, 3.8, 5, ORANGE, .5) + box(27, 16, 3.8, 8, RED, .5) + box(33, 13.5, 3.8, 10.5, ORANGE, .5),
+  // a pen nib on its curve
+  illustrator: line('M15.500 31C19 18.500 30 11.500 44 17.500', ORANGE, 1.9) + turn(38, cut('M29.500 32L24.500 21L26 13H33L34.500 21Z', NAVY) + box(25, 8.5, 9, 4.6, ORANGE, 1) + line('M29.500 31V22.500', PAPER, 1.3) + dot(29.5, 21, 1.7, PAPER), 29.5, 21) + box(13.8, 28.8, 4.2, 4.2, ORANGE, .6),
+  // a cassette
+  mp3: box(15, 11, 29, 20, ORANGE, 2.5) + box(18, 14, 23, 9.5, CREAM, 1.2) + dot(24, 18.8, 2.8) + dot(35, 18.8, 2.8) + dot(24, 18.8, 1, CREAM) + dot(35, 18.8, 1, CREAM) + cut('M22 31L24 26.500H35L37 31Z', BROWN),
+  // a building brick
+  step: cut('M15.500 18.500L29.500 25V33.500L15.500 27Z', PURPLE) + cut('M43.500 18.500L29.500 25V33.500L43.500 27Z', '#6a4fa0') + cut('M29.500 12L43.500 18.500L29.500 25L15.500 18.500Z', LILAC) + cut('M19 15.800V18.500A4 2 0 0 0 27 18.500V15.800ZM32 15.800V18.500A4 2 0 0 0 40 18.500V15.800Z', PURPLE) + oval(23, 15.8, 4, 2, LILAC) + oval(36, 15.8, 4, 2, LILAC),
+  // a suitcase that was hard to close
+  zip: line('M25 13V10.500Q25 9 26.500 9H32.500Q34 9 34 10.500V13', INK, 2) + box(15, 13, 29, 19, BROWN, 3) + box(19.5, 13, 3.4, 19, SAND, 0) + box(36, 13, 3.4, 19, SAND, 0) + cut('M26.500 32L30.500 27.500L34.500 32V34.500H27Z', PINK) + box(27.3, 19.5, 4.4, 3.4, YELLOW, .8),
+  // a letter for a printing press
+  truetype: cut('M17 13L22 8.500H42.500L37.500 13Z', MIST) + cut('M37.500 13L42.500 8.500V28L37.500 33Z', '#6f6a65') + box(17, 13, 20.5, 20, GREY, .5) + line('M22 29L27.300 16.500L32.600 29M24 25H30.600', PAPER, 2.5),
+  // an egg box: everything in its cell
+  csv: box(15, 9, 29, 23.5, GREEN, 3) + [20.5, 29.5, 38.5].flatMap((x) => [14.5, 26.7].map((y) => dot(x, y, 3.7, '#3f7c45'))).join('') + oval(20.5, 13.8, 2.8, 3.3, CREAM) + oval(29.5, 13.8, 2.8, 3.3, CREAM) + oval(29.5, 26, 2.8, 3.3, PEACH) + oval(38.5, 26, 2.8, 3.3, CREAM),
+  // a chest of small drawers, one of them open
+  sqlite: box(17, 8.5, 18.5, 24.5, TEAL, 2) + box(19.5, 11, 13.5, 5, AQUA, .8) + box(19.5, 25.7, 13.5, 5, AQUA, .8) + box(19.5, 18, 23, 6.3, SAND, .8) + line('M24.5 13.500H28M24.5 28.200H28M33 21.200H36.500', INK, 1.5),
+  // two boxes drawn by hand, and an arrow
+  excalidraw: cut('M15.500 10L27.500 9L28 18.500L15 19Z', LILAC) + line('M15.500 10.200L27.700 9.200L28 18.500L15 19Z', PURPLE, 1.7) + oval(37.5, 27, 6.5, 5, PEACH) + line('M31 27C31 20.500 44 20.500 44 26.500C44 33.500 30.500 33 31.500 26', ORANGE, 1.7) + line('M20.500 22C20.500 26.500 22.500 27.800 27.500 27.500M25 24.800L27.800 27.500L25.200 30', INK, 1.7),
+  // a wind-up mouse: turn the key and it runs
+  exe: line('M17 27Q13 25 15.500 21', GREY, 1.6) + cut('M16.500 29C16.500 18.500 27 15.500 33 18.500C38 21 42 25 44.500 29Z', GREY) + dot(33, 17.5, 3.3, PINK) + dot(38.3, 24, 1.2) + dot(23, 30.2, 2.7) + dot(35.5, 30.2, 2.7) + line('M24.500 18V13.500', BROWN, 2) + ring(21.8, 11.2, 2.4, BROWN, 1.9) + ring(27.2, 11.2, 2.4, BROWN, 1.9),
+  // the hat of an elf
+  elf: cut('M17.500 28C18.500 19 23 9.500 30.500 9.500C37 9.500 41.500 15 43 21.500C40 19.500 37.500 19.500 36 20.500C37 23 38.500 26 39.500 28Z', GREEN) + cut('M15.500 27.500Q17.500 25 19.700 27.500T24 27.500T28.200 27.500T32.500 27.500T36.700 27.500T42 27L41.500 32.500H16Z', RED) + dot(42.8, 23.3, 2.4, YELLOW),
+  // a piece of a puzzle others are waiting for
+  'shared-object': cut('M17 15H24.500C22.500 9 32.500 9 30.500 15H38V21.500C44 19.500 44 29.500 38 27.500V33H17V27C22 28.500 22 20.500 17 22Z', TEAL),
+  // an egg: nobody knows what will come out
+  unknown: cut('M29.500 7.500C36.500 7.500 40.500 17 40.500 23C40.500 29.500 35.500 33.500 29.500 33.500S18.500 29.500 18.500 23C18.500 17 22.500 7.500 29.500 7.500Z', SAND) + line('M26 18.500C26 13.500 33.500 14 33.500 18.500C33.500 21.500 29.700 21.500 29.700 25', INK, 2.4) + dot(29.7, 29, 1.5),
+};
